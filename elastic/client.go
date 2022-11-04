@@ -33,6 +33,7 @@ type Client struct {
 	Client           *elastic.Client
 	bulk             *elastic.BulkProcessor
 	bulkFailed       bool
+	SearchCuration   bool
 }
 
 // ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
@@ -148,6 +149,7 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		ProjectID:        config.ProjectID,
 		Permissions:      config.Permissions,
 		maxBulkSize:      config.MaxBulkSize,
+		SearchCuration:   config.SearchCuration,
 		Client:           client,
 	}
 
@@ -219,13 +221,78 @@ func (c *Client) indexNameFor(documentType string) string {
 }
 
 func (c *Client) Index(documentType, id string, thing interface{}) {
+	indexName := c.indexNameFor(documentType)
+	routing := fmt.Sprintf("project_%v", c.ProjectID)
 	req := elastic.NewBulkIndexRequest().
-		Index(c.indexNameFor(documentType)).
-		Routing(fmt.Sprintf("project_%v", c.ProjectID)).
+		Index(indexName).
+		Routing(routing).
 		Id(id).
 		Doc(thing)
 
+	if c.SearchCuration {
+		if err := c.DeleteFromRolledOverIndices(&DeleteFromRolledOverIndicesParams{
+			AliasName: indexName,
+			DocType:   documentType,
+			DocId:     id,
+			Routing:   routing,
+		}); err != nil {
+			logkit.WithFields(
+				logkit.Fields{
+					"search_curation": indexName,
+					"doc_id":          id,
+					"doc_type":        documentType,
+				},
+			).WithError(err).Info("DeleteFromRolledOverIndices failed")
+		}
+	}
+
 	c.bulk.Add(req)
+}
+
+type DeleteFromRolledOverIndicesParams struct {
+	AliasName string
+	DocType   string
+	DocId     string
+	Routing   string
+}
+
+func (c *Client) DeleteFromRolledOverIndices(params *DeleteFromRolledOverIndicesParams) error {
+	res, err := c.Client.Aliases().
+		Index(params.AliasName).
+		Pretty(true).
+		Do(context.TODO())
+
+	if err != nil {
+		return err
+	}
+
+	// There are no rolled over indices yet
+	if len(res.Indices) <= 1 {
+		return nil
+	}
+
+	for indexName, indexDetails := range res.Indices {
+		for _, aliasInfo := range indexDetails.Aliases {
+			if aliasInfo.AliasName != params.AliasName || aliasInfo.IsWriteIndex {
+				continue
+			}
+
+			logkit.WithFields(
+				logkit.Fields{
+					"search_curation": indexName,
+					"doc_id":          params.DocId,
+					"doc_type":        params.DocType,
+				},
+			).Debugf("Deleting doc `%s` from rollover index %s", params.DocId, indexName)
+			c.Delete(&DeleteParams{
+				Index:   indexName,
+				DocId:   params.DocId,
+				Routing: params.Routing,
+			})
+		}
+	}
+
+	return nil
 }
 
 // We only really use this for tests
@@ -250,6 +317,22 @@ func (c *Client) Remove(documentType, id string) {
 		Index(c.indexNameFor(documentType)).
 		Routing(fmt.Sprintf("project_%v", c.ProjectID)).
 		Id(id)
+
+	c.bulk.Add(req)
+}
+
+type DeleteParams struct {
+	Index   string
+	Routing string
+	DocId   string
+}
+
+func (c *Client) Delete(params *DeleteParams) {
+	// Same as Remove but with more flexible parameters
+	req := elastic.NewBulkDeleteRequest().
+		Index(params.Index).
+		Routing(params.Routing).
+		Id(params.DocId)
 
 	c.bulk.Add(req)
 }
