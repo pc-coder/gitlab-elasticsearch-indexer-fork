@@ -20,7 +20,7 @@ ensure the development packages for your platform are installed before running
 
 ```
 $ brew install icu4c
-$ export PKG_CONFIG_PATH="/usr/local/opt/icu4c/lib/pkgconfig:$PKG_CONFIG_PATH"
+$ export PKG_CONFIG_PATH="$(brew --prefix)/opt/icu4c/lib/pkgconfig:$PKG_CONFIG_PATH"
 ```
 
 ## Building & Installing
