@@ -26,6 +26,7 @@ var (
 
 type Client struct {
 	IndexNameDefault string
+	traversalIDs     string
 	IndexNameCommits string
 	ProjectID        int64
 	Permissions      *indexer.ProjectPermissions
@@ -335,4 +336,8 @@ func (c *Client) Delete(params *DeleteParams) {
 		Id(params.DocId)
 
 	c.bulk.Add(req)
+}
+
+func (c *Client) TraversalIDs() string {
+	return c.traversalIDs
 }

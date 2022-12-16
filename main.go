@@ -26,6 +26,7 @@ var (
 	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
 	projectPathFlag           = flag.String("project-path", "", "Project path")
 	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
+	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
 
 	// Overriden in the makefile
 	Version   = "dev"
@@ -71,6 +72,7 @@ func main() {
 	projectPath := *projectPathFlag
 	timeoutOption := *timeoutOptionFlag
 	searchCurationFlag := *searchCurationFlag
+	traversalIds := *traversalIdsFlag
 	correlationID := generateCorrelationID()
 
 	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, args[0], projectPath)
@@ -87,7 +89,7 @@ func main() {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, searchCurationFlag)
+	config, err := loadConfig(projectID, searchCurationFlag, traversalIds)
 	if err != nil {
 		logkit.WithError(err).WithField("projectID", projectID).Fatalf("Error loading config")
 	}
@@ -122,6 +124,7 @@ func main() {
 			"skipCommits":      skipCommits,
 			"searchCuration":   config.SearchCuration,
 			"Permissions":      config.Permissions,
+			"traversalIds":     traversalIds,
 		},
 	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
 
@@ -155,11 +158,12 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, searchCuration bool) (*elastic.Config, error) {
+func loadConfig(projectID int64, searchCuration bool, traversalIds string) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
 	config.ProjectID = projectID
 	config.SearchCuration = searchCuration
+	config.TraversalIDs = traversalIds
 
 	return config, err
 }

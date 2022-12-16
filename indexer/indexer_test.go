@@ -21,6 +21,8 @@ const (
 	parentIDString        = "667"
 	visibilityLevel       = int8(10)
 	repositoryAccessLevel = int8(20)
+	traversalIdsEmpty     = ""
+	traversalIdsNonEmpty  = "2312-1234-2222-"
 )
 
 func setupEncoder() *indexer.Encoder {
@@ -35,6 +37,7 @@ type fakeSubmitter struct {
 	indexedThing []interface{}
 
 	useSeparateIndexForCommits bool
+	traversalIDs               string
 
 	removed   int
 	removedID []string
@@ -50,6 +53,10 @@ type fakeRepository struct {
 
 func (f *fakeSubmitter) ParentID() int64 {
 	return parentID
+}
+
+func (f *fakeSubmitter) TraversalIDs() string {
+	return f.traversalIDs
 }
 
 func (f *fakeSubmitter) ProjectPermissions() *indexer.ProjectPermissions {
@@ -112,10 +119,11 @@ func (r *fakeRepository) GetLimitFileSize() int64 {
 	return 1024 * 1024
 }
 
-func setupIndexer(useSeparateIndexForCommits bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
+func setupIndexer(useSeparateIndexForCommits bool, traversalIds string) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
 	repo := &fakeRepository{}
 	submitter := &fakeSubmitter{
 		useSeparateIndexForCommits: useSeparateIndexForCommits,
+		traversalIDs:               traversalIds,
 	}
 
 	return indexer.NewIndexer(repo, submitter), repo, submitter
@@ -203,7 +211,7 @@ func index(idx *indexer.Indexer) error {
 }
 
 func TestIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(false)
+	idx, repo, submit := setupIndexer(false, traversalIdsEmpty)
 
 	gitCommit := gitCommit("Initial commit")
 	gitAdded := gitFile("foo/bar", "added file")
@@ -261,8 +269,28 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, submit.flushed, 1)
 }
 
+func TestTraversalIds(t *testing.T) {
+	idx, repo, submit := setupIndexer(false, traversalIdsNonEmpty)
+
+	gitAdded := gitFile("foo/bar", "added file")
+	added := validBlob(gitAdded, "added file", "Text")
+
+	repo.added = append(repo.added, gitAdded)
+
+	join_data_blob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
+
+	err := index(idx)
+
+	require.NoError(t, err)
+
+	require.Equal(t, 1, submit.indexed)
+	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[0])
+	require.Equal(t, submit.flushed, 1)
+}
+
 func TestCommitIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true)
+	idx, repo, submit := setupIndexer(true, traversalIdsEmpty)
 
 	gitCommit := gitCommit("Initial commit")
 	commit := validCommit(gitCommit)
@@ -287,7 +315,7 @@ func TestCommitIndex(t *testing.T) {
 }
 
 func TestErrorIndexingSkipsRemainder(t *testing.T) {
-	idx, repo, submit := setupIndexer(false)
+	idx, repo, submit := setupIndexer(false, traversalIdsEmpty)
 
 	gitOKFile := gitFile("ok", "")
 
