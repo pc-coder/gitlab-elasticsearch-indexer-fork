@@ -28,6 +28,7 @@ type Config struct {
 	BulkWorkers      int                         `json:"max_bulk_concurrency"`
 	RequestTimeout   int                         `json:"client_request_timeout"`
 	SearchCuration   bool                        `json:"search_curation"`
+	TraversalIDs     string                      `json:"traversal_ids"`
 }
 
 func ReadConfig(r io.Reader) (*Config, error) {

@@ -10,6 +10,7 @@ import (
 
 type Submitter interface {
 	ParentID() int64
+	TraversalIDs() string
 	ProjectPermissions() *ProjectPermissions
 
 	Index(documentType, id string, thing interface{})
@@ -78,9 +79,15 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 
 	joinData := map[string]string{
 		"name":   "blob",
-		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID())}
+		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
+	}
+	indexJsonData := map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": blob, "type": "blob", "join_field": joinData}
 
-	i.Submitter.Index("blob", blob.ID, map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": blob, "type": "blob", "join_field": joinData})
+	if i.Submitter.TraversalIDs() != "" {
+		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
+	}
+
+	i.Submitter.Index("blob", blob.ID, indexJsonData)
 	return nil
 }
 
@@ -92,9 +99,16 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 
 	joinData := map[string]string{
 		"name":   "wiki_blob",
-		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID())}
+		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
+	}
 
-	i.Submitter.Index("wiki_blob", wikiBlob.ID, map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": wikiBlob, "type": "wiki_blob", "join_field": joinData})
+	indexJsonData := map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": wikiBlob, "type": "wiki_blob", "join_field": joinData}
+
+	if i.Submitter.TraversalIDs() != "" {
+		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
+	}
+
+	i.Submitter.Index("wiki_blob", wikiBlob.ID, indexJsonData)
 	return nil
 }
 
