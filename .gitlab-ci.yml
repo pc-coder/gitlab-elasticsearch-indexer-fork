@@ -112,7 +112,7 @@ code_navigation:
     reports:
       lsif: dump.lsif
 
-gosec-sast:
+semgrep-sast:
   rules: *workflow_rules
 
 gemnasium-dependency_scanning:
