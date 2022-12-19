@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v3.1.1
+
+- Add support for traversal_ids indexing !171
+
 ## v3.1.0
 
 - Add support for search index curation !166
