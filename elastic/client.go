@@ -152,6 +152,7 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		maxBulkSize:      config.MaxBulkSize,
 		SearchCuration:   config.SearchCuration,
 		Client:           client,
+		traversalIDs:     config.TraversalIDs,
 	}
 
 	bulk, err := client.BulkProcessor().
