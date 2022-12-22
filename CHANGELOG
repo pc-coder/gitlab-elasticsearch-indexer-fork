@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v3.1.2
+
+- Fix traversal_ids indexing Issue !179
+
 ## v3.1.1
 
 - Add support for traversal_ids indexing !171
