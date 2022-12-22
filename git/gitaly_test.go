@@ -46,7 +46,7 @@ func TestNewGitalyClientWithContextID(t *testing.T) {
 
 	testConfig := getConfig(listener.Addr().String())
 
-	client, err := NewGitalyClient(testConfig, testFromCommitSHA, testToCommitSHA, "the-correlation-id", "some-random-id")
+	client, err := NewGitalyClient(testConfig, testFromCommitSHA, testToCommitSHA, "the-correlation-id", 100)
 	r.NoError(err)
 	r.NotNil(client)
 

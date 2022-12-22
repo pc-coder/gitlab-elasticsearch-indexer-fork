@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 
-	"strconv"
 	"time"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
@@ -26,6 +25,7 @@ var (
 	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
 	wikiAccessLevelFlag       = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
 	fullPathFlag              = flag.String("full-path", "", "Full path")
+	projectIdFlag             = flag.Int64("project-id", -1, "Project ID")
 	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
 	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
 
@@ -54,17 +54,17 @@ func main() {
 
 	args := flag.Args()
 
-	if len(args) != 2 {
+	if len(args) != 1 {
 		error := errors.New("WrongArguments")
-		logkit.WithError(error).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--skip-commits] [--search-curation] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <project-id> <repo-path> ]", os.Args[0])
+		logkit.WithError(error).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--project-id=<ID>] [--skip-commits] [--search-curation] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <repo-path> ]", os.Args[0])
 	}
 
-	projectID, err := strconv.ParseInt(args[0], 10, 64)
-	if err != nil {
-		logkit.WithError(err).WithField("projectID", args[0]).Fatalf("Error parsing projectID")
+	projectID := *projectIdFlag
+	if projectID < 0 {
+		logkit.WithError(err).WithField("projectID", projectID).Fatalf("Error parsing projectID")
 	}
 
-	repoPath := args[1]
+	repoPath := args[0]
 
 	fromSHA := os.Getenv("FROM_SHA")
 	toSHA := os.Getenv("TO_SHA")
@@ -76,7 +76,7 @@ func main() {
 	traversalIds := *traversalIdsFlag
 	correlationID := generateCorrelationID()
 
-	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, args[0], fullPath)
+	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, projectID, fullPath)
 	if err != nil {
 		logkit.WithFields(
 			logkit.Fields{
@@ -84,7 +84,7 @@ func main() {
 				"fromSHA":       fromSHA,
 				"toSHA":         toSHA,
 				"correlationID": correlationID,
-				"projectID":     args[0],
+				"projectID":     projectID,
 				"fullPath":      fullPath,
 			},
 		).WithError(err).Fatal("Error creating gitaly client")
