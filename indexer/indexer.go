@@ -12,6 +12,7 @@ type Submitter interface {
 	ParentID() int64
 	TraversalIDs() string
 	ProjectPermissions() *ProjectPermissions
+	WikiPermissions() *WikiPermissions
 
 	Index(documentType, id string, thing interface{})
 	Remove(documentType, id string)
@@ -31,6 +32,11 @@ type Indexer struct {
 type ProjectPermissions struct {
 	VisibilityLevel       int8
 	RepositoryAccessLevel int8
+}
+
+type WikiPermissions struct {
+	VisibilityLevel int8
+	WikiAccessLevel int8
 }
 
 func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
@@ -106,6 +112,11 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 
 	if i.Submitter.TraversalIDs() != "" {
 		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
+	}
+
+	if permissions := i.Submitter.WikiPermissions(); permissions != nil {
+		indexJsonData["visibility_level"] = permissions.VisibilityLevel
+		indexJsonData["wiki_access_level"] = permissions.WikiAccessLevel
 	}
 
 	i.Submitter.Index("wiki_blob", wikiBlob.ID, indexJsonData)

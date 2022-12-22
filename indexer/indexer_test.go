@@ -21,6 +21,7 @@ const (
 	parentIDString        = "667"
 	visibilityLevel       = int8(10)
 	repositoryAccessLevel = int8(20)
+	wikiAccessLevel       = int8(20)
 	traversalIdsEmpty     = ""
 	traversalIdsNonEmpty  = "2312-1234-2222-"
 )
@@ -62,6 +63,11 @@ func (f *fakeSubmitter) TraversalIDs() string {
 func (f *fakeSubmitter) ProjectPermissions() *indexer.ProjectPermissions {
 	projectPermissions := validProjectPermissions()
 	return &projectPermissions
+}
+
+func (f *fakeSubmitter) WikiPermissions() *indexer.WikiPermissions {
+	wikiPermissions := validWikiPermissions()
+	return &wikiPermissions
 }
 
 func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
@@ -194,8 +200,15 @@ func validProjectPermissions() indexer.ProjectPermissions {
 	}
 }
 
-func index(idx *indexer.Indexer) error {
-	if err := idx.IndexBlobs("blob"); err != nil {
+func validWikiPermissions() indexer.WikiPermissions {
+	return indexer.WikiPermissions{
+		VisibilityLevel: visibilityLevel,
+		WikiAccessLevel: repositoryAccessLevel,
+	}
+}
+
+func index(idx *indexer.Indexer, blobType string) error {
+	if err := idx.IndexBlobs(blobType); err != nil {
 		return err
 	}
 
@@ -242,7 +255,7 @@ func TestIndex(t *testing.T) {
 	join_data_blob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
 	join_data_commit := map[string]string{"name": "commit", "parent": "project_" + parentIDString}
 
-	err := index(idx)
+	err := index(idx, "blob")
 
 	require.NoError(t, err)
 
@@ -279,7 +292,7 @@ func TestTraversalIds(t *testing.T) {
 
 	join_data_blob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
 
-	err := index(idx)
+	err := index(idx, "blob")
 
 	require.NoError(t, err)
 
@@ -297,7 +310,7 @@ func TestCommitIndex(t *testing.T) {
 
 	repo.commits = append(repo.commits, gitCommit)
 
-	err := index(idx)
+	err := index(idx, "blob")
 
 	require.NoError(t, err)
 
@@ -314,6 +327,25 @@ func TestCommitIndex(t *testing.T) {
 	require.Equal(t, submit.flushed, 1)
 }
 
+func TestIndexingWiki(t *testing.T) {
+	idx, repo, submit := setupIndexer(true, traversalIdsEmpty)
+
+	gitAdded := gitFile("foo/bar", "added file")
+	repo.added = append(repo.added, gitAdded)
+
+	err := index(idx, "wiki_blob")
+
+	require.NoError(t, err)
+
+	require.Equal(t, 1, submit.indexed)
+
+	indexedThing := submit.indexedThing[0].(map[string]interface{})
+	require.Equal(t, indexedThing["visibility_level"], visibilityLevel)
+	require.Equal(t, indexedThing["wiki_access_level"], wikiAccessLevel)
+
+	require.Equal(t, submit.flushed, 1)
+}
+
 func TestErrorIndexingSkipsRemainder(t *testing.T) {
 	idx, repo, submit := setupIndexer(false, traversalIdsEmpty)
 
@@ -324,7 +356,7 @@ func TestErrorIndexingSkipsRemainder(t *testing.T) {
 
 	repo.added = append(repo.added, gitBreakingFile, gitOKFile)
 
-	err := index(idx)
+	err := index(idx, "blob")
 
 	require.Error(t, err)
 	require.Equal(t, submit.indexed, 0)

@@ -22,8 +22,9 @@ var (
 	skipCommitsFlag           = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
 	searchCurationFlag        = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
 	blobTypeFlag              = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
-	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project visbility_access_level. Accepted values: 0, 10, 20")
+	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visbility_access_level. Accepted values: 0, 10, 20")
 	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
+	wikiAccessLevelFlag       = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
 	projectPathFlag           = flag.String("project-path", "", "Project path")
 	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
 	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
@@ -55,7 +56,7 @@ func main() {
 
 	if len(args) != 2 {
 		error := errors.New("WrongArguments")
-		logkit.WithError(error).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--skip-commits] [--search-curation] [--project-path=<project-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] <project-id> <repo-path> ]", os.Args[0])
+		logkit.WithError(error).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--skip-commits] [--search-curation] [--project-path=<project-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <project-id> <repo-path> ]", os.Args[0])
 	}
 
 	projectID, err := strconv.ParseInt(args[0], 10, 64)
@@ -124,6 +125,7 @@ func main() {
 			"skipCommits":      skipCommits,
 			"searchCuration":   config.SearchCuration,
 			"Permissions":      config.Permissions,
+			"PermissionsWiki":  config.PermissionsWiki,
 			"traversalIds":     traversalIds,
 		},
 	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
@@ -161,6 +163,7 @@ func configureLogger() (io.Closer, error) {
 func loadConfig(projectID int64, searchCuration bool, traversalIds string) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
+	config.PermissionsWiki = generateWikiPermissions()
 	config.ProjectID = projectID
 	config.SearchCuration = searchCuration
 	config.TraversalIDs = traversalIds
@@ -194,6 +197,21 @@ func generateProjectPermissions() *indexer.ProjectPermissions {
 	permissions := new(indexer.ProjectPermissions)
 	permissions.VisibilityLevel = int8(visibilityLevel)
 	permissions.RepositoryAccessLevel = int8(repositoryAccessLevel)
+
+	return permissions
+}
+
+func generateWikiPermissions() *indexer.WikiPermissions {
+	visibilityLevel := *visibilityLevelFlag
+	wikiAccessLevel := *wikiAccessLevelFlag
+
+	if visibilityLevel == -1 || wikiAccessLevel == -1 {
+		return nil
+	}
+
+	permissions := new(indexer.WikiPermissions)
+	permissions.VisibilityLevel = int8(visibilityLevel)
+	permissions.WikiAccessLevel = int8(wikiAccessLevel)
 
 	return permissions
 }
