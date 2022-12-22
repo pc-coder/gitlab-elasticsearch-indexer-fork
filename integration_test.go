@@ -181,7 +181,8 @@ func run(from, to string, args ...string) (error, string, string) {
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 
-	arguments := append(args, projectIDString, testRepo)
+	projectIdFlag := fmt.Sprintf("--project-id=%d", projectID)
+	arguments := append(args, projectIdFlag, testRepo)
 	cmd := exec.Command(*binary, arguments...)
 	cmd.Env = os.Environ()
 	cmd.Stdout = &stdout

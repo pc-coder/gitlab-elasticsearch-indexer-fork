@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,7 +56,7 @@ type gitalyClient struct {
 	limitFileSize           int64
 }
 
-func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID, projectID string) (*gitalyClient, error) {
+func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID string, projectID int64) (*gitalyClient, error) {
 	var RPCCred credentials.PerRPCCredentials
 	if config.TokenVersion == 0 || config.TokenVersion == 2 {
 		RPCCred = gitalyauth.RPCCredentialsV2(config.Token)
@@ -89,7 +90,7 @@ func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID, proje
 		StorageName:   config.StorageName,
 		RelativePath:  config.RelativePath,
 		GlProjectPath: config.ProjectPath,
-		GlRepository:  projectID,
+		GlRepository:  strconv.FormatInt(projectID, 10),
 	}
 
 	client := &gitalyClient{
@@ -136,7 +137,7 @@ func ReadConfig(repoPath, projectPath string) (*StorageConfig, error) {
 	return &config, err
 }
 
-func NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, projectID, projectPath string) (*gitalyClient, error) {
+func NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID string, projectID int64, projectPath string) (*gitalyClient, error) {
 	config, err := ReadConfig(repoPath, projectPath)
 
 	if err != nil {

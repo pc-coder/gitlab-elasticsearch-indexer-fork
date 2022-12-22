@@ -22,7 +22,7 @@ var (
 )
 
 const (
-	projectID         = "667"
+	projectID         = 667
 	headSHA           = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
 	initialSHA        = "1a0b36b3cdad1d2ee32457c102a8c0b7056fa863"
 	testRepo          = "gitlab-org/gitlab-test.git"
