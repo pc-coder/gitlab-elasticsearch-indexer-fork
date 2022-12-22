@@ -30,6 +30,7 @@ type Client struct {
 	IndexNameCommits string
 	ProjectID        int64
 	Permissions      *indexer.ProjectPermissions
+	PermissionsWiki  *indexer.WikiPermissions
 	maxBulkSize      int
 	Client           *elastic.Client
 	bulk             *elastic.BulkProcessor
@@ -198,6 +199,10 @@ func (c *Client) ParentID() int64 {
 
 func (c *Client) ProjectPermissions() *indexer.ProjectPermissions {
 	return c.Permissions
+}
+
+func (c *Client) WikiPermissions() *indexer.WikiPermissions {
+	return c.PermissionsWiki
 }
 
 func (c *Client) Flush() error {

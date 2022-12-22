@@ -19,6 +19,7 @@ type Config struct {
 	IndexNameCommits string                      `json:"index_name_commits"`
 	ProjectID        int64                       `json:"-"`
 	Permissions      *indexer.ProjectPermissions `json:"-"`
+	PermissionsWiki  *indexer.WikiPermissions    `json:"-"`
 	URL              []string                    `json:"url"`
 	AWS              bool                        `json:"aws"`
 	Region           string                      `json:"aws_region"`
