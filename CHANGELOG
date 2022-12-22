@@ -1,5 +1,11 @@
 # GitLab Elasticsearch Indexer
 
+## v3.2.0
+
+- Add wiki-access-level flag !175
+- Rename project path to full-path !176
+- Replace argument with the project_id flag !178
+
 ## v3.1.2
 
 - Fix traversal_ids indexing Issue !179
