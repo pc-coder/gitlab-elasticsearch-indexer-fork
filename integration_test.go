@@ -178,26 +178,30 @@ func setElasticsearchConnectionInfo(t *testing.T, separateIndexForCommits bool) 
 }
 
 func run(from, to string, args ...string) (error, string, string) {
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
+	var (
+		stdout        bytes.Buffer
+		stderr        bytes.Buffer
+		projectIdFlag string
+		fromSHAFlag   string
+		toSHAFlag     string
+	)
 
-	projectIdFlag := fmt.Sprintf("--project-id=%d", projectID)
-	arguments := append(args, projectIdFlag, testRepo)
-	cmd := exec.Command(*binary, arguments...)
-	cmd.Env = os.Environ()
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	projectIdFlag = fmt.Sprintf("--project-id=%d", projectID)
 
 	// GitLab always sets FROM_SHA
 	if from == "" {
 		from = "0000000000000000000000000000000000000000"
 	}
-
-	cmd.Env = append(cmd.Env, "FROM_SHA="+from)
-
+	fromSHAFlag = fmt.Sprintf("--from-sha=%s", from)
 	if to != "" {
-		cmd.Env = append(cmd.Env, "TO_SHA="+to)
+		toSHAFlag = fmt.Sprintf("--to-sha=%s", to)
 	}
+
+	arguments := append(args, projectIdFlag, fromSHAFlag, toSHAFlag, testRepo)
+	cmd := exec.Command(*binary, arguments...)
+	cmd.Env = os.Environ()
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
 
 	err := cmd.Run()
 

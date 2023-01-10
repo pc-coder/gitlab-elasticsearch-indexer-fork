@@ -28,6 +28,8 @@ var (
 	projectIdFlag             = flag.Int64("project-id", -1, "Project ID")
 	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
 	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
+	fromSHAFlag               = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
+	toSHAFlag                 = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
 
 	// Overriden in the makefile
 	Version   = "dev"
@@ -66,9 +68,9 @@ func main() {
 
 	repoPath := args[0]
 
-	fromSHA := os.Getenv("FROM_SHA")
-	toSHA := os.Getenv("TO_SHA")
 	blobType := *blobTypeFlag
+	fromSHA := *fromSHAFlag
+	toSHA := *toSHAFlag
 	skipCommits := *skipCommitsFlag
 	fullPath := *fullPathFlag
 	timeoutOption := *timeoutOptionFlag
