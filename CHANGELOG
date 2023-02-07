@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.1.0
+
+- Bump golang to 1.18.9 !183
+
 ## v4.0.0
 
 - Replace environmental variables `FROM_SHA` and `TO_SHA` in favour of command line flags `--from-sha` and `--to-sha` respectively !181
