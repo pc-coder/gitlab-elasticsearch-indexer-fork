@@ -47,7 +47,7 @@ include:
 .test-es8:
   extends: .test-default
   services:
-    - name: elasticsearch:8.5.3
+    - name: elasticsearch:8.6.2
       alias: elasticsearch
     - name: registry.gitlab.com/gitlab-org/build/cng/gitaly:master
       # Disable the hooks so we don't have to stub the GitLab API
