@@ -68,6 +68,15 @@ func TestBuildBlobBinaryBlobs(t *testing.T) {
 	require.Equal(t, blob.Content, indexer.NoCodeContentMsgHolder)
 }
 
+func TestBuildBlobNonUTFPathBlobs(t *testing.T) {
+	file := gitFile("Møle.rb", "Test")
+
+	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+
+	require.NoError(t, err)
+	require.Equal(t, blob.Filename, "Møle.rb")
+}
+
 func TestBuildBlobDetectsLanguageByFilename(t *testing.T) {
 	file := gitFile("Makefile.am", "foo")
 	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
