@@ -45,7 +45,7 @@ type Blob struct {
 	Language string `json:"language"`
 }
 
-// Avoid Ids that exceed the Elasticsearch limit of 512 bytes
+// GenerateBlobID Avoid Ids that exceed the Elasticsearch limit of 512 bytes
 // The path will be hashed if the created BlobID byte count is over 512
 // This allows support for existing blobs in the index without the need
 // to regenerate the id for each indexed document
@@ -66,7 +66,7 @@ func hashStr(s string) string {
 func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder) (*Blob, error) {
 	content := NoCodeContentMsgHolder
 	language := defaultLanguage
-	filename := encoder.tryEncodeString(file.Path)
+	filename := file.Path
 
 	// Do not read files that are too large
 	if !file.SkipTooLarge {
