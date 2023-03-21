@@ -3,3 +3,4 @@
 /gitlab-elasticsearch-indexer
 /.go
 /lefthook-local.yml
+.icu_flags
