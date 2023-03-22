@@ -69,10 +69,12 @@ Test suite expects Gitaly and Elasticsearch to be run, on the following ports:
   - Gitaly: 8075
   - ElasticSearch v7.14.2: 9201
 
+Make sure you have Docker installed. You can use [colima](https://gitlab.com/-/snippets/2259133) to run Docker.
+
 ### Quick tests
 
 ```bash
-# you only have to run this once, as it starts the services
+# you only have to run this once, as it starts the services. It might take few seconds to make the services up.
 make test-infra
 
 # source the default connections
@@ -97,15 +99,14 @@ If you want to test a particular setup, for instance:
 
 Then you'll have to manually set the proper tests connections.
 
-First, start the services that you need (`gitlab`, `elasticsearch`), with using `docker-compose up <service> -d`
-
+First, start the services that you need (`gitlab`, `elasticsearch`), with using `docker-compose up -d <service>`
 
 ```bash
 # to start Gitaly
-docker-compose up gitaly -d
+docker-compose up -d gitaly
 
 # to start ElasticSearch
-docker-compose up elasticsearch -d
+docker-compose up -d elasticsearch
 ```
 
 Before running tests, set configuration variables
