@@ -69,7 +69,12 @@ Test suite expects Gitaly and Elasticsearch to be run, on the following ports:
   - Gitaly: 8075
   - ElasticSearch v7.14.2: 9201
 
-Make sure you have Docker installed. You can use [colima](https://gitlab.com/-/snippets/2259133) to run Docker.
+Make sure you have `docker` and `docker-compose` installed. You can use [colima](https://gitlab.com/-/snippets/2259133) to run docker since [Docker Desktop cannot be used due to licensing](https://about.gitlab.com/handbook/tools-and-tips/mac/#docker-desktop).
+
+```bash
+brew install docker docker-compose colima
+colima start
+````
 
 ### Quick tests
 
