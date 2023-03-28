@@ -25,17 +25,18 @@ var (
 )
 
 type Client struct {
-	IndexNameDefault string
-	traversalIDs     string
-	IndexNameCommits string
-	ProjectID        int64
-	Permissions      *indexer.ProjectPermissions
-	PermissionsWiki  *indexer.WikiPermissions
-	maxBulkSize      int
-	Client           *elastic.Client
-	bulk             *elastic.BulkProcessor
-	bulkFailed       bool
-	SearchCuration   bool
+	IndexNameDefault      string
+	traversalIDs          string
+	IndexNameCommits      string
+	ProjectID             int64
+	hashedRootNamespaceId int16
+	Permissions           *indexer.ProjectPermissions
+	PermissionsWiki       *indexer.WikiPermissions
+	maxBulkSize           int
+	Client                *elastic.Client
+	bulk                  *elastic.BulkProcessor
+	bulkFailed            bool
+	SearchCuration        bool
 }
 
 // ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
@@ -94,6 +95,9 @@ func (c *Client) afterCallback(executionId int64, requests []elastic.BulkableReq
 
 			logkit.WithField("bulkRequestId", executionId).Errorf("Bulk request failed to insert %d/%d documents", numFailed, total)
 		}
+		for i, v := range failedBulkResponseItems {
+			logkit.WithField("item", i).Errorf("failed with error %s", v.Error.Reason)
+		}
 	}
 }
 
@@ -146,14 +150,15 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 
 	wrappedClient := &Client{
-		IndexNameDefault: config.IndexNameDefault,
-		IndexNameCommits: config.IndexNameCommits,
-		ProjectID:        config.ProjectID,
-		Permissions:      config.Permissions,
-		maxBulkSize:      config.MaxBulkSize,
-		SearchCuration:   config.SearchCuration,
-		Client:           client,
-		traversalIDs:     config.TraversalIDs,
+		IndexNameDefault:      config.IndexNameDefault,
+		IndexNameCommits:      config.IndexNameCommits,
+		ProjectID:             config.ProjectID,
+		Permissions:           config.Permissions,
+		maxBulkSize:           config.MaxBulkSize,
+		SearchCuration:        config.SearchCuration,
+		Client:                client,
+		traversalIDs:          config.TraversalIDs,
+		hashedRootNamespaceId: config.HashedRootNamespaceId,
 	}
 
 	bulk, err := client.BulkProcessor().
@@ -346,4 +351,8 @@ func (c *Client) Delete(params *DeleteParams) {
 
 func (c *Client) TraversalIDs() string {
 	return c.traversalIDs
+}
+
+func (c *Client) HashedRootNamespaceId() int16 {
+	return c.hashedRootNamespaceId
 }

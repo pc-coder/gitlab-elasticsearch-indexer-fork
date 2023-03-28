@@ -24,6 +24,7 @@ const (
 	wikiAccessLevel       = int8(20)
 	traversalIdsEmpty     = ""
 	traversalIdsNonEmpty  = "2312-1234-2222-"
+	hashedRootNamespaceId = int16(63)
 )
 
 func setupEncoder() *indexer.Encoder {
@@ -39,6 +40,7 @@ type fakeSubmitter struct {
 
 	useSeparateIndexForCommits bool
 	traversalIDs               string
+	hashedRootNamespaceId      int16
 
 	removed   int
 	removedID []string
@@ -68,6 +70,10 @@ func (f *fakeSubmitter) ProjectPermissions() *indexer.ProjectPermissions {
 func (f *fakeSubmitter) WikiPermissions() *indexer.WikiPermissions {
 	wikiPermissions := validWikiPermissions()
 	return &wikiPermissions
+}
+
+func (f *fakeSubmitter) HashedRootNamespaceId() int16 {
+	return hashedRootNamespaceId
 }
 
 func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
@@ -252,8 +258,8 @@ func TestIndex(t *testing.T) {
 	repo.modified = append(repo.modified, gitModified)
 	repo.removed = append(repo.removed, gitRemoved)
 
-	join_data_blob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
-	join_data_commit := map[string]string{"name": "commit", "parent": "project_" + parentIDString}
+	joinDataBlob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
+	joinDataCommit := map[string]string{"name": "commit", "parent": "project_" + parentIDString}
 
 	err := index(idx, "blob")
 
@@ -263,19 +269,19 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": added, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[0])
 
 	require.Equal(t, parentIDString+"_"+tooBig.Path, submit.indexedID[1])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": tooBig, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[1])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[1])
 
 	require.Equal(t, parentIDString+"_"+binary.Path, submit.indexedID[2])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": binary, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[2])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[2])
 
 	require.Equal(t, parentIDString+"_"+modified.Path, submit.indexedID[3])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": modified, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[3])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[3])
 
 	require.Equal(t, parentIDString+"_"+commit.SHA, submit.indexedID[4])
-	require.Equal(t, map[string]interface{}{"commit": commit, "join_field": join_data_commit, "type": "commit", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[4])
+	require.Equal(t, map[string]interface{}{"commit": commit, "join_field": joinDataCommit, "type": "commit", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "hashed_root_namespace_id": hashedRootNamespaceId}, submit.indexedThing[4])
 
 	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
 
@@ -290,7 +296,7 @@ func TestTraversalIds(t *testing.T) {
 
 	repo.added = append(repo.added, gitAdded)
 
-	join_data_blob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
+	joinDataBlob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
 
 	err := index(idx, "blob")
 
@@ -298,7 +304,7 @@ func TestTraversalIds(t *testing.T) {
 
 	require.Equal(t, 1, submit.indexed)
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": join_data_blob, "type": "blob"}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[0])
 	require.Equal(t, submit.flushed, 1)
 }
 
@@ -322,6 +328,8 @@ func TestCommitIndex(t *testing.T) {
 
 	commitMap["visibility_level"] = visibilityLevel
 	commitMap["repository_access_level"] = repositoryAccessLevel
+	commitMap["hashed_root_namespace_id"] = hashedRootNamespaceId
+
 	require.Equal(t, commitMap, submit.indexedThing[0])
 
 	require.Equal(t, submit.flushed, 1)

@@ -34,6 +34,7 @@ const (
 	testRepoNamespace     = "test-gitlab-elasticsearch-indexer"
 	visibilityLevel       = int8(10)
 	repositoryAccessLevel = int8(20)
+	hashedRootNamespaceId = int16(63)
 )
 
 type gitalyConnectionInfo struct {
@@ -92,8 +93,8 @@ func ensureGitalyRepository(t *testing.T) {
 	_, err = namespace.RemoveNamespace(context.Background(), rmNsReq)
 	require.NoError(t, err)
 
-	gl_repository := &pb.Repository{StorageName: gitalyConnInfo.Storage, RelativePath: testRepo}
-	createReq := &pb.CreateRepositoryFromURLRequest{Repository: gl_repository, Url: testRepoPath}
+	glRepository := &pb.Repository{StorageName: gitalyConnInfo.Storage, RelativePath: testRepo}
+	createReq := &pb.CreateRepositoryFromURLRequest{Repository: glRepository, Url: testRepoPath}
 
 	_, err = repository.CreateRepositoryFromURL(context.Background(), createReq)
 	require.NoError(t, err)
@@ -162,7 +163,7 @@ func buildIndex(t *testing.T, working, separateIndexForCommits bool) (*elastic.C
 	}
 }
 
-// Substitude index_name with a dynamically generated one
+// Substitute index_name with a dynamically generated one
 func setElasticsearchConnectionInfo(t *testing.T, separateIndexForCommits bool) {
 	config, err := elastic.ReadConfig(strings.NewReader(os.Getenv("ELASTIC_CONNECTION_INFO")))
 	require.NoError(t, err)
@@ -412,7 +413,8 @@ func TestIndexingCommits(t *testing.T) {
 	c, td := buildWorkingIndex(t, true)
 	defer td()
 
-	err, _, _ := run("", headSHA)
+	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag)
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -443,8 +445,9 @@ func TestIndexingCommits(t *testing.T) {
 				"name":  "Job van der Voort",
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
-			"rid":     projectIDString,
-			"message": "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+			"rid":                      projectIDString,
+			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
 	)
@@ -490,5 +493,4 @@ func TestIndexingWikiBlobs(t *testing.T) {
 		},
 		blobDoc,
 	)
-
 }
