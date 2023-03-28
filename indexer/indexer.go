@@ -11,6 +11,7 @@ import (
 type Submitter interface {
 	ParentID() int64
 	TraversalIDs() string
+	HashedRootNamespaceId() int16
 	ProjectPermissions() *ProjectPermissions
 	WikiPermissions() *WikiPermissions
 
@@ -73,6 +74,11 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 		commitBody["visibility_level"] = permissions.VisibilityLevel
 		commitBody["repository_access_level"] = permissions.RepositoryAccessLevel
 	}
+
+	if i.Submitter.HashedRootNamespaceId() > 0 {
+		commitBody["hashed_root_namespace_id"] = i.Submitter.HashedRootNamespaceId()
+	}
+
 	i.Submitter.Index("commit", commit.ID, commitBody)
 	return nil
 }

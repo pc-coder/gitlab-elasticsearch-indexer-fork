@@ -405,6 +405,9 @@ const commitsIndexProperties = `
 		"normalizer": "sha_normalizer",
 		"index_options": "docs",
 		"type": "keyword"
+	},
+	"hashed_root_namespace_id": {
+		"type": "integer"
 	}
 }
 `

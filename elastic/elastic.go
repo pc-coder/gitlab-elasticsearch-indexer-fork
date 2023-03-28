@@ -15,21 +15,22 @@ const (
 )
 
 type Config struct {
-	IndexNameDefault string                      `json:"index_name"`
-	IndexNameCommits string                      `json:"index_name_commits"`
-	ProjectID        int64                       `json:"-"`
-	Permissions      *indexer.ProjectPermissions `json:"-"`
-	PermissionsWiki  *indexer.WikiPermissions    `json:"-"`
-	URL              []string                    `json:"url"`
-	AWS              bool                        `json:"aws"`
-	Region           string                      `json:"aws_region"`
-	AccessKey        string                      `json:"aws_access_key"`
-	SecretKey        string                      `json:"aws_secret_access_key"`
-	MaxBulkSize      int                         `json:"max_bulk_size_bytes"`
-	BulkWorkers      int                         `json:"max_bulk_concurrency"`
-	RequestTimeout   int                         `json:"client_request_timeout"`
-	SearchCuration   bool                        `json:"search_curation"`
-	TraversalIDs     string                      `json:"traversal_ids"`
+	IndexNameDefault      string                      `json:"index_name"`
+	IndexNameCommits      string                      `json:"index_name_commits"`
+	ProjectID             int64                       `json:"-"`
+	Permissions           *indexer.ProjectPermissions `json:"-"`
+	PermissionsWiki       *indexer.WikiPermissions    `json:"-"`
+	URL                   []string                    `json:"url"`
+	AWS                   bool                        `json:"aws"`
+	Region                string                      `json:"aws_region"`
+	AccessKey             string                      `json:"aws_access_key"`
+	SecretKey             string                      `json:"aws_secret_access_key"`
+	MaxBulkSize           int                         `json:"max_bulk_size_bytes"`
+	BulkWorkers           int                         `json:"max_bulk_concurrency"`
+	RequestTimeout        int                         `json:"client_request_timeout"`
+	SearchCuration        bool                        `json:"search_curation"`
+	TraversalIDs          string                      `json:"traversal_ids"`
+	HashedRootNamespaceId int16                       `json:"hashed_root_namespace_id"`
 }
 
 func ReadConfig(r io.Reader) (*Config, error) {

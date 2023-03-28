@@ -21,13 +21,14 @@ var (
 	skipCommitsFlag           = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
 	searchCurationFlag        = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
 	blobTypeFlag              = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
-	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visbility_access_level. Accepted values: 0, 10, 20")
+	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
 	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
 	wikiAccessLevelFlag       = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
 	fullPathFlag              = flag.String("full-path", "", "Full path")
 	projectIdFlag             = flag.Int64("project-id", -1, "Project ID")
 	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
 	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
+	hashedRootNamespaceIdFlag = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
 	fromSHAFlag               = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
 	toSHAFlag                 = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
 
@@ -76,6 +77,7 @@ func main() {
 	timeoutOption := *timeoutOptionFlag
 	searchCurationFlag := *searchCurationFlag
 	traversalIds := *traversalIdsFlag
+	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
 	correlationID := generateCorrelationID()
 
 	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, projectID, fullPath)
@@ -92,9 +94,15 @@ func main() {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, searchCurationFlag, traversalIds)
+	config, err := loadConfig(projectID, searchCurationFlag, traversalIds, hashedRootNamespaceId)
 	if err != nil {
-		logkit.WithError(err).WithField("projectID", projectID).Fatalf("Error loading config")
+		logkit.WithError(err).WithFields(
+			logkit.Fields{
+				"projectID":             projectID,
+				"searchCurationFlag":    searchCurationFlag,
+				"traversalIds":          traversalIds,
+				"hashedRootNamespaceId": hashedRootNamespaceId,
+			}).Fatalf("Error loading config")
 	}
 
 	esClient, err := elastic.NewClient(config, correlationID)
@@ -120,15 +128,16 @@ func main() {
 
 	logkit.WithFields(
 		logkit.Fields{
-			"IndexNameDefault": esClient.IndexNameDefault,
-			"IndexNameCommits": esClient.IndexNameCommits,
-			"projectID":        esClient.ParentID(),
-			"blobType":         blobType,
-			"skipCommits":      skipCommits,
-			"searchCuration":   config.SearchCuration,
-			"Permissions":      config.Permissions,
-			"PermissionsWiki":  config.PermissionsWiki,
-			"traversalIds":     traversalIds,
+			"IndexNameDefault":      esClient.IndexNameDefault,
+			"IndexNameCommits":      esClient.IndexNameCommits,
+			"projectID":             esClient.ParentID(),
+			"blobType":              blobType,
+			"skipCommits":           skipCommits,
+			"searchCuration":        config.SearchCuration,
+			"Permissions":           config.Permissions,
+			"PermissionsWiki":       config.PermissionsWiki,
+			"traversalIds":          traversalIds,
+			"hashedRootNamespaceId": hashedRootNamespaceId,
 		},
 	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
 
@@ -162,13 +171,14 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, searchCuration bool, traversalIds string) (*elastic.Config, error) {
+func loadConfig(projectID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
 	config.PermissionsWiki = generateWikiPermissions()
 	config.ProjectID = projectID
 	config.SearchCuration = searchCuration
 	config.TraversalIDs = traversalIds
+	config.HashedRootNamespaceId = hashedRootNamespaceId
 
 	return config, err
 }
