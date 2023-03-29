@@ -1,5 +1,11 @@
 # GitLab Elasticsearch Indexer
 
+## v4.2.0
+
+- Update the minimum supported Go version to 1.8 !186
+- Fix encoding for blob path !187
+- Add hashed root namespace id for commits !190
+
 ## v4.1.0
 
 - Bump golang to 1.18.9 !183
