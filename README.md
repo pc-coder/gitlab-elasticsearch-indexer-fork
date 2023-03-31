@@ -140,9 +140,19 @@ make test
 go test -v gitlab.com/gitlab-org/gitlab-elasticsearch-indexer -run TestIndexingGitlabTest
 ```
 
-### Testing in gdk
+## Testing in gdk
 
-You can test changes to the indexer in your GDK by building the `gitlab-elasticsearch-indexer` and using the `PREFIX` env variable to change the installation directory to the gdk directory. Running `gdk update` will reset the `gitlab-elasticsearch-indexer` back to the current supported version.
+You can test changes to the index in gdk in multiple ways.
+
+### `GITLAB_ELASTICSEARCH_INDEXER_VERSION` file
+
+**Warning:** Do not use tags to test code. Tags are created for released versions only.
+
+The [GITLAB_ELASTICSEARCH_INDEXER_VERSION file](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION) accepts commit SHA and branch names. This method works for local development and spec execution.
+
+### Build binary to gdk directory
+
+You can test changes to the indexer in your GDK by building the `gitlab-elasticsearch-indexer` and using the `PREFIX` env variable to change the installation directory to the gdk directory. Running `gdk update` will reset the `gitlab-elasticsearch-indexer` back to the current supported version. This will not affect specs, the specs use the `GITLAB_ELASTICSEARCH_INDEXER_VERSION` to build the indexer to `<gdk_install_directory>/gitlab/tmp/tests/gitlab-elasticsearch-indexer`. Any code changes require re-building the indexer to test in GDK.
 
 Example:
 ```bash
