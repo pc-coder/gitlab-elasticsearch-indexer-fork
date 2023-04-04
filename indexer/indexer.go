@@ -99,6 +99,11 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
 	}
 
+	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
+		indexJsonData["visibility_level"] = permissions.VisibilityLevel
+		indexJsonData["repository_access_level"] = permissions.RepositoryAccessLevel
+	}
+
 	i.Submitter.Index("blob", blob.ID, indexJsonData)
 	return nil
 }
