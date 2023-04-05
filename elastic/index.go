@@ -60,6 +60,10 @@ const defaultIndexMapping = `
 						"lowercase"
 					],
 					"tokenizer": "my_ngram_tokenizer"
+				},
+				"whitespace_reverse": {
+					"tokenizer": "whitespace",
+					 "filter": ["lowercase", "asciifolding", "reverse"]
 				}
 			},
 			"tokenizer": {
@@ -79,10 +83,10 @@ const defaultIndexMapping = `
 			},
 			"normalizer": {
 				"sha_normalizer": {
-				  "filter": [
+					"filter": [
 					"lowercase"
-				  ],
-				  "type": "custom"
+					],
+					"type": "custom"
 				}
 			}
 		}
@@ -411,6 +415,65 @@ const commitsIndexProperties = `
 	}
 }
 `
+const wikisIndexProperties = `
+{
+	"type":{
+		"type":"keyword"
+	},
+	"project_id":{
+		"type":"integer"
+	},
+	"group_id":{
+		"type":"integer"
+	},
+	"rid":{
+		"type":"keyword"
+	},
+	"oid":{
+		"type":"keyword",
+		"index_options":"docs",
+		"normalizer":"sha_normalizer"
+	},
+	"traversal_ids":{
+		"type":"keyword"
+	},
+	"visibility_level":{
+		"type":"integer"
+	},
+	"wiki_access_level":{
+		"type":"integer"
+	},
+	"commit_sha":{
+		"type":"keyword",
+		"index_options":"docs",
+		"normalizer":"sha_normalizer"
+	},
+	"path":{
+		"type":"text",
+		"analyzer":"path_analyzer"
+	},
+	"file_name":{
+		"type":"text",
+		"analyzer":"code_analyzer",
+		"fields":{
+			"reverse":{
+				"type":"text",
+				"analyzer":"whitespace_reverse"
+			}
+		}
+	},
+	"content":{
+		"type":"text",
+		"index_options":"positions",
+		"analyzer":"code_analyzer"
+	},
+	"language":{
+		"type":"keyword"
+	},
+	"schema_version":{
+		"type":"short"
+	}
+}`
 
 // createIndex creates an index matching that created by GitLab
 func (c *Client) createIndex(indexName, mapping string) error {
@@ -433,6 +496,12 @@ func (c *Client) CreateDefaultWorkingIndex() error {
 	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", defaultIndexProperties, -1)
 
 	return c.createIndex(c.IndexNameDefault, mapping)
+}
+
+func (c *Client) CreateWikisWorkingIndex() error {
+	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", wikisIndexProperties, -1)
+
+	return c.createIndex(c.IndexNameWikis, mapping)
 }
 
 func (c *Client) CreateCommitsWorkingIndex() error {

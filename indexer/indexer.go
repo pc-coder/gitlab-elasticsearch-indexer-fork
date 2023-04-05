@@ -10,6 +10,7 @@ import (
 
 type Submitter interface {
 	ParentID() int64
+	ParentGroupID() int64
 	TraversalIDs() string
 	HashedRootNamespaceId() int16
 	ProjectPermissions() *ProjectPermissions
@@ -19,6 +20,7 @@ type Submitter interface {
 	Remove(documentType, id string)
 
 	UseSeparateIndexForCommits() bool
+	UseSeparateIndexForWikis() bool
 
 	Flush() error
 }
@@ -28,6 +30,7 @@ type Indexer struct {
 	Submitter
 	*Encoder
 	separateIndexForCommits bool
+	separateIndexForWikis   bool
 }
 
 type ProjectPermissions struct {
@@ -46,6 +49,7 @@ func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 		Submitter:               submitter,
 		Encoder:                 NewEncoder(repository.GetLimitFileSize()),
 		separateIndexForCommits: submitter.UseSeparateIndexForCommits(),
+		separateIndexForWikis:   submitter.UseSeparateIndexForWikis(),
 	}
 }
 
@@ -104,17 +108,42 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
-	wikiBlob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "wiki_blob", i.Encoder)
+	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder)
 	if err != nil {
 		return fmt.Errorf("WikiBlob %s: %s", f.Path, err)
 	}
 
-	joinData := map[string]string{
-		"name":   "wiki_blob",
-		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
-	}
+	indexJsonData := make(map[string]interface{})
 
-	indexJsonData := map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": wikiBlob, "type": "wiki_blob", "join_field": joinData}
+	if i.separateIndexForWikis {
+		var err error
+		indexJsonData, err = wikiBlob.ToMap()
+
+		if err != nil {
+			return fmt.Errorf("WikiBlob %s", err)
+		}
+
+		if i.Submitter.ParentID() > 0 {
+			indexJsonData["project_id"] = i.Submitter.ParentID()
+		}
+
+		if i.Submitter.ParentGroupID() > 0 {
+			indexJsonData["group_id"] = i.Submitter.ParentGroupID()
+		}
+
+		indexJsonData["schema_version"] = 2303 // Please update it when changing schema. Format is YYMM
+	} else {
+		joinData := map[string]string{
+			"name":   "wiki_blob",
+			"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
+		}
+		indexJsonData["blob"] = wikiBlob
+		indexJsonData["join_field"] = joinData
+		indexJsonData["project_id"] = i.Submitter.ParentID()
+		// This type is defined at the top level of the main index
+		// Hence not needed in separateIndexForWikis
+		indexJsonData["type"] = "wiki_blob"
+	}
 
 	if i.Submitter.TraversalIDs() != "" {
 		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
@@ -130,10 +159,18 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) removeBlob(path string) error {
-	blobID := GenerateBlobID(i.Submitter.ParentID(), path)
+	blobID := GenerateBlobID(i.wikiSourceId(), path)
 
 	i.Submitter.Remove("wiki_blob", blobID)
 	return nil
+}
+
+func (i *Indexer) wikiSourceId() int64 {
+	if i.separateIndexForWikis && i.Submitter.ParentID() <= 0 {
+		return i.Submitter.ParentGroupID()
+	} else {
+		return i.Submitter.ParentID()
+	}
 }
 
 func (i *Indexer) indexCommits() error {

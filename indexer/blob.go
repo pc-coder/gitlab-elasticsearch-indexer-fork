@@ -3,6 +3,7 @@ package indexer
 import (
 	"bytes"
 	"crypto/sha1"
+	"encoding/json"
 	"fmt"
 	"io"
 	"path"
@@ -43,6 +44,17 @@ type Blob struct {
 	Filename string `json:"file_name"`
 
 	Language string `json:"language"`
+}
+
+func (c *Blob) ToMap() (newMap map[string]interface{}, err error) {
+	data, err := json.Marshal(c) // Convert to a json string
+
+	if err != nil {
+		return
+	}
+
+	err = json.Unmarshal(data, &newMap) // Convert to a map
+	return
 }
 
 // GenerateBlobID Avoid Ids that exceed the Elasticsearch limit of 512 bytes

@@ -28,7 +28,9 @@ type Client struct {
 	IndexNameDefault      string
 	traversalIDs          string
 	IndexNameCommits      string
+	IndexNameWikis        string
 	ProjectID             int64
+	GroupID               int64
 	hashedRootNamespaceId int16
 	Permissions           *indexer.ProjectPermissions
 	PermissionsWiki       *indexer.WikiPermissions
@@ -63,6 +65,10 @@ func ConfigFromEnv() (*Config, error) {
 
 func (c *Client) UseSeparateIndexForCommits() bool {
 	return c.IndexNameCommits != "" && c.IndexNameCommits != c.IndexNameDefault
+}
+
+func (c *Client) UseSeparateIndexForWikis() bool {
+	return c.IndexNameWikis != "" && c.IndexNameWikis != c.IndexNameDefault
 }
 
 func (c *Client) afterCallback(executionId int64, requests []elastic.BulkableRequest, response *elastic.BulkResponse, err error) {
@@ -150,15 +156,18 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 
 	wrappedClient := &Client{
-		IndexNameDefault:      config.IndexNameDefault,
-		IndexNameCommits:      config.IndexNameCommits,
-		ProjectID:             config.ProjectID,
-		Permissions:           config.Permissions,
-		maxBulkSize:           config.MaxBulkSize,
-		SearchCuration:        config.SearchCuration,
-		Client:                client,
-		traversalIDs:          config.TraversalIDs,
-		hashedRootNamespaceId: config.HashedRootNamespaceId,
+		IndexNameDefault:       config.IndexNameDefault,
+		IndexNameCommits:       config.IndexNameCommits,
+		IndexNameWikis:         config.IndexNameWikis,
+		ProjectID:              config.ProjectID,
+		GroupID:                config.GroupID,
+		Permissions:            config.Permissions,
+		PermissionsWiki:        config.PermissionsWiki,
+		maxBulkSize:            config.MaxBulkSize,
+		SearchCuration:         config.SearchCuration,
+		traversalIDs:           config.TraversalIDs,
+		Client:                 client,
+		hashedRootNamespaceId:  config.HashedRootNamespaceId,
 	}
 
 	bulk, err := client.BulkProcessor().
@@ -202,6 +211,10 @@ func (c *Client) ParentID() int64 {
 	return c.ProjectID
 }
 
+func (c *Client) ParentGroupID() int64 {
+	return c.GroupID
+}
+
 func (c *Client) ProjectPermissions() *indexer.ProjectPermissions {
 	return c.Permissions
 }
@@ -227,14 +240,24 @@ func (c *Client) Close() {
 func (c *Client) indexNameFor(documentType string) string {
 	if documentType == "commit" && c.IndexNameCommits != "" {
 		return c.IndexNameCommits
+	} else if documentType == "wiki_blob" && c.IndexNameWikis != "" {
+		return c.IndexNameWikis
 	} else {
 		return c.IndexNameDefault
 	}
 }
 
+func (c *Client) routingFor(documentType string) string {
+	if documentType == "wiki_blob" && c.ProjectID <= 0 {
+		return fmt.Sprintf("group_%v", c.GroupID)
+	} else {
+		return fmt.Sprintf("project_%v", c.ProjectID)
+	}
+}
+
 func (c *Client) Index(documentType, id string, thing interface{}) {
 	indexName := c.indexNameFor(documentType)
-	routing := fmt.Sprintf("project_%v", c.ProjectID)
+	routing := c.routingFor(documentType)
 	req := elastic.NewBulkIndexRequest().
 		Index(indexName).
 		Routing(routing).
@@ -309,9 +332,10 @@ func (c *Client) DeleteFromRolledOverIndices(params *DeleteFromRolledOverIndices
 
 // We only really use this for tests
 func (c *Client) Get(documentType, id string) (*elastic.GetResult, error) {
+	routing := c.routingFor(documentType)
 	return c.Client.Get().
 		Index(c.indexNameFor(documentType)).
-		Routing(fmt.Sprintf("project_%v", c.ProjectID)).
+		Routing(routing).
 		Id(id).
 		Do(context.TODO())
 }
@@ -324,10 +348,21 @@ func (c *Client) GetBlob(path string) (*elastic.GetResult, error) {
 	return c.Get("blob", fmt.Sprintf("%v_%v", c.ProjectID, path))
 }
 
+func (c *Client) GetWikiBlob(path string) (*elastic.GetResult, error) {
+		var id string
+		if c.ProjectID > 0 {
+			id = fmt.Sprintf("%v_%v", c.ProjectID, path)
+		} else {
+			id = fmt.Sprintf("%v_%v", c.GroupID, path)
+		}
+	return c.Get("wiki_blob", id)
+}
+
 func (c *Client) Remove(documentType, id string) {
+	routing := c.routingFor(documentType)
 	req := elastic.NewBulkDeleteRequest().
 		Index(c.indexNameFor(documentType)).
-		Routing(fmt.Sprintf("project_%v", c.ProjectID)).
+		Routing(routing).
 		Id(id)
 
 	c.bulk.Add(req)
