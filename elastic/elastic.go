@@ -17,7 +17,9 @@ const (
 type Config struct {
 	IndexNameDefault      string                      `json:"index_name"`
 	IndexNameCommits      string                      `json:"index_name_commits"`
+	IndexNameWikis        string                      `json:"index_name_wikis"`
 	ProjectID             int64                       `json:"-"`
+	GroupID               int64                       `json:"-"`
 	Permissions           *indexer.ProjectPermissions `json:"-"`
 	PermissionsWiki       *indexer.WikiPermissions    `json:"-"`
 	URL                   []string                    `json:"url"`

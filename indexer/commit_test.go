@@ -14,7 +14,7 @@ func TestBuildCommit(t *testing.T) {
 
 	expected := validCommit(gitCommit)
 
-	i, _, _ := setupIndexer(false, traversalIdsEmpty)
+	i, _, _ := setupIndexer(false, false, traversalIdsEmpty, false)
 	actual := i.BuildCommit(gitCommit)
 
 	require.Equal(t, expected, actual)
@@ -46,7 +46,7 @@ func TestBuildCommitForSeparateIndex(t *testing.T) {
 
 	expected := validCommit(gitCommit)
 
-	i, _, _ := setupIndexer(true, traversalIdsEmpty)
+	i, _, _ := setupIndexer(true, false, traversalIdsEmpty, false)
 	actual := i.BuildCommit(gitCommit)
 
 	require.Equal(t, expected, actual)

@@ -26,8 +26,10 @@ var (
 )
 
 const (
+	groupID               = 1
 	projectID             = 667
 	projectIDString       = "667"
+	groupIDString         = "1"
 	headSHA               = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
 	testRepo              = "test-gitlab-elasticsearch-indexer/gitlab-test.git"
 	testRepoPath          = "https://gitlab.com/gitlab-org/gitlab-test.git"
@@ -62,18 +64,18 @@ func init() {
 func TestIndexingRenamesFiles(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 
 	defer td()
 
 	// The commit before files/js/commit.js.coffee is renamed
-	err, _, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81")
+	err, _, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81", projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.NoError(t, err)
 
 	// Now we expect it to have been renamed
-	err, _, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4")
+	err, _, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4", projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.Error(t, err)
@@ -118,29 +120,43 @@ func checkDeps(t *testing.T) {
 	}
 }
 
-func buildWorkingIndex(t *testing.T, separateIndexForCommits bool) (*elastic.Client, func()) {
-	return buildIndex(t, true, separateIndexForCommits)
+func groupIdOption() string {
+	return fmt.Sprintf("--group-id=%d", groupID)
+}
+
+func projectIdOption() string {
+	return fmt.Sprintf("--project-id=%d", projectID)
+}
+
+func buildWorkingIndex(t *testing.T, separateIndexForCommits bool, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
+	return buildIndex(t, true, separateIndexForCommits, separateIndexForWikis, routing)
 }
 
 func buildBrokenIndex(t *testing.T) (*elastic.Client, func()) {
-	return buildIndex(t, false, false)
+	return buildIndex(t, false, false, false, "project")
 }
 
-func buildIndex(t *testing.T, working, separateIndexForCommits bool) (*elastic.Client, func()) {
-	setElasticsearchConnectionInfo(t, separateIndexForCommits)
+func buildIndex(t *testing.T, working, separateIndexForCommits bool, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
+	setElasticsearchConnectionInfo(t, separateIndexForCommits, separateIndexForWikis)
 
 	config, err := elastic.ConfigFromEnv()
 	require.NoError(t, err)
 
 	config.Permissions = validProjectPermissions()
-	config.ProjectID = projectID
 
+	if routing == "project" {
+		config.ProjectID = projectID
+	} else {
+		config.GroupID = groupID
+	}
 	client, err := elastic.NewClient(config, "the-correlation-id")
 	require.NoError(t, err)
 
 	if working {
 		require.NoError(t, client.CreateDefaultWorkingIndex())
-
+		if separateIndexForWikis {
+			require.NoError(t, client.CreateWikisWorkingIndex())
+		}
 		if separateIndexForCommits {
 			require.NoError(t, client.CreateCommitsWorkingIndex())
 		}
@@ -160,17 +176,27 @@ func buildIndex(t *testing.T, working, separateIndexForCommits bool) (*elastic.C
 				require.NoError(t, err)
 			}
 		}
+
+		if working && separateIndexForWikis {
+			err := client.DeleteIndex(client.IndexNameWikis)
+			if err != nil {
+				require.NoError(t, err)
+			}
+		}
 	}
 }
 
 // Substitute index_name with a dynamically generated one
-func setElasticsearchConnectionInfo(t *testing.T, separateIndexForCommits bool) {
+func setElasticsearchConnectionInfo(t *testing.T, separateIndexForCommits bool, separateIndexForWikis bool) {
 	config, err := elastic.ReadConfig(strings.NewReader(os.Getenv("ELASTIC_CONNECTION_INFO")))
 	require.NoError(t, err)
 
 	config.IndexNameDefault = fmt.Sprintf("%s-%d", config.IndexNameDefault, time.Now().Unix())
 	if separateIndexForCommits {
 		config.IndexNameCommits = fmt.Sprintf("%s-commits-%d", config.IndexNameDefault, time.Now().Unix())
+	}
+	if separateIndexForWikis {
+		config.IndexNameWikis = fmt.Sprintf("%s-wikis-%d", config.IndexNameDefault, time.Now().Unix())
 	}
 	out, err := json.Marshal(config)
 	require.NoError(t, err)
@@ -182,12 +208,9 @@ func run(from, to string, args ...string) (error, string, string) {
 	var (
 		stdout        bytes.Buffer
 		stderr        bytes.Buffer
-		projectIdFlag string
 		fromSHAFlag   string
 		toSHAFlag     string
 	)
-
-	projectIdFlag = fmt.Sprintf("--project-id=%d", projectID)
 
 	// GitLab always sets FROM_SHA
 	if from == "" {
@@ -198,7 +221,7 @@ func run(from, to string, args ...string) (error, string, string) {
 		toSHAFlag = fmt.Sprintf("--to-sha=%s", to)
 	}
 
-	arguments := append(args, projectIdFlag, fromSHAFlag, toSHAFlag, testRepo)
+	arguments := append(args, fromSHAFlag, toSHAFlag, testRepo)
 	cmd := exec.Command(*binary, arguments...)
 	cmd.Env = os.Environ()
 	cmd.Stdout = &stdout
@@ -212,18 +235,19 @@ func run(from, to string, args ...string) (error, string, string) {
 func TestIndexingRemovesFiles(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 
 	defer td()
 
+
 	// The commit before files/empty is removed - so it should be indexed
-	err, _, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434")
+	err, _, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.NoError(t, err)
 
 	// Now we expect it to have been removed
-	err, _, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc")
+	err, _, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc", projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.Error(t, err)
@@ -232,16 +256,16 @@ func TestIndexingRemovesFiles(t *testing.T) {
 func TestIndexingTimeout(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, false)
+	_, td := buildWorkingIndex(t, false, false, "project")
 
 	defer td()
 
-	err, stdout, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s")
+
+	err, stdout, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `The process has timed out`, stdout)
-
-	err, stdout, _ = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100")
+	err, stdout, _ = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100", projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `time: missing unit in duration`, stdout)
@@ -250,12 +274,13 @@ func TestIndexingTimeout(t *testing.T) {
 func TestIndexingFilesWithLongPath(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 
 	defer td()
 
+
 	// commit where a filename with a very long path is introduced
-	err, _, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf")
+	err, _, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", projectIdOption())
 	require.NoError(t, err)
 
 	// hashed filename from the commit above
@@ -274,10 +299,11 @@ type document struct {
 func TestIndexingTranscodesToUTF8(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA)
+
+	err, _, _ := run("", headSHA, projectIdOption())
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -306,7 +332,7 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 	_, td := buildBrokenIndex(t)
 	defer td()
 
-	err, stdout, _ := run("", headSHA)
+	err, stdout, _ := run("", headSHA, projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `Bulk request failed to insert \d/\d documents`, stdout)
@@ -315,10 +341,11 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 func TestIndexingGitlabTest(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA)
+
+	err, _, _ := run("", headSHA, projectIdOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -410,11 +437,11 @@ func TestIndexingGitlabTest(t *testing.T) {
 func TestIndexingCommits(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true)
+	c, td := buildWorkingIndex(t, true, false, "project")
 	defer td()
 
-	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag)
+  hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -445,9 +472,9 @@ func TestIndexingCommits(t *testing.T) {
 				"name":  "Job van der Voort",
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
-			"rid":                      projectIDString,
+			"rid":     projectIDString,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
-			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+			"message": "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
 	)
@@ -456,10 +483,10 @@ func TestIndexingCommits(t *testing.T) {
 func TestIndexingWikiBlobs(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false)
+	c, td := buildWorkingIndex(t, false, false, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", "--skip-commits")
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", projectIdOption(), "--skip-commits")
 	require.NoError(t, err)
 
 	// Check that commits were not indexed
@@ -475,10 +502,12 @@ func TestIndexingWikiBlobs(t *testing.T) {
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
 
 	data := make(map[string]interface{})
+
 	require.NoError(t, json.Unmarshal(blob.Source, &data))
 
 	blobDoc, ok := data["blob"]
 	require.True(t, ok)
+
 	require.Equal(
 		t,
 		map[string]interface{}{
@@ -490,6 +519,89 @@ func TestIndexingWikiBlobs(t *testing.T) {
 			"rid":        fmt.Sprintf("wiki_%s", projectIDString),
 			"commit_sha": headSHA,
 			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
+		},
+		blobDoc,
+	)
+}
+
+func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, false, true, "project")
+	defer td()
+
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(),"--skip-commits")
+	require.NoError(t, err)
+
+	// Check that commits were not indexed
+	commit, err := c.GetCommit(headSHA)
+	require.Error(t, err)
+	require.Empty(t, commit)
+
+	// Check that blobs are indexed
+	wikiBlob, err := c.GetWikiBlob("README.md")
+	require.NoError(t, err)
+	require.True(t, wikiBlob.Found)
+	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "project_"+projectIDString, wikiBlob.Routing)
+
+	blobDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type":       "wiki_blob",
+			"language":   "Markdown",
+			"path":       "README.md",
+			"file_name":  "README.md",
+			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":        fmt.Sprintf("wiki_%s", projectIDString),
+			"commit_sha": headSHA,
+			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version":float64(2303),
+			"group_id": float64(groupID),
+			"project_id": float64(projectID),
+		},
+		blobDoc,
+	)
+}
+
+func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, false, true, "group")
+	defer td()
+
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(),"--skip-commits")
+	require.NoError(t, err)
+
+	// Check that commits were not indexed
+	commit, err := c.GetCommit(headSHA)
+	require.Error(t, err)
+	require.Empty(t, commit)
+
+	// Check that blobs are indexed
+	wikiBlob, err := c.GetWikiBlob("README.md")
+	require.NoError(t, err)
+	require.True(t, wikiBlob.Found)
+	require.Equal(t, groupIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "group_"+groupIDString, wikiBlob.Routing)
+
+	blobDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type":       "wiki_blob",
+			"language":   "Markdown",
+			"path":       "README.md",
+			"file_name":  "README.md",
+			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":        fmt.Sprintf("wiki_%s", groupIDString),
+			"commit_sha": headSHA,
+			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version":float64(2303),
+			"group_id": float64(groupID),
 		},
 		blobDoc,
 	)
