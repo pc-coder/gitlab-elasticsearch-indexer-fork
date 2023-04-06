@@ -100,7 +100,8 @@ lint:golangci:
   image: golangci/golangci-lint:v1.43.0
   stage: test
   script:
-    - golangci-lint run -v --disable-all -E errcheck -E deadcode -E ineffassign -E structcheck -E typecheck -E varcheck
+    - apt-get update && apt-get -yy install libicu-dev
+    - golangci-lint run --timeout 2m -v --disable-all -E errcheck -E unused -E ineffassign -E typecheck
 
 code_navigation:
   image: sourcegraph/lsif-go:v1.2
