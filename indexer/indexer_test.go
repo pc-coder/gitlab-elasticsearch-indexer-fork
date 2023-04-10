@@ -285,16 +285,16 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
 
 	require.Equal(t, parentIDString+"_"+tooBig.Path, submit.indexedID[1])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[1])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[1])
 
 	require.Equal(t, parentIDString+"_"+binary.Path, submit.indexedID[2])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[2])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[2])
 
 	require.Equal(t, parentIDString+"_"+modified.Path, submit.indexedID[3])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[3])
+	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[3])
 
 	require.Equal(t, parentIDString+"_"+commit.SHA, submit.indexedID[4])
 	require.Equal(t, map[string]interface{}{"commit": commit, "join_field": joinDataCommit, "type": "commit", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "hashed_root_namespace_id": hashedRootNamespaceId}, submit.indexedThing[4])
@@ -320,7 +320,7 @@ func TestTraversalIds(t *testing.T) {
 
 	require.Equal(t, 1, submit.indexed)
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob"}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
 	require.Equal(t, submit.flushed, 1)
 }
 
