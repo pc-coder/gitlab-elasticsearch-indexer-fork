@@ -1,5 +1,10 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.0
+
+- Index permissions for blobs !198
+- Add support of separate index for wikis !174
+
 ## v4.2.0
 
 - Update the minimum supported Go version to 1.8 !186
