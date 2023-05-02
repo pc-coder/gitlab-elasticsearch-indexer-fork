@@ -6,6 +6,8 @@ import (
 	logkit "gitlab.com/gitlab-org/labkit/log"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
+
+	"strings"
 )
 
 type Submitter interface {
@@ -21,6 +23,9 @@ type Submitter interface {
 
 	UseSeparateIndexForCommits() bool
 	UseSeparateIndexForWikis() bool
+
+	IsProjectDocument() bool
+	IsGroupDocument() bool
 
 	Flush() error
 }
@@ -128,12 +133,17 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 			return fmt.Errorf("WikiBlob %s", err)
 		}
 
-		if i.Submitter.ParentID() > 0 {
+		if i.Submitter.IsProjectDocument() {
 			indexJsonData["project_id"] = i.Submitter.ParentID()
+			indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
 		}
 
 		if i.Submitter.ParentGroupID() > 0 {
 			indexJsonData["group_id"] = i.Submitter.ParentGroupID()
+			 // Group wiki
+			if i.Submitter.IsGroupDocument() {
+				indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
+			}
 		}
 
 		indexJsonData["schema_version"] = 2303 // Please update it when changing schema. Format is YYMM
@@ -171,7 +181,7 @@ func (i *Indexer) removeBlob(path string) error {
 }
 
 func (i *Indexer) wikiSourceId() int64 {
-	if i.separateIndexForWikis && i.Submitter.ParentID() <= 0 {
+	if i.separateIndexForWikis && i.Submitter.IsGroupDocument() {
 		return i.Submitter.ParentGroupID()
 	} else {
 		return i.Submitter.ParentID()
