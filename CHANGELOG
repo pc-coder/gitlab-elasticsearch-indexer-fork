@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.1
+
+- Add suffix project_ or group_ after wiki_ in rid for wikis !201
+
 ## v4.3.0
 
 - Index permissions for blobs !198
