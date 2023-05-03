@@ -248,7 +248,7 @@ func (c *Client) indexNameFor(documentType string) string {
 }
 
 func (c *Client) routingFor(documentType string) string {
-	if documentType == "wiki_blob" && c.ProjectID <= 0 {
+	if documentType == "wiki_blob" && c.IsGroupDocument() {
 		return fmt.Sprintf("group_%v", c.GroupID)
 	} else {
 		return fmt.Sprintf("project_%v", c.ProjectID)
@@ -350,10 +350,10 @@ func (c *Client) GetBlob(path string) (*elastic.GetResult, error) {
 
 func (c *Client) GetWikiBlob(path string) (*elastic.GetResult, error) {
 		var id string
-		if c.ProjectID > 0 {
-			id = fmt.Sprintf("%v_%v", c.ProjectID, path)
-		} else {
+		if c.IsGroupDocument() {
 			id = fmt.Sprintf("%v_%v", c.GroupID, path)
+		} else {
+			id = fmt.Sprintf("%v_%v", c.ProjectID, path)
 		}
 	return c.Get("wiki_blob", id)
 }
@@ -390,4 +390,12 @@ func (c *Client) TraversalIDs() string {
 
 func (c *Client) HashedRootNamespaceId() int16 {
 	return c.hashedRootNamespaceId
+}
+
+func (c *Client) IsGroupDocument() bool {
+	return !c.IsProjectDocument() && c.GroupID > 0
+}
+
+func (c *Client) IsProjectDocument() bool {
+	return c.ProjectID > 0
 }

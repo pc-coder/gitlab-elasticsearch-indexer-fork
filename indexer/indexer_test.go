@@ -98,6 +98,15 @@ func (f *fakeSubmitter) UseSeparateIndexForWikis() bool {
 	return f.useSeparateIndexForWikis
 }
 
+func (f *fakeSubmitter) IsProjectDocument() bool {
+	return f.parentID > 0
+}
+
+func (f *fakeSubmitter) IsGroupDocument() bool {
+	return !f.IsProjectDocument()
+}
+
+
 func (f *fakeSubmitter) Flush() error {
 	f.flushed++
 	return nil
@@ -142,9 +151,9 @@ func setupIndexer(useSeparateIndexForCommits bool, useSeparateIndexForWikis bool
 	repo := &fakeRepository{}
 	var projectId int64
 	 if groupWiki {
-	   projectId = -1
+		 projectId = -1
 	 } else {
-	   projectId = parentID
+		 projectId = parentID
 	 }
 
 	submitter := &fakeSubmitter{
