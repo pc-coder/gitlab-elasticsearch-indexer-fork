@@ -1,6 +1,6 @@
 # GitLab Elasticsearch Indexer
 
-## v4.4.0
+## v4.3.1
 
 - Add suffix project_ or group_ after wiki_ in rid for wikis !201
 
