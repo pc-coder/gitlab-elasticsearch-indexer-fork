@@ -1,8 +1,5 @@
 PREFIX ?= /usr/local
 
-# Ensure we always use go modules
-GO111MODULE := on
-
 GO = _support/go
 
 LOCAL_GO_FILES = $(shell find . -type f -name '*.go' -not -path './.go' -not -path './.go/*')
