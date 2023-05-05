@@ -1,5 +1,10 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.2
+
+- Remove deprecated flags and backward compatibility !200
+- Bump go to 1.19.9 !207
+
 ## v4.3.1
 
 - Add suffix project_ or group_ after wiki_ in rid for wikis !201
