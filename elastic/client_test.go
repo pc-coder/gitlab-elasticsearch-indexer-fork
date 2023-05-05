@@ -472,7 +472,8 @@ func TestClientTimeout(t *testing.T) {
 		`{
 			"url": ["`+server.URL+`"],
 			"index_name": "gitlab-index-test",
-			"client_request_timeout": 1
+			"client_request_timeout": 1,
+			"index_name_commits": "foobar-commits"
 		}`,
 	)
 	defer os.Setenv("ELASTIC_CONNECTION_INFO", config)
@@ -490,7 +491,8 @@ func TestClientTimeout(t *testing.T) {
 		"ELASTIC_CONNECTION_INFO",
 		`{
 			"url": ["`+server.URL+`"],
-			"index_name": "gitlab-index-test"
+			"index_name": "gitlab-index-test",
+			"index_name_commits": "foobar-commits"
 		}`,
 	)
 

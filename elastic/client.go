@@ -51,6 +51,15 @@ func ConfigFromEnv() (*Config, error) {
 		return nil, fmt.Errorf("Couldn't parse ELASTIC_CONNECTION_INFO: %s", err)
 	}
 
+	if config.IndexNameCommits == "" {
+		railsEnv := os.Getenv("RAILS_ENV")
+		indexName := "gitlab"
+		if railsEnv != "" {
+			indexName = indexName + "-" + railsEnv + "-commits"
+		}
+		config.IndexNameCommits = indexName
+	}
+
 	if config.IndexNameDefault == "" {
 		railsEnv := os.Getenv("RAILS_ENV")
 		indexName := "gitlab"
@@ -61,10 +70,6 @@ func ConfigFromEnv() (*Config, error) {
 	}
 
 	return config, nil
-}
-
-func (c *Client) UseSeparateIndexForCommits() bool {
-	return c.IndexNameCommits != "" && c.IndexNameCommits != c.IndexNameDefault
 }
 
 func (c *Client) UseSeparateIndexForWikis() bool {

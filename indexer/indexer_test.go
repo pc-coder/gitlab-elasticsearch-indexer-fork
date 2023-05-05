@@ -23,8 +23,7 @@ const (
 	visibilityLevel       = int8(10)
 	repositoryAccessLevel = int8(20)
 	wikiAccessLevel       = int8(20)
-	traversalIdsEmpty     = ""
-	traversalIdsNonEmpty  = "2312-1234-2222-"
+	traversalIds  = "2312-1234-2222-"
 	hashedRootNamespaceId = int16(63)
 )
 
@@ -37,7 +36,6 @@ type fakeSubmitter struct {
 	indexed                    int
 	indexedID                  []string
 	indexedThing               []interface{}
-	useSeparateIndexForCommits bool
 	useSeparateIndexForWikis   bool
 	traversalIDs               string
 	removed                    int
@@ -88,10 +86,6 @@ func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
 func (f *fakeSubmitter) Remove(documentType, id string) {
 	f.removed++
 	f.removedID = append(f.removedID, id)
-}
-
-func (f *fakeSubmitter) UseSeparateIndexForCommits() bool {
-	return f.useSeparateIndexForCommits
 }
 
 func (f *fakeSubmitter) UseSeparateIndexForWikis() bool {
@@ -147,7 +141,7 @@ func (r *fakeRepository) GetLimitFileSize() int64 {
 	return 1024 * 1024
 }
 
-func setupIndexer(useSeparateIndexForCommits bool, useSeparateIndexForWikis bool, traversalIds string, groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
+func setupIndexer(useSeparateIndexForWikis bool, groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
 	repo := &fakeRepository{}
 	var projectId int64
 	 if groupWiki {
@@ -157,7 +151,6 @@ func setupIndexer(useSeparateIndexForCommits bool, useSeparateIndexForWikis bool
 	 }
 
 	submitter := &fakeSubmitter{
-		useSeparateIndexForCommits: useSeparateIndexForCommits,
 		useSeparateIndexForWikis:   useSeparateIndexForWikis,
 		traversalIDs:               traversalIds,
 		parentID:                   projectId,
@@ -255,7 +248,7 @@ func index(idx *indexer.Indexer, blobType string) error {
 }
 
 func TestIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false, traversalIdsEmpty, false)
+	idx, repo, submit := setupIndexer(false, false)
 
 	gitCommit := gitCommit("Initial commit")
 	gitAdded := gitFile("foo/bar", "added file")
@@ -267,7 +260,6 @@ func TestIndex(t *testing.T) {
 
 	gitBinary := gitFile("nodisplay/binary.ninja", "foo\x00")
 
-	commit := validCommit(gitCommit)
 	added := validBlob(gitAdded, "added file", "Text")
 
 	// If the content is binary, no results (Text) will be returned. This matches the
@@ -278,13 +270,12 @@ func TestIndex(t *testing.T) {
 	removed := validBlob(gitRemoved, "removed file", "Text")
 	tooBig := validBlob(gitTooBig, "", "Text")
 
-	repo.commits = append(repo.commits, gitCommit)
 	repo.added = append(repo.added, gitAdded, gitTooBig, gitBinary)
 	repo.modified = append(repo.modified, gitModified)
 	repo.removed = append(repo.removed, gitRemoved)
+	repo.commits = append(repo.commits, gitCommit)
 
 	joinDataBlob := map[string]string{"name": "blob", "parent": "project_" + parentIDString}
-	joinDataCommit := map[string]string{"name": "commit", "parent": "project_" + parentIDString}
 
 	err := index(idx, "blob")
 
@@ -294,19 +285,16 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
 
 	require.Equal(t, parentIDString+"_"+tooBig.Path, submit.indexedID[1])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[1])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[1])
 
 	require.Equal(t, parentIDString+"_"+binary.Path, submit.indexedID[2])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[2])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[2])
 
 	require.Equal(t, parentIDString+"_"+modified.Path, submit.indexedID[3])
-	require.Equal(t, map[string]interface{}{"project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[3])
-
-	require.Equal(t, parentIDString+"_"+commit.SHA, submit.indexedID[4])
-	require.Equal(t, map[string]interface{}{"commit": commit, "join_field": joinDataCommit, "type": "commit", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "hashed_root_namespace_id": hashedRootNamespaceId}, submit.indexedThing[4])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[3])
 
 	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
 
@@ -314,7 +302,7 @@ func TestIndex(t *testing.T) {
 }
 
 func TestTraversalIds(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false, traversalIdsNonEmpty, false)
+	idx, repo, submit := setupIndexer(false, false)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	added := validBlob(gitAdded, "added file", "Text")
@@ -329,12 +317,12 @@ func TestTraversalIds(t *testing.T) {
 
 	require.Equal(t, 1, submit.indexed)
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIdsNonEmpty, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel}, submit.indexedThing[0])
 	require.Equal(t, submit.flushed, 1)
 }
 
 func TestCommitIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, false, traversalIdsEmpty, false)
+	idx, repo, submit := setupIndexer(false, false)
 
 	gitCommit := gitCommit("Initial commit")
 	commit := validCommit(gitCommit)
@@ -361,7 +349,7 @@ func TestCommitIndex(t *testing.T) {
 }
 
 func TestIndexingWiki(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, false, traversalIdsEmpty, false)
+	idx, repo, submit := setupIndexer(false, false)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
@@ -381,7 +369,7 @@ func TestIndexingWiki(t *testing.T) {
 }
 
 func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, true, traversalIdsEmpty, false)
+	idx, repo, submit := setupIndexer(true, false)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
@@ -401,7 +389,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 }
 
 func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, true, traversalIdsEmpty, true)
+	idx, repo, submit := setupIndexer(true, true)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
@@ -422,7 +410,7 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 }
 
 func TestErrorIndexingSkipsRemainder(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false, traversalIdsEmpty, false)
+	idx, repo, submit := setupIndexer(false, false)
 
 	gitOKFile := gitFile("ok", "")
 

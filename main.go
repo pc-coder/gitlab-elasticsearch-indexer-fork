@@ -82,6 +82,10 @@ func main() {
 	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
 	correlationID := generateCorrelationID()
 
+	if traversalIds == "" {
+		logkit.WithField("traversalIds", traversalIds).Fatal("Error: traversalIds is empty")
+	}
+
 	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, projectID, fullPath)
 	if err != nil {
 		logkit.WithFields(

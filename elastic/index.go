@@ -111,6 +111,9 @@ const defaultIndexProperties = `
 	"author_id": {
 		"type": "integer"
 	},
+	"traversal_ids":{
+		"type":"keyword"
+	},
 	"blob": {
 		"properties": {
 			"commit_sha": {
