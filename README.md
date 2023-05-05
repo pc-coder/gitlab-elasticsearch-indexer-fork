@@ -172,6 +172,20 @@ Example:
 PREFIX=<gdk_install_directory>/gitlab-elasticsearch-indexer make install
 ```
 
+## Obtaining a package or Docker image for testing an MR
+
+GitLab team members can use the `build-package-and-qa` job in their MR pipeline
+to trigger a pipeline in the `omnibus-gitlab-mirror` project. This pipeline
+produces an `omnibus-gitlab` package for Ubuntu (as an artifact of the
+`Trigger:package` job) and a Docker image (in the `Trigger:gitlab-docker`job)
+which includes the changes from the MR. This package/docker image can be used to
+deploy a GitLab instance locally and test the changes.
+
+This job is automatically started if the MR includes changes to any of the
+dependencies of the project, which has the potential to break builds in any of
+the OSs GitLab provides packages for. For other MRs, this is available as a
+manual job for the developers to play when needed.
+
 ## Contributing
 
 Please see the [contribution guidelines](CONTRIBUTING.md)
