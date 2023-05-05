@@ -120,7 +120,7 @@ Before running tests, set configuration variables
 # these are the defaults, in `.env.test`
 
 export GITALY_CONNECTION_INFO='{"address": "tcp://localhost:8075", "storage": "default"}'
-export ELASTIC_CONNECTION_INFO='{"url":["http://localhost:9201"], "index_name":"gitlab-test"}'
+export ELASTIC_CONNECTION_INFO='{"url":["http://localhost:9201"], "index_name":"gitlab-test", "index_name_commits":"gitlab-test-commits"}'
 ```
 
 **Note**: If using a socket, please pass your URI in the form `unix://FULL_PATH_WITH_LEADING_SLASH`

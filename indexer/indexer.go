@@ -21,7 +21,6 @@ type Submitter interface {
 	Index(documentType, id string, thing interface{})
 	Remove(documentType, id string)
 
-	UseSeparateIndexForCommits() bool
 	UseSeparateIndexForWikis() bool
 
 	IsProjectDocument() bool
@@ -34,7 +33,6 @@ type Indexer struct {
 	git.Repository
 	Submitter
 	*Encoder
-	separateIndexForCommits bool
 	separateIndexForWikis   bool
 }
 
@@ -53,30 +51,17 @@ func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 		Repository:              repository,
 		Submitter:               submitter,
 		Encoder:                 NewEncoder(repository.GetLimitFileSize()),
-		separateIndexForCommits: submitter.UseSeparateIndexForCommits(),
 		separateIndexForWikis:   submitter.UseSeparateIndexForWikis(),
 	}
 }
 
 func (i *Indexer) submitCommit(c *git.Commit) error {
 	commit := i.BuildCommit(c)
-
-	commitBody := make(map[string]interface{})
-
-	if i.separateIndexForCommits {
-		var err error
-		commitBody, err = commit.ToMap()
-
-		if err != nil {
-			return fmt.Errorf("Commit %s, %s", c.Hash, err)
-		}
-	} else {
-		commitBody["commit"] = commit
-		commitBody["type"] = "commit"
-		commitBody["join_field"] = map[string]string{
-			"name":   "commit",
-			"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
-		}
+	var commitBody map[string]interface{}
+	var err error
+	commitBody, err = commit.ToMap()
+	if err != nil {
+		return fmt.Errorf("Commit %s, %s", c.Hash, err)
 	}
 
 	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
