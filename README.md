@@ -23,6 +23,19 @@ $ brew install icu4c
 $ export PKG_CONFIG_PATH="$(brew --prefix)/opt/icu4c/lib/pkgconfig:$PKG_CONFIG_PATH"
 ```
 
+## Building & Using Docker Image
+
+```
+docker build . -t gitlab-elasticsearch-indexer
+```
+
+You can edit your shell profile (like `~/.zshrc`) to use the image as a binary.
+```
+func gitlab-elasticsearch-indexer() {
+  docker run --rm -it gitlab-elasticsearch-indexer "$@"
+}
+```
+
 ## Building & Installing
 
 ```
@@ -140,9 +153,9 @@ make test
 go test -v gitlab.com/gitlab-org/gitlab-elasticsearch-indexer -run TestIndexingGitlabTest
 ```
 
-## Testing in gdk
+## Testing in GDK
 
-You can test changes to the index in gdk in multiple ways.
+You can test changes to the index in GDK in multiple ways.
 
 ### `GITLAB_ELASTICSEARCH_INDEXER_VERSION` file
 
