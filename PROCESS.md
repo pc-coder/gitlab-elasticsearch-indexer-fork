@@ -7,6 +7,7 @@ GitLab Elasticsearch Indexer has the following maintainers:
 - Dylan Griffith `@DylanGriffith`
 - Dmitry Gruzd `@dgruzd`
 - Terri Chu `@terrichu`
+- John Mason `@john-mason`
 
 This list is defined at https://about.gitlab.com/team/
 
@@ -23,6 +24,10 @@ Contributions must be reviewed by at least one maintainer. The final merge must
 be performed by a maintainer.
 
 ## Releases
+
+> **NOTE**: Tags are mirrored on the security repository. Deleting tags does not get
+updated on mirroring, so any deleted tag must be manually deleted on the security
+repository.
 
 New versions can be released by one of the maintainers. The release process is:
 
