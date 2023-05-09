@@ -41,17 +41,17 @@ type Client struct {
 	SearchCuration        bool
 }
 
-// ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
-// environment variable
 func BuildIndexName() string {
-		railsEnv := os.Getenv("RAILS_ENV")
-		var indexName = "gitlab"
-		if railsEnv != "" {
-			indexName = indexName + "-" + railsEnv
-		}
-	  return indexName
+	railsEnv := os.Getenv("RAILS_ENV")
+	var indexName = "gitlab"
+	if railsEnv != "" {
+		indexName = indexName + "-" + railsEnv
+	}
+	return indexName
 }
 
+// ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
+// environment variable
 func ConfigFromEnv() (*Config, error) {
 	data := strings.NewReader(os.Getenv("ELASTIC_CONNECTION_INFO"))
 
