@@ -43,6 +43,15 @@ type Client struct {
 
 // ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
 // environment variable
+func BuildIndexName() string {
+		railsEnv := os.Getenv("RAILS_ENV")
+		var indexName = "gitlab"
+		if railsEnv != "" {
+			indexName = indexName + "-" + railsEnv
+		}
+	  return indexName
+}
+
 func ConfigFromEnv() (*Config, error) {
 	data := strings.NewReader(os.Getenv("ELASTIC_CONNECTION_INFO"))
 
@@ -52,21 +61,11 @@ func ConfigFromEnv() (*Config, error) {
 	}
 
 	if config.IndexNameCommits == "" {
-		railsEnv := os.Getenv("RAILS_ENV")
-		indexName := "gitlab"
-		if railsEnv != "" {
-			indexName = indexName + "-" + railsEnv + "-commits"
-		}
-		config.IndexNameCommits = indexName
+		config.IndexNameCommits = BuildIndexName() +  "-commits"
 	}
 
 	if config.IndexNameDefault == "" {
-		railsEnv := os.Getenv("RAILS_ENV")
-		indexName := "gitlab"
-		if railsEnv != "" {
-			indexName = indexName + "-" + railsEnv
-		}
-		config.IndexNameDefault = indexName
+		config.IndexNameDefault = BuildIndexName()
 	}
 
 	return config, nil
