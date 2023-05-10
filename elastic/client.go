@@ -41,6 +41,15 @@ type Client struct {
 	SearchCuration        bool
 }
 
+func BuildIndexName() string {
+	railsEnv := os.Getenv("RAILS_ENV")
+	var indexName = "gitlab"
+	if railsEnv != "" {
+		indexName = indexName + "-" + railsEnv
+	}
+	return indexName
+}
+
 // ConfigFromEnv creates a Config from the `ELASTIC_CONNECTION_INFO`
 // environment variable
 func ConfigFromEnv() (*Config, error) {
@@ -52,21 +61,11 @@ func ConfigFromEnv() (*Config, error) {
 	}
 
 	if config.IndexNameCommits == "" {
-		railsEnv := os.Getenv("RAILS_ENV")
-		indexName := "gitlab"
-		if railsEnv != "" {
-			indexName = indexName + "-" + railsEnv + "-commits"
-		}
-		config.IndexNameCommits = indexName
+		config.IndexNameCommits = BuildIndexName() +  "-commits"
 	}
 
 	if config.IndexNameDefault == "" {
-		railsEnv := os.Getenv("RAILS_ENV")
-		indexName := "gitlab"
-		if railsEnv != "" {
-			indexName = indexName + "-" + railsEnv
-		}
-		config.IndexNameDefault = indexName
+		config.IndexNameDefault = BuildIndexName()
 	}
 
 	return config, nil
