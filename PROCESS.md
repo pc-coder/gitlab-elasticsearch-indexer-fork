@@ -25,9 +25,9 @@ be performed by a maintainer.
 
 ## Releases
 
-> **NOTE**: Tags are mirrored on the security repository. Deleting tags does not get
-updated on mirroring, so any deleted tag must be manually deleted on the security
-repository.
+> **NOTE**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer).
+Deleting tags does not get updated on mirroring, so any deleted tag must be 
+manually deleted on the security repository.
 
 New versions can be released by one of the maintainers. The release process is:
 
