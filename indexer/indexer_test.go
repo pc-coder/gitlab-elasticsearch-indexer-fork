@@ -381,7 +381,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, 1, submit.indexed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
-	require.Equal(t, indexedThing["schema_version"], 2303)
+	require.Equal(t, indexedThing["schema_version"], 2305)
 	require.Equal(t, indexedThing["project_id"], parentID)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 
@@ -402,7 +402,7 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 
-	require.Equal(t, indexedThing["schema_version"], 2303)
+	require.Equal(t, indexedThing["schema_version"], 2305)
 	require.Equal(t, indexedThing["project_id"], nil)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 

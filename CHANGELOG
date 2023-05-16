@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.3
+
+- Update the schema_version for wiki_blobs !212
+
 ## v4.3.2
 
 - Remove deprecated flags and backward compatibility !200
