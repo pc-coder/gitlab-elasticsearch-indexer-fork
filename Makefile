@@ -87,6 +87,8 @@ cover: tmp
 	@echo "NOTE: make cover does not exit 1 on failure, don't use it to check for tests success!"
 	$Q $(call run_go_tests)
 	$Q $(GO) tool cover -html tmp/test.coverage -o tmp/test.coverage.html
+	$Q $(GO) install github.com/boumenot/gocover-cobertura@latest
+	$Q ${GOPATH}/bin/gocover-cobertura < tmp/test.coverage > coverage.xml
 	@echo ""
 	@echo "=====> Total test coverage: <====="
 	@echo ""

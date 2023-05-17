@@ -43,6 +43,11 @@ include:
     - make cover
     - make
     - make test
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
 
 .test-es8:
   extends: .test-default
