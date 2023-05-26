@@ -14,8 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	gitalyClient "gitlab.com/gitlab-org/gitaly/v14/client"
-	pb "gitlab.com/gitlab-org/gitaly/v14/proto/go/gitalypb"
+	gitalyClient "gitlab.com/gitlab-org/gitaly/v15/client"
+	pb "gitlab.com/gitlab-org/gitaly/v15/proto/go/gitalypb"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
 )
@@ -207,10 +207,10 @@ func setElasticsearchConnectionInfo(t *testing.T, separateIndexForWikis bool) {
 
 func run(from, to string, args ...string) (error, string, string) {
 	var (
-		stdout        bytes.Buffer
-		stderr        bytes.Buffer
-		fromSHAFlag   string
-		toSHAFlag     string
+		stdout          bytes.Buffer
+		stderr          bytes.Buffer
+		fromSHAFlag     string
+		toSHAFlag       string
 		traversalIdFlag string
 	)
 
@@ -238,10 +238,9 @@ func run(from, to string, args ...string) (error, string, string) {
 func TestIndexingRemovesFiles(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false,  "project")
+	c, td := buildWorkingIndex(t, false, "project")
 
 	defer td()
-
 
 	// The commit before files/empty is removed - so it should be indexed
 	err, _, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", projectIdOption())
@@ -263,7 +262,6 @@ func TestIndexingTimeout(t *testing.T) {
 
 	defer td()
 
-
 	err, stdout, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", projectIdOption())
 
 	require.Error(t, err)
@@ -280,7 +278,6 @@ func TestIndexingFilesWithLongPath(t *testing.T) {
 	c, td := buildWorkingIndex(t, false, "project")
 
 	defer td()
-
 
 	// commit where a filename with a very long path is introduced
 	err, _, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", projectIdOption())
@@ -304,7 +301,6 @@ func TestIndexingTranscodesToUTF8(t *testing.T) {
 	ensureGitalyRepository(t)
 	c, td := buildWorkingIndex(t, false, "project")
 	defer td()
-
 
 	err, _, _ := run("", headSHA, projectIdOption())
 	require.NoError(t, err)
@@ -346,7 +342,6 @@ func TestIndexingGitlabTest(t *testing.T) {
 	ensureGitalyRepository(t)
 	c, td := buildWorkingIndex(t, false, "project")
 	defer td()
-
 
 	err, _, _ := run("", headSHA, projectIdOption())
 	require.NoError(t, err)
@@ -392,7 +387,7 @@ func TestIndexingCommits(t *testing.T) {
 	c, td := buildWorkingIndex(t, true, "project")
 	defer td()
 
-  hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
 	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption())
 	require.NoError(t, err)
 
@@ -424,9 +419,9 @@ func TestIndexingCommits(t *testing.T) {
 				"name":  "Job van der Voort",
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
-			"rid":     projectIDString,
+			"rid":                      projectIDString,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
-			"message": "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
 	)
@@ -494,18 +489,18 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	require.Equal(
 		t,
 		map[string]interface{}{
-			"type":       "wiki_blob",
-			"language":   "Markdown",
-			"path":       "README.md",
-			"file_name":  "README.md",
-			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
-			"rid":        fmt.Sprintf("wiki_project_%s", projectIDString),
-			"commit_sha": headSHA,
-			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version":float64(2305),
-			"group_id": float64(groupID),
-			"project_id": float64(projectID),
-			"traversal_ids": traversalId,
+			"type":           "wiki_blob",
+			"language":       "Markdown",
+			"path":           "README.md",
+			"file_name":      "README.md",
+			"oid":            "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
+			"commit_sha":     headSHA,
+			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version": float64(2305),
+			"group_id":       float64(groupID),
+			"project_id":     float64(projectID),
+			"traversal_ids":  traversalId,
 		},
 		blobDoc,
 	)
@@ -517,7 +512,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	c, td := buildWorkingIndex(t, true, "group")
 	defer td()
 
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(),"--skip-commits")
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), "--skip-commits")
 	require.NoError(t, err)
 
 	// Check that commits were not indexed
@@ -537,17 +532,17 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	require.Equal(
 		t,
 		map[string]interface{}{
-			"type":       "wiki_blob",
-			"language":   "Markdown",
-			"path":       "README.md",
-			"file_name":  "README.md",
-			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
-			"rid":        fmt.Sprintf("wiki_group_%s", groupIDString),
-			"commit_sha": headSHA,
-			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version":float64(2305),
-			"traversal_ids": traversalId,
-			"group_id": float64(groupID),
+			"type":           "wiki_blob",
+			"language":       "Markdown",
+			"path":           "README.md",
+			"file_name":      "README.md",
+			"oid":            "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":            fmt.Sprintf("wiki_group_%s", groupIDString),
+			"commit_sha":     headSHA,
+			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version": float64(2305),
+			"traversal_ids":  traversalId,
+			"group_id":       float64(groupID),
 		},
 		blobDoc,
 	)
