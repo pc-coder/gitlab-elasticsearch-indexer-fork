@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.4
+
+- Update gitaly to v15 !215
+
 ## v4.3.3
 
 - Update the schema_version for wiki_blobs !212
