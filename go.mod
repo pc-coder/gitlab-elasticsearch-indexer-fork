@@ -9,7 +9,7 @@ require (
 	github.com/olivere/elastic/v7 v7.0.32
 	github.com/stretchr/testify v1.8.2
 	gitlab.com/gitlab-org/gitaly/v15 v15.11.6
-	gitlab.com/gitlab-org/labkit v1.18.0
+	gitlab.com/gitlab-org/labkit v1.19.0
 	gitlab.com/lupine/icu v1.0.0
 	golang.org/x/net v0.9.0
 	golang.org/x/tools v0.7.0
@@ -65,7 +65,7 @@ require (
 	github.com/rogpeppe/go-internal v1.4.0 // indirect
 	github.com/sebest/xff v0.0.0-20210106013422-671bd2870b3a // indirect
 	github.com/shirou/gopsutil/v3 v3.21.12 // indirect
-	github.com/sirupsen/logrus v1.9.0 // indirect
+	github.com/sirupsen/logrus v1.9.3 // indirect
 	github.com/tinylib/msgp v1.1.2 // indirect
 	github.com/tklauser/go-sysconf v0.3.9 // indirect
 	github.com/tklauser/numcpus v0.3.0 // indirect
