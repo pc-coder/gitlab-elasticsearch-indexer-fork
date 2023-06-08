@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.5
+
+- Update labkit to 1.9.0 !216
+
 ## v4.3.4
 
 - Update gitaly to v15 !215
