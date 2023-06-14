@@ -17,21 +17,22 @@ import (
 )
 
 var (
-	versionFlag               = flag.Bool("version", false, "Print the version and exit")
-	skipCommitsFlag           = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
-	searchCurationFlag        = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
-	blobTypeFlag              = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
-	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
-	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
-	wikiAccessLevelFlag       = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
-	fullPathFlag              = flag.String("full-path", "", "Full path")
-	projectIdFlag             = flag.Int64("project-id", -1, "Project ID")
-	groupIdFlag               = flag.Int64("group-id", -1, "Group ID")
-	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
-	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
-	hashedRootNamespaceIdFlag = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
-	fromSHAFlag               = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
-	toSHAFlag                 = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
+	versionFlag                   = flag.Bool("version", false, "Print the version and exit")
+	skipCommitsFlag               = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
+	searchCurationFlag            = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
+	blobTypeFlag                  = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
+	visibilityLevelFlag           = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
+	repositoryAccessLevelFlag     = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
+	wikiAccessLevelFlag           = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
+	fullPathFlag                  = flag.String("full-path", "", "Full path")
+	projectIdFlag                 = flag.Int64("project-id", -1, "Project ID")
+	groupIdFlag                   = flag.Int64("group-id", -1, "Group ID")
+	timeoutOptionFlag             = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
+	traversalIdsFlag              = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
+	hashedRootNamespaceIdFlag     = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
+	fromSHAFlag                   = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
+	toSHAFlag                     = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
+	setSchemaVersionFlagForCommit = flag.Bool("schema-version-commits", false, "Adds schema_version to commit documents")
 
 	// Overriden in the makefile
 	Version   = "dev"
@@ -81,6 +82,7 @@ func main() {
 	traversalIds := *traversalIdsFlag
 	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
 	correlationID := generateCorrelationID()
+	setSchemaVersionFlagForCommit := *setSchemaVersionFlagForCommit
 
 	if traversalIds == "" {
 		logkit.WithField("traversalIds", traversalIds).Fatal("Error: traversalIds is empty")
@@ -101,7 +103,7 @@ func main() {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId)
+	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, setSchemaVersionFlagForCommit)
 	if err != nil {
 		logkit.WithError(err).WithFields(
 			logkit.Fields{
@@ -179,7 +181,7 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16) (*elastic.Config, error) {
+func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, setSchemaVersionFlagForCommit bool) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
 	config.PermissionsWiki = generateWikiPermissions()
@@ -188,6 +190,7 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.SearchCuration = searchCuration
 	config.TraversalIDs = traversalIds
 	config.HashedRootNamespaceId = hashedRootNamespaceId
+	config.SetSchemaVersionFlagForCommit = setSchemaVersionFlagForCommit
 
 	return config, err
 }

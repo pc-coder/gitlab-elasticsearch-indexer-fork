@@ -15,16 +15,18 @@ import (
 )
 
 const (
-	sha                   = "9876543210987654321098765432109876543210"
-	oid                   = "0123456789012345678901234567890123456789"
-	parentID              = int64(667)
-	parentGroupID         = int64(1)
-	parentIDString        = "667"
-	visibilityLevel       = int8(10)
-	repositoryAccessLevel = int8(20)
-	wikiAccessLevel       = int8(20)
-	traversalIds  = "2312-1234-2222-"
-	hashedRootNamespaceId = int16(63)
+	sha                           = "9876543210987654321098765432109876543210"
+	oid                           = "0123456789012345678901234567890123456789"
+	parentID                      = int64(667)
+	parentGroupID                 = int64(1)
+	parentIDString                = "667"
+	visibilityLevel               = int8(10)
+	repositoryAccessLevel         = int8(20)
+	wikiAccessLevel               = int8(20)
+	traversalIds                  = "2312-1234-2222-"
+	hashedRootNamespaceId         = int16(63)
+	setSchemaVersionFlagForCommit = true
+	commitSchemaVersion           = 23_06
 )
 
 func setupEncoder() *indexer.Encoder {
@@ -75,6 +77,10 @@ func (f *fakeSubmitter) WikiPermissions() *indexer.WikiPermissions {
 
 func (f *fakeSubmitter) HashedRootNamespaceId() int16 {
 	return hashedRootNamespaceId
+}
+
+func (f *fakeSubmitter) SetSchemaVersionFlagForCommit() bool {
+	return setSchemaVersionFlagForCommit
 }
 
 func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
@@ -342,6 +348,7 @@ func TestCommitIndex(t *testing.T) {
 	commitMap["visibility_level"] = visibilityLevel
 	commitMap["repository_access_level"] = repositoryAccessLevel
 	commitMap["hashed_root_namespace_id"] = hashedRootNamespaceId
+	commitMap["schema_version"] = commitSchemaVersion
 
 	require.Equal(t, commitMap, submit.indexedThing[0])
 

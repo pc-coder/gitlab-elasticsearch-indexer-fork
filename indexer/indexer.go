@@ -10,11 +10,14 @@ import (
 	"strings"
 )
 
+const commitSchemaVersion = 23_06 // YYMM
+
 type Submitter interface {
 	ParentID() int64
 	ParentGroupID() int64
 	TraversalIDs() string
 	HashedRootNamespaceId() int16
+	SetSchemaVersionFlagForCommit() bool
 	ProjectPermissions() *ProjectPermissions
 	WikiPermissions() *WikiPermissions
 
@@ -71,6 +74,10 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 
 	if i.Submitter.HashedRootNamespaceId() > 0 {
 		commitBody["hashed_root_namespace_id"] = i.Submitter.HashedRootNamespaceId()
+	}
+
+	if i.Submitter.SetSchemaVersionFlagForCommit() {
+	  commitBody["schema_version"] = commitSchemaVersion
 	}
 
 	i.Submitter.Index("commit", commit.ID, commitBody)

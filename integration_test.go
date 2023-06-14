@@ -38,6 +38,7 @@ const (
 	repositoryAccessLevel = int8(20)
 	hashedRootNamespaceId = int16(63)
 	traversalId           = "1-"
+	commitSchemaVersion   = float64(23_06)
 )
 
 type gitalyConnectionInfo struct {
@@ -127,6 +128,10 @@ func groupIdOption() string {
 
 func projectIdOption() string {
 	return fmt.Sprintf("--project-id=%d", projectID)
+}
+
+func schemaVersionOptionForCommits() string {
+	return "--schema-version-commits=true"
 }
 
 func buildWorkingIndex(t *testing.T, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
@@ -422,6 +427,54 @@ func TestIndexingCommits(t *testing.T) {
 			"rid":                      projectIDString,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+		},
+		commitDoc,
+	)
+}
+
+// This test can be removed once schema_version flag does not depends on migration status
+func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionOptionForCommits())
+	require.NoError(t, err)
+
+	// Check the indexing of a commit
+	commit, err := c.GetCommit(headSHA)
+	require.NoError(t, err)
+	require.True(t, commit.Found)
+	require.Equal(t, projectIDString+"_"+headSHA, commit.Id)
+	require.Equal(t, "project_"+projectIDString, commit.Routing)
+
+	commitDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(commit.Source, &commitDoc))
+
+	date, err := time.Parse("20060102T150405-0700", "20160927T143746+0000")
+	require.NoError(t, err)
+
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type": "commit",
+			"sha":  headSHA,
+			"author": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"committer": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"rid":                      projectIDString,
+			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+			"schema_version": float64(commitSchemaVersion),
 		},
 		commitDoc,
 	)
