@@ -34,7 +34,6 @@ var (
 	toSHAFlag                     = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
 	setSchemaVersionFlagForCommit = flag.Bool("schema-version-commits", false, "Adds schema_version to commit documents")
 
-
 	// Overriden in the makefile
 	Version   = "dev"
 	BuildTime = ""
