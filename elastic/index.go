@@ -415,6 +415,9 @@ const commitsIndexProperties = `
 	},
 	"hashed_root_namespace_id": {
 		"type": "integer"
+	},
+	"schema_version": {
+	  "type": "integer"
 	}
 }
 `

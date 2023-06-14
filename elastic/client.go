@@ -25,20 +25,21 @@ var (
 )
 
 type Client struct {
-	IndexNameDefault      string
-	traversalIDs          string
-	IndexNameCommits      string
-	IndexNameWikis        string
-	ProjectID             int64
-	GroupID               int64
-	hashedRootNamespaceId int16
-	Permissions           *indexer.ProjectPermissions
-	PermissionsWiki       *indexer.WikiPermissions
-	maxBulkSize           int
-	Client                *elastic.Client
-	bulk                  *elastic.BulkProcessor
-	bulkFailed            bool
-	SearchCuration        bool
+	IndexNameDefault              string
+	traversalIDs                  string
+	IndexNameCommits              string
+	IndexNameWikis                string
+	ProjectID                     int64
+	GroupID                       int64
+	hashedRootNamespaceId         int16
+	Permissions                   *indexer.ProjectPermissions
+	PermissionsWiki               *indexer.WikiPermissions
+	maxBulkSize                   int
+	Client                        *elastic.Client
+	bulk                          *elastic.BulkProcessor
+	bulkFailed                    bool
+	SearchCuration                bool
+	setSchemaVersionFlagForCommit bool
 }
 
 func BuildIndexName() string {
@@ -160,18 +161,19 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 
 	wrappedClient := &Client{
-		IndexNameDefault:       config.IndexNameDefault,
-		IndexNameCommits:       config.IndexNameCommits,
-		IndexNameWikis:         config.IndexNameWikis,
-		ProjectID:              config.ProjectID,
-		GroupID:                config.GroupID,
-		Permissions:            config.Permissions,
-		PermissionsWiki:        config.PermissionsWiki,
-		maxBulkSize:            config.MaxBulkSize,
-		SearchCuration:         config.SearchCuration,
-		traversalIDs:           config.TraversalIDs,
-		Client:                 client,
-		hashedRootNamespaceId:  config.HashedRootNamespaceId,
+		IndexNameDefault:               config.IndexNameDefault,
+		IndexNameCommits:               config.IndexNameCommits,
+		IndexNameWikis:                 config.IndexNameWikis,
+		ProjectID:                      config.ProjectID,
+		GroupID:                        config.GroupID,
+		Permissions:                    config.Permissions,
+		PermissionsWiki:                config.PermissionsWiki,
+		maxBulkSize:                    config.MaxBulkSize,
+		SearchCuration:                 config.SearchCuration,
+		traversalIDs:                   config.TraversalIDs,
+		Client:                         client,
+		hashedRootNamespaceId:          config.HashedRootNamespaceId,
+		setSchemaVersionFlagForCommit:  config.SetSchemaVersionFlagForCommit,
 	}
 
 	bulk, err := client.BulkProcessor().
@@ -402,4 +404,8 @@ func (c *Client) IsGroupDocument() bool {
 
 func (c *Client) IsProjectDocument() bool {
 	return c.ProjectID > 0
+}
+
+func (c *Client) SetSchemaVersionFlagForCommit() bool {
+	return c.setSchemaVersionFlagForCommit
 }
