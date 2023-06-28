@@ -7,7 +7,7 @@ GitLab Elasticsearch Indexer has the following maintainers:
 - Dylan Griffith `@DylanGriffith`
 - Dmitry Gruzd `@dgruzd`
 - Terri Chu `@terrichu`
-- John Mason `@john-mason`
+- John Mason `@johnmason`
 
 This list is defined at https://about.gitlab.com/team/
 
