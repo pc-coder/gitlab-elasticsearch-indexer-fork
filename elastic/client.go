@@ -254,8 +254,8 @@ func (c *Client) indexNameFor(documentType string) string {
 }
 
 func (c *Client) routingFor(documentType string) string {
-	if documentType == "wiki_blob" && c.IsGroupDocument() {
-		return fmt.Sprintf("group_%v", c.GroupID)
+	if documentType == "wiki_blob" && c.UseSeparateIndexForWikis() {
+		return fmt.Sprintf("group_%v", strings.Split(c.TraversalIDs(), "-")[0])
 	} else {
 		return fmt.Sprintf("project_%v", c.ProjectID)
 	}

@@ -37,7 +37,8 @@ const (
 	visibilityLevel       = int8(10)
 	repositoryAccessLevel = int8(20)
 	hashedRootNamespaceId = int16(63)
-	traversalId           = "1-"
+	traversalId           = "2-1-"
+	namespaceIdString     = "2"
 	commitSchemaVersion   = float64(23_06)
 )
 
@@ -535,7 +536,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
 	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
-	require.Equal(t, "project_"+projectIDString, wikiBlob.Routing)
+	require.Equal(t, "group_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
 	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
@@ -578,7 +579,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
 	require.Equal(t, groupIDString+"_README.md", wikiBlob.Id)
-	require.Equal(t, "group_"+groupIDString, wikiBlob.Routing)
+	require.Equal(t, "group_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
 	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
