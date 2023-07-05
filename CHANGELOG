@@ -1,5 +1,9 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.7
+
+- Make the routing key for the wikis like n_id !221
+
 ## v4.3.6
 
 - Add an optional flag schema-version-commits to set schema_version for commits index !218
