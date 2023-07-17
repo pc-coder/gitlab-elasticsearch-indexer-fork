@@ -216,8 +216,8 @@ github.com/yuin/goldmark v1.2.1/go.mod h1:3hX8gzYuyVAZsxl0MRgGTJEmQBFcNTphYh9dec
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 github.com/yusufpapurcu/wmi v1.2.2 h1:KBNDSne4vP5mbSWnJbO+51IMOXJB67QiYCSBrubbPRg=
 github.com/yusufpapurcu/wmi v1.2.2/go.mod h1:SBZ9tNy3G9/m5Oi98Zks0QjeHVDvuK0qfxQmPyzfmi0=
-gitlab.com/gitlab-org/gitaly/v15 v15.11.6 h1:LOz7tj9rXlI0B1a1pOyRMulL+nGfyEPRQf27UQhNxsc=
-gitlab.com/gitlab-org/gitaly/v15 v15.11.6/go.mod h1:9iVjU+Rr+6pBkX7uHrocEubpjN4k7LrwD9ezvzSrN+Y=
+gitlab.com/gitlab-org/gitaly/v15 v15.11.12 h1:eYTLa9zr+2NXvMl1hWpprRRUMaVHA7vcUkFyk8mAhhw=
+gitlab.com/gitlab-org/gitaly/v15 v15.11.12/go.mod h1:9iVjU+Rr+6pBkX7uHrocEubpjN4k7LrwD9ezvzSrN+Y=
 gitlab.com/gitlab-org/labkit v1.19.0 h1:7j5NOHE42R0Eu3Bj2BgfbGf4aN2HXMTmCN7H2wcqqyA=
 gitlab.com/gitlab-org/labkit v1.19.0/go.mod h1:zeATDAaSBelPcPLbTTq8J3ZJEHyPTLVBM1q3nva+/W4=
 gitlab.com/lupine/icu v1.0.0 h1:SsAmYbZj6fpuM5CN4MI9XBgTblEMHDXrwAHkbBrmpig=
