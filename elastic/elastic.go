@@ -34,6 +34,7 @@ type Config struct {
 	TraversalIDs                  string                      `json:"traversal_ids"`
 	HashedRootNamespaceId         int16                       `json:"hashed_root_namespace_id"`
 	SetSchemaVersionFlagForCommit bool                        `json:"set_schema_version_flag_for_commit"`
+	Archived                      string                      `json:"archived"`
 }
 
 func ReadConfig(r io.Reader) (*Config, error) {

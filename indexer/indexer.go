@@ -8,6 +8,8 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
 
 	"strings"
+
+	"strconv"
 )
 
 const commitSchemaVersion = 23_06 // YYMM
@@ -17,6 +19,7 @@ type Submitter interface {
 	ParentGroupID() int64
 	TraversalIDs() string
 	HashedRootNamespaceId() int16
+	Archived() string
 	SetSchemaVersionFlagForCommit() bool
 	ProjectPermissions() *ProjectPermissions
 	WikiPermissions() *WikiPermissions
@@ -58,6 +61,14 @@ func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 	}
 }
 
+func extractArchivedFlag(archived string) (bool,error) {
+	archivedBool, err := strconv.ParseBool(archived)
+	if err != nil {
+		return false, fmt.Errorf("Unable to parse boolean value %s", err)
+	}
+	return archivedBool, nil
+}
+
 func (i *Indexer) submitCommit(c *git.Commit) error {
 	commit := i.BuildCommit(c)
 	var commitBody map[string]interface{}
@@ -65,6 +76,14 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 	commitBody, err = commit.ToMap()
 	if err != nil {
 		return fmt.Errorf("Commit %s, %s", c.Hash, err)
+	}
+
+	if i.Submitter.Archived() != "" {
+		archived, err := extractArchivedFlag(i.Submitter.Archived())
+		if err != nil {
+			return err
+		}
+		commitBody["archived"] = archived
 	}
 
 	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
@@ -98,6 +117,14 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 
 	if i.Submitter.TraversalIDs() != "" {
 		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
+	}
+
+	if i.Submitter.Archived() != "" {
+		archived, err := extractArchivedFlag(i.Submitter.Archived())
+		if err != nil {
+			return err
+		}
+		indexJsonData["archived"] = archived
 	}
 
 	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
