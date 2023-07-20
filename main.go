@@ -33,6 +33,7 @@ var (
 	fromSHAFlag                   = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
 	toSHAFlag                     = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
 	setSchemaVersionFlagForCommit = flag.Bool("schema-version-commits", false, "Adds schema_version to commit documents")
+	archivedFlag                  = flag.String("archived", "", "The project is archived or not")
 
 	// Overriden in the makefile
 	Version   = "dev"
@@ -82,6 +83,7 @@ func main() {
 	traversalIds := *traversalIdsFlag
 	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
 	correlationID := generateCorrelationID()
+	archived := *archivedFlag
 	setSchemaVersionFlagForCommit := *setSchemaVersionFlagForCommit
 
 	if traversalIds == "" {
@@ -103,14 +105,16 @@ func main() {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, setSchemaVersionFlagForCommit)
+	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, setSchemaVersionFlagForCommit, archived)
 	if err != nil {
 		logkit.WithError(err).WithFields(
 			logkit.Fields{
-				"projectID":             projectID,
-				"searchCurationFlag":    searchCurationFlag,
-				"traversalIds":          traversalIds,
-				"hashedRootNamespaceId": hashedRootNamespaceId,
+				"projectID":                     projectID,
+				"searchCurationFlag":            searchCurationFlag,
+				"traversalIds":                  traversalIds,
+				"hashedRootNamespaceId":         hashedRootNamespaceId,
+				"archived":                      archived,
+				"setSchemaVersionFlagForCommit": setSchemaVersionFlagForCommit,
 			}).Fatalf("Error loading config")
 	}
 
@@ -137,17 +141,19 @@ func main() {
 
 	logkit.WithFields(
 		logkit.Fields{
-			"IndexNameDefault":      esClient.IndexNameDefault,
-			"IndexNameCommits":      esClient.IndexNameCommits,
-			"IndexNameWikis":        esClient.IndexNameWikis,
-			"projectID":             esClient.ParentID(),
-			"blobType":              blobType,
-			"skipCommits":           skipCommits,
-			"searchCuration":        config.SearchCuration,
-			"Permissions":           config.Permissions,
-			"PermissionsWiki":       config.PermissionsWiki,
-			"traversalIds":          traversalIds,
-			"hashedRootNamespaceId": hashedRootNamespaceId,
+			"IndexNameDefault":              esClient.IndexNameDefault,
+			"IndexNameCommits":              esClient.IndexNameCommits,
+			"IndexNameWikis":                esClient.IndexNameWikis,
+			"projectID":                     esClient.ParentID(),
+			"blobType":                      blobType,
+			"skipCommits":                   skipCommits,
+			"searchCuration":                config.SearchCuration,
+			"Permissions":                   config.Permissions,
+			"PermissionsWiki":               config.PermissionsWiki,
+			"traversalIds":                  traversalIds,
+			"hashedRootNamespaceId":         hashedRootNamespaceId,
+			"archived":                      archived,
+			"setSchemaVersionFlagForCommit": setSchemaVersionFlagForCommit,
 		},
 	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
 
@@ -181,7 +187,7 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, setSchemaVersionFlagForCommit bool) (*elastic.Config, error) {
+func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, setSchemaVersionFlagForCommit bool, archived string) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
 	config.PermissionsWiki = generateWikiPermissions()
@@ -191,6 +197,7 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.TraversalIDs = traversalIds
 	config.HashedRootNamespaceId = hashedRootNamespaceId
 	config.SetSchemaVersionFlagForCommit = setSchemaVersionFlagForCommit
+	config.Archived = archived
 
 	return config, err
 }

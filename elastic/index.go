@@ -355,6 +355,9 @@ const defaultIndexProperties = `
 
 const commitsIndexProperties = `
 {
+	"archived": {
+		"type": "boolean"
+	},
 	"type": {
 		"type": "keyword"
 	},

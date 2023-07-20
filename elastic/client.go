@@ -40,6 +40,7 @@ type Client struct {
 	bulkFailed                    bool
 	SearchCuration                bool
 	setSchemaVersionFlagForCommit bool
+	archived                      string
 }
 
 func BuildIndexName() string {
@@ -173,6 +174,7 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		traversalIDs:                   config.TraversalIDs,
 		Client:                         client,
 		hashedRootNamespaceId:          config.HashedRootNamespaceId,
+		archived:                       config.Archived,
 		setSchemaVersionFlagForCommit:  config.SetSchemaVersionFlagForCommit,
 	}
 
@@ -392,6 +394,10 @@ func (c *Client) Delete(params *DeleteParams) {
 
 func (c *Client) TraversalIDs() string {
 	return c.traversalIDs
+}
+
+func (c *Client) Archived() string {
+	return c.archived
 }
 
 func (c *Client) HashedRootNamespaceId() int16 {

@@ -135,6 +135,10 @@ func schemaVersionOptionForCommits() string {
 	return "--schema-version-commits=true"
 }
 
+func archivedOption(archived bool) string {
+	return fmt.Sprintf("--archived=%t",archived)
+}
+
 func buildWorkingIndex(t *testing.T, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
 	return buildIndex(t, true, separateIndexForWikis, routing)
 }
@@ -343,6 +347,52 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 	require.Regexp(t, `Bulk request failed to insert \d/\d documents`, stdout)
 }
 
+func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, false, "project")
+	defer td()
+
+	err, _, _ := run("", headSHA, projectIdOption(), archivedOption(false))
+	require.NoError(t, err)
+
+	// Check the indexing of a text blob
+	blob, err := c.GetBlob("README.md")
+	require.NoError(t, err)
+	require.True(t, blob.Found)
+	require.Equal(t, projectIDString+"_README.md", blob.Id)
+	require.Equal(t, "project_"+projectIDString, blob.Routing)
+
+	var data = make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(blob.Source, &data))
+
+	blobDoc, ok := data["blob"]
+	require.True(t, ok)
+	archived, ok := data["archived"]
+	require.True(t, ok)
+	require.Equal(t,archived, false)
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type":       "blob",
+			"language":   "Markdown",
+			"path":       "README.md",
+			"file_name":  "README.md",
+			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":        projectIDString,
+			"commit_sha": headSHA,
+			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
+		},
+		blobDoc,
+	)
+
+	// Check that a binary blob is indexed
+	blob, err = c.GetBlob("Gemfile.zip")
+	require.NoError(t, err)
+	require.True(t, blob.Found)
+	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
+	require.Equal(t, "project_"+projectIDString, blob.Routing)
+}
 func TestIndexingGitlabTest(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
@@ -385,6 +435,100 @@ func TestIndexingGitlabTest(t *testing.T) {
 	require.True(t, blob.Found)
 	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
+}
+
+func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), archivedOption(false))
+	require.NoError(t, err)
+
+	// Check the indexing of a commit
+	commit, err := c.GetCommit(headSHA)
+	require.NoError(t, err)
+	require.True(t, commit.Found)
+	require.Equal(t, projectIDString+"_"+headSHA, commit.Id)
+	require.Equal(t, "project_"+projectIDString, commit.Routing)
+
+	commitDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(commit.Source, &commitDoc))
+
+	date, err := time.Parse("20060102T150405-0700", "20160927T143746+0000")
+	require.NoError(t, err)
+
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type": "commit",
+			"sha":  headSHA,
+			"author": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"committer": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"rid":                      projectIDString,
+			"archived": false,
+			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+		},
+		commitDoc,
+	)
+}
+
+func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), archivedOption(true))
+	require.NoError(t, err)
+
+	// Check the indexing of a commit
+	commit, err := c.GetCommit(headSHA)
+	require.NoError(t, err)
+	require.True(t, commit.Found)
+	require.Equal(t, projectIDString+"_"+headSHA, commit.Id)
+	require.Equal(t, "project_"+projectIDString, commit.Routing)
+
+	commitDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(commit.Source, &commitDoc))
+
+	date, err := time.Parse("20060102T150405-0700", "20160927T143746+0000")
+	require.NoError(t, err)
+
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type": "commit",
+			"sha":  headSHA,
+			"author": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"committer": map[string]interface{}{
+				"email": "job@gitlab.com",
+				"name":  "Job van der Voort",
+				"time":  date.Local().Format("20060102T150405-0700"),
+			},
+			"rid":                      projectIDString,
+			"archived": true,
+			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
+		},
+		commitDoc,
+	)
 }
 
 func TestIndexingCommits(t *testing.T) {
