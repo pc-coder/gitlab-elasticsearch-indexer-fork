@@ -426,6 +426,9 @@ const commitsIndexProperties = `
 `
 const wikisIndexProperties = `
 {
+	"archived": {
+		"type": "boolean"
+	},
 	"type":{
 		"type":"keyword"
 	},

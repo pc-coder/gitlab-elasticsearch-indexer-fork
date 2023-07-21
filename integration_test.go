@@ -704,6 +704,94 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	)
 }
 
+func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(false), "--skip-commits")
+	require.NoError(t, err)
+
+	// Check that commits were not indexed
+	commit, err := c.GetCommit(headSHA)
+	require.Error(t, err)
+	require.Empty(t, commit)
+
+	// Check that blobs are indexed
+	wikiBlob, err := c.GetWikiBlob("README.md")
+	require.NoError(t, err)
+	require.True(t, wikiBlob.Found)
+	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
+
+	blobDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type":           "wiki_blob",
+			"language":       "Markdown",
+			"path":           "README.md",
+			"file_name":      "README.md",
+			"oid":            "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
+			"commit_sha":     headSHA,
+			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version": float64(2307),
+			"group_id":       float64(groupID),
+			"project_id":     float64(projectID),
+			"archived":       false,
+			"traversal_ids":  traversalId,
+		},
+		blobDoc,
+	)
+}
+
+func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	c, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(true), "--skip-commits")
+	require.NoError(t, err)
+
+	// Check that commits were not indexed
+	commit, err := c.GetCommit(headSHA)
+	require.Error(t, err)
+	require.Empty(t, commit)
+
+	// Check that blobs are indexed
+	wikiBlob, err := c.GetWikiBlob("README.md")
+	require.NoError(t, err)
+	require.True(t, wikiBlob.Found)
+	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
+
+	blobDoc := make(map[string]interface{})
+	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
+	require.Equal(
+		t,
+		map[string]interface{}{
+			"type":           "wiki_blob",
+			"language":       "Markdown",
+			"path":           "README.md",
+			"file_name":      "README.md",
+			"oid":            "faaf198af3a36dbf41961466703cc1d47c61d051",
+			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
+			"commit_sha":     headSHA,
+			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
+			"schema_version": float64(2307),
+			"group_id":       float64(groupID),
+			"project_id":     float64(projectID),
+			"archived":       true,
+			"traversal_ids":  traversalId,
+		},
+		blobDoc,
+	)
+}
+
 func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
