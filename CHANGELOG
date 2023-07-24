@@ -1,5 +1,13 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.8
+
+- Add archived in wikis !232
+- Add archived in blobs and commits !223
+- Gitaly update !228
+- golang.org/x/net update 0.12.0 !229
+- golang update 1.20.6 !225
+
 ## v4.3.7
 
 - Make the routing key for the wikis like n_id !221
