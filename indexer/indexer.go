@@ -96,7 +96,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 	}
 
 	if i.Submitter.SetSchemaVersionFlagForCommit() {
-	  commitBody["schema_version"] = commitSchemaVersion
+		commitBody["schema_version"] = commitSchemaVersion
 	}
 
 	i.Submitter.Index("commit", commit.ID, commitBody)
@@ -155,6 +155,13 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 		if i.Submitter.IsProjectDocument() {
 			indexJsonData["project_id"] = i.Submitter.ParentID()
 			indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
+			if i.Submitter.Archived() != "" {
+				archived, err := extractArchivedFlag(i.Submitter.Archived())
+				if err != nil {
+					return err
+				}
+				indexJsonData["archived"] = archived
+			}
 		}
 
 		if i.Submitter.ParentGroupID() > 0 {
