@@ -172,6 +172,30 @@ Example:
 PREFIX=<gdk_install_directory>/gitlab-elasticsearch-indexer make install
 ```
 
+### Debugging tests with delve
+
+You can use [delve](https://github.com/go-delve/delve/) to debug the unit tests, add breakpoints, print values etc.
+
+You can you the following command to enter `dlv` terminal:
+
+```bash
+dlv test <path-to-package> -- -test.run <regex-matching-test-name>
+```
+
+For Example:
+```bash
+dlv test gitlab.com/gitlab-org/gitlab-elasticsearch-indexer -- -test.run ^TestIndexingWikiBlobs$
+```
+
+After you enter the terminal, you can use the following commands for debugging:
+ - Setting a break point `break <path-to-file>:<line-number>`
+ - Continue till break point `continue`
+ - Printing a value `print <variable-name>`
+ - Step over to next source line `next`
+ - Exit the environment `exit`
+
+For more information, you can go through [this documentation](https://github.com/go-delve/delve/blob/master/Documentation/cli/getting_started.md#debugging-tests).
+
 ## Obtaining a package or Docker image for testing an MR
 
 GitLab team members can use the `build-package-and-qa` job in their MR pipeline
