@@ -11,8 +11,8 @@ require (
 	gitlab.com/gitlab-org/gitaly/v15 v15.11.12
 	gitlab.com/gitlab-org/labkit v1.19.0
 	gitlab.com/lupine/icu v1.0.0
-	golang.org/x/net v0.12.0
-	golang.org/x/tools v0.7.0
+	golang.org/x/net v0.14.0
+	golang.org/x/tools v0.12.0
 	google.golang.org/grpc v1.54.0
 )
 
@@ -75,11 +75,11 @@ require (
 	go.opencensus.io v0.24.0 // indirect
 	go.uber.org/atomic v1.10.0 // indirect
 	golang.org/x/exp v0.0.0-20230425010034-47ecfdc1ba53 // indirect
-	golang.org/x/mod v0.9.0 // indirect
+	golang.org/x/mod v0.12.0 // indirect
 	golang.org/x/oauth2 v0.5.0 // indirect
-	golang.org/x/sync v0.2.0 // indirect
-	golang.org/x/sys v0.10.0 // indirect
-	golang.org/x/text v0.11.0 // indirect
+	golang.org/x/sync v0.3.0 // indirect
+	golang.org/x/sys v0.11.0 // indirect
+	golang.org/x/text v0.12.0 // indirect
 	golang.org/x/time v0.3.0 // indirect
 	golang.org/x/xerrors v0.0.0-20220907171357-04be3eba64a2 // indirect
 	google.golang.org/api v0.110.0 // indirect
