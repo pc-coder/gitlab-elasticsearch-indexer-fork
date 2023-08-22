@@ -172,7 +172,7 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 			}
 		}
 
-		indexJsonData["schema_version"] = 2307 // Please update it when changing schema. Format is YYMM
+		indexJsonData["schema_version"] = 2308 // Please update it when changing schema. Format is YYMM
 	} else {
 		joinData := map[string]string{
 			"name":   "wiki_blob",

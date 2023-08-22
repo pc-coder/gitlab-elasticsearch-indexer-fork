@@ -40,6 +40,7 @@ const (
 	traversalId           = "2-1-"
 	namespaceIdString     = "2"
 	commitSchemaVersion   = float64(23_06)
+	wikiSchemaVersion     = float64(23_08)
 )
 
 type gitalyConnectionInfo struct {
@@ -695,7 +696,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": float64(2307),
+			"schema_version": wikiSchemaVersion,
 			"group_id":       float64(groupID),
 			"project_id":     float64(projectID),
 			"traversal_ids":  traversalId,
@@ -738,7 +739,7 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": float64(2307),
+			"schema_version": wikiSchemaVersion,
 			"group_id":       float64(groupID),
 			"project_id":     float64(projectID),
 			"archived":       false,
@@ -782,7 +783,7 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": float64(2307),
+			"schema_version": wikiSchemaVersion,
 			"group_id":       float64(groupID),
 			"project_id":     float64(projectID),
 			"archived":       true,
@@ -826,7 +827,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_group_%s", groupIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": float64(2307),
+			"schema_version": wikiSchemaVersion,
 			"traversal_ids":  traversalId,
 			"group_id":       float64(groupID),
 		},
