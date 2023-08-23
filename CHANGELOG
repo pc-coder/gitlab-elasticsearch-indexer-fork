@@ -1,5 +1,17 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.9
+
+- Fix remove blobs and wiki blobs differently !251
+- Add schema_version to blobs !250
+- Update the wiki schema_version !248
+- Update module gitlab.com/gitlab-org/labkit to v1.20.0 !242
+- Update module gitlab.com/gitlab-org/gitaly/v15 to v15.11.13 !240
+- Update module golang.org/x/tools to v0.12.0 !237
+- Update dependency golang to v1.20.7 !238
+- Update README with steps to debug unit tests in golang !236
+- Enable all golang linter !234
+
 ## v4.3.8
 
 - Add archived in wikis !232
