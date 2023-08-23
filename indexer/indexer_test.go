@@ -29,6 +29,7 @@ const (
 	setSchemaVersionFlagForCommit = true
 	archived                      = "true"
 	commitSchemaVersion           = 23_06
+	wikiSchemaVersion             = 23_08
 )
 
 func setupEncoder() *indexer.Encoder {
@@ -396,7 +397,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, 1, submit.indexed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
-	require.Equal(t, indexedThing["schema_version"], 2307)
+	require.Equal(t, indexedThing["schema_version"], wikiSchemaVersion)
 	require.Equal(t, indexedThing["project_id"], parentID)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Equal(t, indexedThing["archived"], true)
@@ -418,7 +419,7 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 
-	require.Equal(t, indexedThing["schema_version"], 2307)
+	require.Equal(t, indexedThing["schema_version"], wikiSchemaVersion)
 	require.Equal(t, indexedThing["project_id"], nil)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Nil(t, indexedThing["archived"])
