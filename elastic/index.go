@@ -349,6 +349,9 @@ const defaultIndexProperties = `
 	},
 	"wiki_access_level": {
 		"type": "integer"
+	},
+	"schema_version": {
+		"type": "short"
 	}
 }
 `
@@ -420,7 +423,7 @@ const commitsIndexProperties = `
 		"type": "integer"
 	},
 	"schema_version": {
-	  "type": "integer"
+		"type": "integer"
 	}
 }
 `

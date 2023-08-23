@@ -132,6 +132,7 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 		indexJsonData["repository_access_level"] = permissions.RepositoryAccessLevel
 	}
 
+	indexJsonData["schema_version"] = 2308 // Please update it when changing schema. Format is YYMM
 	i.Submitter.Index("blob", blob.ID, indexJsonData)
 	return nil
 }
