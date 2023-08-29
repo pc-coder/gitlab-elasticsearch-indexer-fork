@@ -39,6 +39,7 @@ const (
 	hashedRootNamespaceId = int16(63)
 	traversalId           = "2-1-"
 	namespaceIdString     = "2"
+	blobSchemaVersion     = float64(23_08)
 	commitSchemaVersion   = float64(23_06)
 	wikiSchemaVersion     = float64(23_08)
 )
@@ -371,7 +372,10 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	require.True(t, ok)
 	archived, ok := data["archived"]
 	require.True(t, ok)
+	schemaVersion, ok := data["schema_version"]
+	require.True(t, ok)
 	require.Equal(t,archived, false)
+	require.Equal(t,schemaVersion, blobSchemaVersion)
 	require.Equal(
 		t,
 		map[string]interface{}{
@@ -436,6 +440,9 @@ func TestIndexingGitlabTest(t *testing.T) {
 	require.True(t, blob.Found)
 	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
+	schemaVersion, ok := data["schema_version"]
+	require.True(t, ok)
+	require.Equal(t,schemaVersion, blobSchemaVersion)
 }
 
 func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
