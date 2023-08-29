@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
-	"strconv"
 
 	"github.com/stretchr/testify/require"
 
@@ -20,6 +20,7 @@ const (
 	oid                           = "0123456789012345678901234567890123456789"
 	parentID                      = int64(667)
 	parentGroupID                 = int64(1)
+	parentGroupIDString           = "1"
 	parentIDString                = "667"
 	visibilityLevel               = int8(10)
 	repositoryAccessLevel         = int8(20)
@@ -37,15 +38,16 @@ func setupEncoder() *indexer.Encoder {
 }
 
 type fakeSubmitter struct {
-	flushed                    int
-	indexed                    int
-	indexedID                  []string
-	indexedThing               []interface{}
-	useSeparateIndexForWikis   bool
-	traversalIDs               string
-	removed                    int
-	removedID                  []string
-	parentID                   int64
+	flushed                  int
+	indexed                  int
+	indexedID                []string
+	indexedThing             []interface{}
+	useSeparateIndexForWikis bool
+	traversalIDs             string
+	removed                  int
+	removedID                []string
+	removedType              []string
+	parentID                 int64
 }
 
 type fakeRepository struct {
@@ -99,6 +101,7 @@ func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
 func (f *fakeSubmitter) Remove(documentType, id string) {
 	f.removed++
 	f.removedID = append(f.removedID, id)
+	f.removedType = append(f.removedType, documentType)
 }
 
 func (f *fakeSubmitter) UseSeparateIndexForWikis() bool {
@@ -112,7 +115,6 @@ func (f *fakeSubmitter) IsProjectDocument() bool {
 func (f *fakeSubmitter) IsGroupDocument() bool {
 	return !f.IsProjectDocument()
 }
-
 
 func (f *fakeSubmitter) Flush() error {
 	f.flushed++
@@ -157,16 +159,16 @@ func (r *fakeRepository) GetLimitFileSize() int64 {
 func setupIndexer(useSeparateIndexForWikis bool, groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
 	repo := &fakeRepository{}
 	var projectId int64
-	 if groupWiki {
-		 projectId = -1
-	 } else {
-		 projectId = parentID
-	 }
+	if groupWiki {
+		projectId = -1
+	} else {
+		projectId = parentID
+	}
 
 	submitter := &fakeSubmitter{
-		useSeparateIndexForWikis:   useSeparateIndexForWikis,
-		traversalIDs:               traversalIds,
-		parentID:                   projectId,
+		useSeparateIndexForWikis: useSeparateIndexForWikis,
+		traversalIDs:             traversalIds,
+		parentID:                 projectId,
 	}
 
 	return indexer.NewIndexer(repo, submitter), repo, submitter
@@ -298,18 +300,19 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[0])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[0])
 
 	require.Equal(t, parentIDString+"_"+tooBig.Path, submit.indexedID[1])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[1])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": tooBig, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[1])
 
 	require.Equal(t, parentIDString+"_"+binary.Path, submit.indexedID[2])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[2])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": binary, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[2])
 
 	require.Equal(t, parentIDString+"_"+modified.Path, submit.indexedID[3])
-	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob","visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[3])
+	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": modified, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true}, submit.indexedThing[3])
 
 	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
 }
@@ -370,16 +373,24 @@ func TestIndexingWiki(t *testing.T) {
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
 
+	gitRemoved := gitFile("foo/qux", "removed file")
+	repo.removed = append(repo.removed, gitRemoved)
+	removed := validBlob(gitRemoved, "removed file", "Text")
+
 	err := index(idx, "wiki_blob")
 
 	require.NoError(t, err)
 
 	require.Equal(t, 1, submit.indexed)
+	require.Equal(t, 1, submit.removed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 	require.Equal(t, indexedThing["visibility_level"], visibilityLevel)
 	require.Equal(t, indexedThing["wiki_access_level"], wikiAccessLevel)
 	require.Equal(t, indexedThing["project_id"], parentID)
+
+	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "wiki_blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
 }
@@ -388,19 +399,26 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	idx, repo, submit := setupIndexer(true, false)
 
 	gitAdded := gitFile("foo/bar", "added file")
+	gitRemoved := gitFile("foo/qux", "removed file")
 	repo.added = append(repo.added, gitAdded)
+	repo.removed = append(repo.removed, gitRemoved)
+	removed := validBlob(gitRemoved, "removed file", "Text")
 
 	err := index(idx, "wiki_blob")
 
 	require.NoError(t, err)
 
 	require.Equal(t, 1, submit.indexed)
+	require.Equal(t, 1, submit.removed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 	require.Equal(t, indexedThing["schema_version"], wikiSchemaVersion)
 	require.Equal(t, indexedThing["project_id"], parentID)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Equal(t, indexedThing["archived"], true)
+
+	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "wiki_blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
 }
@@ -410,6 +428,10 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
+
+	gitRemoved := gitFile("foo/qux", "removed file")
+	repo.removed = append(repo.removed, gitRemoved)
+	removed := validBlob(gitRemoved, "removed file", "Text")
 
 	err := index(idx, "wiki_blob")
 
@@ -423,6 +445,9 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, indexedThing["project_id"], nil)
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Nil(t, indexedThing["archived"])
+
+	require.Equal(t, parentGroupIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "wiki_blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
 }

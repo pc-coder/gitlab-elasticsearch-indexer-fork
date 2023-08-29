@@ -39,7 +39,7 @@ type Indexer struct {
 	git.Repository
 	Submitter
 	*Encoder
-	separateIndexForWikis   bool
+	separateIndexForWikis bool
 }
 
 type ProjectPermissions struct {
@@ -54,14 +54,14 @@ type WikiPermissions struct {
 
 func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 	return &Indexer{
-		Repository:              repository,
-		Submitter:               submitter,
-		Encoder:                 NewEncoder(repository.GetLimitFileSize()),
-		separateIndexForWikis:   submitter.UseSeparateIndexForWikis(),
+		Repository:            repository,
+		Submitter:             submitter,
+		Encoder:               NewEncoder(repository.GetLimitFileSize()),
+		separateIndexForWikis: submitter.UseSeparateIndexForWikis(),
 	}
 }
 
-func extractArchivedFlag(archived string) (bool,error) {
+func extractArchivedFlag(archived string) (bool, error) {
 	archivedBool, err := strconv.ParseBool(archived)
 	if err != nil {
 		return false, fmt.Errorf("Unable to parse boolean value %s", err)
@@ -166,7 +166,7 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 
 		if i.Submitter.ParentGroupID() > 0 {
 			indexJsonData["group_id"] = i.Submitter.ParentGroupID()
-			 // Group wiki
+			// Group wiki
 			if i.Submitter.IsGroupDocument() {
 				indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
 			}
@@ -199,10 +199,17 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 	return nil
 }
 
-func (i *Indexer) removeBlob(path string) error {
+func (i *Indexer) removeWikiBlob(path string) error {
 	blobID := GenerateBlobID(i.wikiSourceId(), path)
 
 	i.Submitter.Remove("wiki_blob", blobID)
+	return nil
+}
+
+func (i *Indexer) removeRepoBlob(path string) error {
+	blobID := GenerateBlobID(i.Submitter.ParentID(), path)
+
+	i.Submitter.Remove("blob", blobID)
 	return nil
 }
 
@@ -219,11 +226,11 @@ func (i *Indexer) indexCommits() error {
 }
 
 func (i *Indexer) indexRepoBlobs() error {
-	return i.Repository.EachFileChange(i.submitRepoBlob, i.removeBlob)
+	return i.Repository.EachFileChange(i.submitRepoBlob, i.removeRepoBlob)
 }
 
 func (i *Indexer) indexWikiBlobs() error {
-	return i.Repository.EachFileChange(i.submitWikiBlob, i.removeBlob)
+	return i.Repository.EachFileChange(i.submitWikiBlob, i.removeWikiBlob)
 }
 
 func (i *Indexer) Flush() error {
