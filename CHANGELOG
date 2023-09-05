@@ -1,5 +1,10 @@
 # GitLab Elasticsearch Indexer
 
+## v4.3.10
+
+- Update the wiki schema_version to 2309 !256
+- Work around Gitaly secret file validation !254
+
 ## v4.3.9
 
 - Fix remove blobs and wiki blobs differently !251
