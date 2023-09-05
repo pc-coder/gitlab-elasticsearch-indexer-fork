@@ -11,7 +11,7 @@ require (
 	gitlab.com/gitlab-org/gitaly/v15 v15.11.13
 	gitlab.com/gitlab-org/labkit v1.20.0
 	gitlab.com/lupine/icu v1.0.0
-	golang.org/x/net v0.14.0
+	golang.org/x/net v0.15.0
 	golang.org/x/tools v0.12.0
 	google.golang.org/grpc v1.54.0
 )
@@ -78,8 +78,8 @@ require (
 	golang.org/x/mod v0.12.0 // indirect
 	golang.org/x/oauth2 v0.5.0 // indirect
 	golang.org/x/sync v0.3.0 // indirect
-	golang.org/x/sys v0.11.0 // indirect
-	golang.org/x/text v0.12.0 // indirect
+	golang.org/x/sys v0.12.0 // indirect
+	golang.org/x/text v0.13.0 // indirect
 	golang.org/x/time v0.3.0 // indirect
 	golang.org/x/xerrors v0.0.0-20220907171357-04be3eba64a2 // indirect
 	google.golang.org/api v0.110.0 // indirect
