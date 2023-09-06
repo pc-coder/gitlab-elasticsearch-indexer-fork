@@ -80,7 +80,7 @@ test-infra:
 test:
 	$Q $(call run_go_tests) # install -race libs to speed up next run
 	$Q $(GO) vet $(GO_PACKAGES)
-	$Q GODEBUG=cgocheck=2 $(GO) test $(if $V,-v) -race $(GO_PACKAGES)
+	$Q $(GO) test $(if $V,-v) -race $(GO_PACKAGES)
 
 cover: TEST_OPTIONS  := ${TEST_OPTIONS} -cover -coverprofile=tmp/test.coverage
 cover: tmp
