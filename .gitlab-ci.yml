@@ -67,7 +67,7 @@ tests-es8:
   image: golang:${GO_VERSION}
   parallel:
     matrix:
-      - GO_VERSION: ["1.18", "1.19", "1.20"]
+      - GO_VERSION: ["1.20", "1.21"]
 
 .test-es7:
   extends: .test-default
@@ -85,7 +85,7 @@ tests-es7:
   image: golang:${GO_VERSION}
   parallel:
     matrix:
-      - GO_VERSION: ["1.18", "1.19", "1.20"]
+      - GO_VERSION: ["1.20", "1.21"]
 
 lint:go-mod:
   image: golang:1.18
