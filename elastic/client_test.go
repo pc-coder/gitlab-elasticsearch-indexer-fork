@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go/aws"
+	"github.com/aws/aws-sdk-go/aws/defaults"
 	"github.com/aws/aws-sdk-go/aws/endpoints"
 	E "github.com/olivere/elastic/v7"
 	"github.com/stretchr/testify/require"
@@ -138,9 +139,7 @@ func TestResolveAWSCredentialsEc2RoleProfiles(t *testing.T) {
 	for _, server := range servers {
 		defer server.Close()
 
-		awsConfig := &aws.Config{
-			EndpointResolver: testResolver{endpoint: server.URL + "/latest"},
-		}
+		awsConfig := defaults.Config().WithEndpointResolver(testResolver{endpoint: server.URL + "/latest"})
 
 		config, err := elastic.ReadConfig(strings.NewReader(
 			`{

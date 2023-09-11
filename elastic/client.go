@@ -122,10 +122,7 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 	// AWS settings have to come first or they override custom URL, etc
 	if config.AWS {
-		awsConfig := &aws.Config{
-			Region:     aws.String(config.Region),
-			HTTPClient: &http.Client{},
-		}
+		awsConfig := defaults.Config().WithRegion(config.Region)
 		credentials := ResolveAWSCredentials(config, awsConfig)
 		signer := v4.NewSigner(credentials)
 		awsClient, err := aws_signing_client.New(signer, httpClient, "es", config.Region)
