@@ -14,8 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	gitalyClient "gitlab.com/gitlab-org/gitaly/v15/client"
-	pb "gitlab.com/gitlab-org/gitaly/v15/proto/go/gitalypb"
+	gitalyClient "gitlab.com/gitlab-org/gitaly/v16/client"
+	pb "gitlab.com/gitlab-org/gitaly/v16/proto/go/gitalypb"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
 )
@@ -138,7 +138,7 @@ func schemaVersionOptionForCommits() string {
 }
 
 func archivedOption(archived bool) string {
-	return fmt.Sprintf("--archived=%t",archived)
+	return fmt.Sprintf("--archived=%t", archived)
 }
 
 func buildWorkingIndex(t *testing.T, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
@@ -374,8 +374,8 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	require.True(t, ok)
 	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
-	require.Equal(t,archived, false)
-	require.Equal(t,schemaVersion, blobSchemaVersion)
+	require.Equal(t, archived, false)
+	require.Equal(t, schemaVersion, blobSchemaVersion)
 	require.Equal(
 		t,
 		map[string]interface{}{
@@ -442,7 +442,7 @@ func TestIndexingGitlabTest(t *testing.T) {
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
 	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
-	require.Equal(t,schemaVersion, blobSchemaVersion)
+	require.Equal(t, schemaVersion, blobSchemaVersion)
 }
 
 func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
@@ -484,7 +484,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
 			"rid":                      projectIDString,
-			"archived": false,
+			"archived":                 false,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
@@ -531,7 +531,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
 			"rid":                      projectIDString,
-			"archived": true,
+			"archived":                 true,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
@@ -627,7 +627,7 @@ func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
 			"rid":                      projectIDString,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
-			"schema_version": float64(commitSchemaVersion),
+			"schema_version":           float64(commitSchemaVersion),
 		},
 		commitDoc,
 	)
