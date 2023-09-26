@@ -35,6 +35,9 @@ type Config struct {
 	HashedRootNamespaceId         int16                       `json:"hashed_root_namespace_id"`
 	SetSchemaVersionFlagForCommit bool                        `json:"set_schema_version_flag_for_commit"`
 	Archived                      string                      `json:"archived"`
+	SchemaVersionBlob             uint16                      `json:"schema_version_blob"`
+	SchemaVersionCommit           uint16                      `json:"schema_version_commit"`
+	SchemaVersionWiki             uint16                      `json:"schema_version_wiki"`
 }
 
 func ReadConfig(r io.Reader) (*Config, error) {
