@@ -12,13 +12,19 @@ import (
 	"strconv"
 )
 
+// TODO: Remove these constants once https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/issues/135 is released
+const blobSchemaVersion = 23_08 // YYMM
 const commitSchemaVersion = 23_06 // YYMM
+const wikiSchemaVersion = 23_08 // YYMM
 
 type Submitter interface {
 	ParentID() int64
 	ParentGroupID() int64
 	TraversalIDs() string
 	HashedRootNamespaceId() int16
+	SchemaVersionBlob() uint16
+	SchemaVersionCommit() uint16
+	SchemaVersionWiki() uint16
 	Archived() string
 	SetSchemaVersionFlagForCommit() bool
 	ProjectPermissions() *ProjectPermissions
@@ -96,7 +102,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 	}
 
 	if i.Submitter.SetSchemaVersionFlagForCommit() {
-		commitBody["schema_version"] = commitSchemaVersion
+		commitBody["schema_version"] = getCommitSchemaVersion(i.Submitter.SchemaVersionCommit())
 	}
 
 	i.Submitter.Index("commit", commit.ID, commitBody)
@@ -132,7 +138,12 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 		indexJsonData["repository_access_level"] = permissions.RepositoryAccessLevel
 	}
 
-	indexJsonData["schema_version"] = 2308 // Please update it when changing schema. Format is YYMM
+	if i.Submitter.SchemaVersionBlob() > 0 {
+		indexJsonData["schema_version"] = i.Submitter.SchemaVersionBlob()
+	} else {
+		indexJsonData["schema_version"] = blobSchemaVersion
+	}
+
 	i.Submitter.Index("blob", blob.ID, indexJsonData)
 	return nil
 }
@@ -173,7 +184,11 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 			}
 		}
 
-		indexJsonData["schema_version"] = 2308 // Please update it when changing schema. Format is YYMM
+		if i.Submitter.SchemaVersionWiki() > 0 {
+			indexJsonData["schema_version"] = i.Submitter.SchemaVersionWiki()
+		} else {
+			indexJsonData["schema_version"] = wikiSchemaVersion
+		}
 	} else {
 		joinData := map[string]string{
 			"name":   "wiki_blob",
@@ -256,4 +271,12 @@ func (i *Indexer) IndexCommits() error {
 	}
 
 	return nil
+}
+
+func getCommitSchemaVersion(schemaVersionFromFlag uint16) uint16 {
+	if(schemaVersionFromFlag > 0) {
+		return schemaVersionFromFlag
+	} else {
+		return commitSchemaVersion
+	}
 }

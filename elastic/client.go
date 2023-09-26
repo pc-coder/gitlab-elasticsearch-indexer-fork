@@ -41,6 +41,9 @@ type Client struct {
 	SearchCuration                bool
 	setSchemaVersionFlagForCommit bool
 	archived                      string
+	schemaVersionBlob             uint16
+	schemaVersionCommit           uint16
+	schemaVersionWiki             uint16
 }
 
 func BuildIndexName() string {
@@ -173,6 +176,9 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		hashedRootNamespaceId:          config.HashedRootNamespaceId,
 		archived:                       config.Archived,
 		setSchemaVersionFlagForCommit:  config.SetSchemaVersionFlagForCommit,
+		schemaVersionBlob:              config.SchemaVersionBlob,
+		schemaVersionCommit:            config.SchemaVersionCommit,
+		schemaVersionWiki:              config.SchemaVersionWiki,
 	}
 
 	bulk, err := client.BulkProcessor().
@@ -411,4 +417,16 @@ func (c *Client) IsProjectDocument() bool {
 
 func (c *Client) SetSchemaVersionFlagForCommit() bool {
 	return c.setSchemaVersionFlagForCommit
+}
+
+func (c *Client) SchemaVersionBlob() uint16 {
+	return c.schemaVersionBlob
+}
+
+func (c *Client) SchemaVersionCommit() uint16 {
+	return c.schemaVersionCommit
+}
+
+func (c *Client) SchemaVersionWiki() uint16 {
+	return c.schemaVersionWiki
 }

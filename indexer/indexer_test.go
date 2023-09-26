@@ -29,9 +29,9 @@ const (
 	hashedRootNamespaceId         = int16(63)
 	setSchemaVersionFlagForCommit = true
 	archived                      = "true"
-	blobSchemaVersion             = 23_08
-	commitSchemaVersion           = 23_06
-	wikiSchemaVersion             = 23_08
+	blobSchemaVersion             = uint16(23_08)
+	commitSchemaVersion           = uint16(23_06)
+	wikiSchemaVersion             = uint16(23_08)
 )
 
 func setupEncoder() *indexer.Encoder {
@@ -87,6 +87,18 @@ func (f *fakeSubmitter) Archived() string {
 
 func (f *fakeSubmitter) HashedRootNamespaceId() int16 {
 	return hashedRootNamespaceId
+}
+
+func (f *fakeSubmitter) SchemaVersionBlob() uint16 {
+	return blobSchemaVersion
+}
+
+func (f *fakeSubmitter) SchemaVersionCommit() uint16 {
+	return commitSchemaVersion
+}
+
+func (f *fakeSubmitter) SchemaVersionWiki() uint16 {
+	return wikiSchemaVersion
 }
 
 func (f *fakeSubmitter) SetSchemaVersionFlagForCommit() bool {
