@@ -1,5 +1,17 @@
 # GitLab Elasticsearch Indexer
 
+## v4.4.0
+
+- Add the flag for schema_version value !269
+- Update module google.golang.org/grpc to v1.58.2 !263
+- Update module github.com/aws/aws-sdk-go to v1.45.15 !268
+- Update module gitlab.com/gitlab-org/gitaly/v16 to v16.4.0 !271
+- Update module gitlab.com/gitlab-org/gitaly/v16 to v16.3.4 !270
+- Update module github.com/aws/aws-sdk-go to v1.45.9 !267
+- Update module gitlab.com/gitlab-org/gitaly/v15 to v16 !245
+- Declare minimum supported go version to 1.20 !266
+- Update module github.com/aws/aws-sdk-go to v1.45.8 !262
+
 ## v4.3.9
 
 - Fix remove blobs and wiki blobs differently !251
