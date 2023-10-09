@@ -39,12 +39,9 @@ const (
 	hashedRootNamespaceId       = int16(63)
 	traversalId                 = "2-1-"
 	namespaceIdString           = "2"
-	blobCurrentSchemaVersion    = float64(23_08)
-	commitCurrentSchemaVersion  = float64(23_06)
-	wikiCurrentSchemaVersion    = float64(23_08)
-	schemaVersionBlob           = float64(23_09)
-	schemaVersionCommit         = float64(23_10)
-	schemaVersionWiki           = float64(23_11)
+	schemaVersionBlob           = float64(23_08)
+	schemaVersionCommit         = float64(23_06)
+	schemaVersionWiki           = float64(23_08)
 )
 
 type gitalyConnectionInfo struct {
@@ -77,13 +74,13 @@ func TestIndexingRenamesFiles(t *testing.T) {
 	defer td()
 
 	// The commit before files/js/commit.js.coffee is renamed
-	err, _, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81", projectIdOption())
+	err, _, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81", schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.NoError(t, err)
 
 	// Now we expect it to have been renamed
-	err, _, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4", projectIdOption())
+	err, _, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4", schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.Error(t, err)
@@ -147,6 +144,7 @@ func schemaVersionCommitValueOption() string {
 func schemaVersionWikiValueOption() string {
 	return fmt.Sprintf("--schema-version-wiki=%v", schemaVersionWiki)
 }
+
 func schemaVersionOptionForCommits() string {
 	return "--schema-version-commits=true"
 }
@@ -269,13 +267,13 @@ func TestIndexingRemovesFiles(t *testing.T) {
 	defer td()
 
 	// The commit before files/empty is removed - so it should be indexed
-	err, _, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", projectIdOption())
+	err, _, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.NoError(t, err)
 
 	// Now we expect it to have been removed
-	err, _, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc", projectIdOption())
+	err, _, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc", schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.Error(t, err)
@@ -288,11 +286,11 @@ func TestIndexingTimeout(t *testing.T) {
 
 	defer td()
 
-	err, stdout, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", projectIdOption())
+	err, stdout, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", schemaVersionBlobValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `The process has timed out`, stdout)
-	err, stdout, _ = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100", projectIdOption())
+	err, stdout, _ = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100", schemaVersionBlobValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `time: missing unit in duration`, stdout)
@@ -306,12 +304,51 @@ func TestIndexingFilesWithLongPath(t *testing.T) {
 	defer td()
 
 	// commit where a filename with a very long path is introduced
-	err, _, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", projectIdOption())
+	err, _, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	// hashed filename from the commit above
 	_, err = c.GetBlob("e600da5384d3a616836c47fb8df1a84ce7752bd3")
 	require.NoError(t, err)
+}
+
+func TestIndexingBlobWithoutSchemaVersionBlobValueOption(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	_, td := buildWorkingIndex(t, false, "project")
+
+	defer td()
+
+	err, stdout, _ := run("", headSHA, projectIdOption())
+	require.Error(t, err)
+
+	require.Regexp(t, `Error: schemaVersionBlob is empty`, stdout)
+}
+
+func TestIndexingCommitWithoutSchemaVersionCommitValueOption(t *testing.T) {
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	_, td := buildWorkingIndex(t, false, "project")
+
+	defer td()
+
+	err, stdout, _ := run("", headSHA, schemaVersionBlobValueOption(), schemaVersionOptionForCommits(), projectIdOption())
+	require.Error(t, err)
+
+	require.Regexp(t, `Error: schemaVersionCommit is empty`, stdout)
+}
+
+func TestIndexingSeparateWikiWithoutSchemaVersionWikiValueOption(t *testing.T) {
+
+	checkDeps(t)
+	ensureGitalyRepository(t)
+	_, td := buildWorkingIndex(t, true, "project")
+	defer td()
+
+	err, stdout, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), "--skip-commits")
+	require.Error(t, err)
+
+	require.Regexp(t, `Error: schemaVersionWiki is empty`, stdout)
 }
 
 type document struct {
@@ -328,7 +365,7 @@ func TestIndexingTranscodesToUTF8(t *testing.T) {
 	c, td := buildWorkingIndex(t, false, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA, projectIdOption())
+	err, _, _ := run("", headSHA, schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -357,7 +394,7 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 	_, td := buildBrokenIndex(t)
 	defer td()
 
-	err, stdout, _ := run("", headSHA, projectIdOption())
+	err, stdout, _ := run("", headSHA, schemaVersionBlobValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `Bulk request failed to insert \d/\d documents`, stdout)
@@ -369,7 +406,7 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	c, td := buildWorkingIndex(t, false, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA, projectIdOption(), archivedOption(false))
+	err, _, _ := run("", headSHA, projectIdOption(), archivedOption(false), schemaVersionBlobValueOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a text blob
@@ -389,7 +426,7 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
 	require.Equal(t, archived, false)
-	require.Equal(t, schemaVersion, blobCurrentSchemaVersion)
+	require.Equal(t, schemaVersion, schemaVersionBlob)
 	require.Equal(
 		t,
 		map[string]interface{}{
@@ -412,54 +449,8 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
 }
+
 func TestIndexingGitlabTest(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
-	defer td()
-
-	err, _, _ := run("", headSHA, projectIdOption())
-	require.NoError(t, err)
-
-	// Check the indexing of a text blob
-	blob, err := c.GetBlob("README.md")
-	require.NoError(t, err)
-	require.True(t, blob.Found)
-	require.Equal(t, projectIDString+"_README.md", blob.Id)
-	require.Equal(t, "project_"+projectIDString, blob.Routing)
-
-	var data = make(map[string]interface{})
-	require.NoError(t, json.Unmarshal(blob.Source, &data))
-
-	blobDoc, ok := data["blob"]
-	require.True(t, ok)
-	require.Equal(
-		t,
-		map[string]interface{}{
-			"type":       "blob",
-			"language":   "Markdown",
-			"path":       "README.md",
-			"file_name":  "README.md",
-			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
-			"rid":        projectIDString,
-			"commit_sha": headSHA,
-			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
-		},
-		blobDoc,
-	)
-
-	// Check that a binary blob is indexed
-	blob, err = c.GetBlob("Gemfile.zip")
-	require.NoError(t, err)
-	require.True(t, blob.Found)
-	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
-	require.Equal(t, "project_"+projectIDString, blob.Routing)
-	schemaVersion, ok := data["schema_version"]
-	require.True(t, ok)
-	require.Equal(t, schemaVersion, blobCurrentSchemaVersion)
-}
-
-func TestIndexingGitlabTestWithSchemaVersionValueFlag(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
 	c, td := buildWorkingIndex(t, false, "project")
@@ -501,9 +492,9 @@ func TestIndexingGitlabTestWithSchemaVersionValueFlag(t *testing.T) {
 	require.True(t, blob.Found)
 	require.Equal(t, projectIDString+"_Gemfile.zip", blob.Id)
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
-	indexedSchemaVersion, ok := data["schema_version"]
+	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
-	require.Equal(t, schemaVersionBlob, indexedSchemaVersion)
+	require.Equal(t, schemaVersion, schemaVersionBlob)
 }
 
 func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
@@ -513,7 +504,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), archivedOption(false))
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), archivedOption(false))
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -560,7 +551,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), archivedOption(true))
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), archivedOption(true))
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -607,7 +598,7 @@ func TestIndexingCommits(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption())
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, schemaVersionBlobValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -654,54 +645,7 @@ func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionOptionForCommits())
-	require.NoError(t, err)
-
-	// Check the indexing of a commit
-	commit, err := c.GetCommit(headSHA)
-	require.NoError(t, err)
-	require.True(t, commit.Found)
-	require.Equal(t, projectIDString+"_"+headSHA, commit.Id)
-	require.Equal(t, "project_"+projectIDString, commit.Routing)
-
-	commitDoc := make(map[string]interface{})
-	require.NoError(t, json.Unmarshal(commit.Source, &commitDoc))
-
-	date, err := time.Parse("20060102T150405-0700", "20160927T143746+0000")
-	require.NoError(t, err)
-
-	require.Equal(
-		t,
-		map[string]interface{}{
-			"type": "commit",
-			"sha":  headSHA,
-			"author": map[string]interface{}{
-				"email": "job@gitlab.com",
-				"name":  "Job van der Voort",
-				"time":  date.Local().Format("20060102T150405-0700"),
-			},
-			"committer": map[string]interface{}{
-				"email": "job@gitlab.com",
-				"name":  "Job van der Voort",
-				"time":  date.Local().Format("20060102T150405-0700"),
-			},
-			"rid":                      projectIDString,
-			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
-			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
-			"schema_version":           commitCurrentSchemaVersion,
-		},
-		commitDoc,
-	)
-}
-
-func TestIndexingCommitsWithSchemaVersionValueFlag(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
-	defer td()
-
-	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionOptionForCommits(), schemaVersionCommitValueOption())
+	err, _, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionOptionForCommits(), schemaVersionCommitValueOption(), schemaVersionBlobValueOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -783,7 +727,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	c, td := buildWorkingIndex(t, true, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), "--skip-commits")
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), schemaVersionWikiValueOption(), "--skip-commits")
 	require.NoError(t, err)
 
 	// Check that commits were not indexed
@@ -811,7 +755,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": wikiCurrentSchemaVersion,
+			"schema_version": schemaVersionWiki,
 			"group_id":       float64(groupID),
 			"project_id":     float64(projectID),
 			"traversal_ids":  traversalId,
@@ -820,7 +764,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	)
 }
 
-func TestSeparateIndexingProjectWikiBlobsWithSchemaVersionValueFlag(t *testing.T) {
+func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
 	c, td := buildWorkingIndex(t, true, "project")
@@ -842,8 +786,6 @@ func TestSeparateIndexingProjectWikiBlobsWithSchemaVersionValueFlag(t *testing.T
 	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
-	fmt.Printf("%v", 123)
-	fmt.Printf("blobDoc: %v", blobDoc)
 	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
 	require.Equal(
 		t,
@@ -866,57 +808,13 @@ func TestSeparateIndexingProjectWikiBlobsWithSchemaVersionValueFlag(t *testing.T
 	)
 }
 
-func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
-	defer td()
-
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(false), "--skip-commits")
-	require.NoError(t, err)
-
-	// Check that commits were not indexed
-	commit, err := c.GetCommit(headSHA)
-	require.Error(t, err)
-	require.Empty(t, commit)
-
-	// Check that blobs are indexed
-	wikiBlob, err := c.GetWikiBlob("README.md")
-	require.NoError(t, err)
-	require.True(t, wikiBlob.Found)
-	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
-	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
-
-	blobDoc := make(map[string]interface{})
-	require.NoError(t, json.Unmarshal(wikiBlob.Source, &blobDoc))
-	require.Equal(
-		t,
-		map[string]interface{}{
-			"type":           "wiki_blob",
-			"language":       "Markdown",
-			"path":           "README.md",
-			"file_name":      "README.md",
-			"oid":            "faaf198af3a36dbf41961466703cc1d47c61d051",
-			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
-			"commit_sha":     headSHA,
-			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": wikiCurrentSchemaVersion,
-			"group_id":       float64(groupID),
-			"project_id":     float64(projectID),
-			"archived":       false,
-			"traversal_ids":  traversalId,
-		},
-		blobDoc,
-	)
-}
-
 func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
 	c, td := buildWorkingIndex(t, true, "project")
 	defer td()
 
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(true), "--skip-commits")
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(true), schemaVersionWikiValueOption(), "--skip-commits")
 	require.NoError(t, err)
 
 	// Check that commits were not indexed
@@ -944,7 +842,7 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_project_%s", projectIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": wikiCurrentSchemaVersion,
+			"schema_version": schemaVersionWiki,
 			"group_id":       float64(groupID),
 			"project_id":     float64(projectID),
 			"archived":       true,
@@ -960,7 +858,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	c, td := buildWorkingIndex(t, true, "group")
 	defer td()
 
-	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), "--skip-commits")
+	err, _, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), schemaVersionWikiValueOption(), "--skip-commits")
 	require.NoError(t, err)
 
 	// Check that commits were not indexed
@@ -988,7 +886,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 			"rid":            fmt.Sprintf("wiki_group_%s", groupIDString),
 			"commit_sha":     headSHA,
 			"content":        "testme\n======\n\nSample repo for testing gitlab features\n",
-			"schema_version": wikiCurrentSchemaVersion,
+			"schema_version": schemaVersionWiki,
 			"traversal_ids":  traversalId,
 			"group_id":       float64(groupID),
 		},

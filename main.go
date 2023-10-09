@@ -133,6 +133,18 @@ func main() {
 		logkit.WithError(err).Fatal("Error creating elastic client")
 	}
 
+	if esClient.IndexNameWikis != "" && blobType == "wiki_blob" && schemaVersionWiki == 0 {
+		logkit.WithField("schemaVersionWiki", schemaVersionWiki).Fatal("Error: schemaVersionWiki is empty")
+	}
+
+	if esClient.IndexNameCommits != "" && setSchemaVersionFlagForCommit && schemaVersionCommit == 0 {
+		logkit.WithField("schemaVersionCommit", schemaVersionCommit).Fatal("Error: schemaVersionCommit is empty")
+	}
+
+	if blobType == "blob" && schemaVersionBlob == 0 {
+		logkit.WithField("schemaVersionBlob", schemaVersionBlob).Fatal("Error: schemaVersionBlob is empty")
+	}
+
 	if timeoutOption != "" {
 		timeout, err := time.ParseDuration(timeoutOption)
 		if err != nil {
