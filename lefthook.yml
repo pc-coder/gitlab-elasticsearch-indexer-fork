@@ -19,3 +19,6 @@ pre-push:
     golangci_lint:
       <<: *golangci_lint
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
+  scripts:
+    "commitlint":
+      runner: bash
