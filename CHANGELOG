@@ -1,5 +1,26 @@
 # GitLab Elasticsearch Indexer
 
+## v4.5.0
+
+- Update module github.com/go-enry/go-enry/v2 to v2.8.6 !272
+- Update module gitlab.com/gitlab-org/gitaly/v16 to v16.4.1 !274
+- Update module github.com/aws/aws-sdk-go to v1.45.21 !273
+- Update module golang.org/x/net to v0.16.0 !278
+- Remove the fallback to hardcoded schema_version values !279
+- Update module github.com/aws/aws-sdk-go to v1.45.24 !276
+- Update module golang.org/x/tools to v0.14.0 !280
+- Update module golang.org/x/net to v0.17.0 !281
+- Update golang to 1.20.9 !282
+- Update dependency golang to v1.21.3 !277
+- Update module google.golang.org/grpc to v1.58.3 !284
+- Add OpenSearch in the pipeline tests !275
+- Add commitlint !283
+- Update module github.com/aws/aws-sdk-go to v1.45.28 !285
+- Update module gitlab.com/gitlab-org/gitaly/v16 to v16.5.0 !288
+- Update module github.com/aws/aws-sdk-go to v1.46.2 !287
+- Update module github.com/aws/aws-sdk-go to v1.46.3 !289
+- Update module google.golang.org/grpc to v1.59.0 !286
+
 ## v4.4.0
 
 - Add the flag for schema_version value !269
