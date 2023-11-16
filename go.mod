@@ -8,7 +8,7 @@ require (
 	github.com/go-enry/go-enry/v2 v2.8.6
 	github.com/olivere/elastic/v7 v7.0.32
 	github.com/stretchr/testify v1.8.4
-	gitlab.com/gitlab-org/gitaly/v16 v16.5.2
+	gitlab.com/gitlab-org/gitaly/v16 v16.6.0
 	gitlab.com/gitlab-org/labkit v1.20.0
 	gitlab.com/lupine/icu v1.0.0
 	golang.org/x/net v0.17.0
@@ -41,6 +41,7 @@ require (
 	github.com/googleapis/enterprise-certificate-proxy v0.2.5 // indirect
 	github.com/googleapis/gax-go/v2 v2.12.0 // indirect
 	github.com/grpc-ecosystem/go-grpc-middleware v1.4.0 // indirect
+	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.0.0 // indirect
 	github.com/hashicorp/yamux v0.1.2-0.20220728231024-8f49b6f63f18 // indirect
 	github.com/jmespath/go-jmespath v0.4.0 // indirect
 	github.com/josharian/intern v1.0.0 // indirect
