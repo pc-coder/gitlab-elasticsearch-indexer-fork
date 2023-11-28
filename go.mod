@@ -9,7 +9,7 @@ require (
 	github.com/olivere/elastic/v7 v7.0.32
 	github.com/stretchr/testify v1.8.4
 	gitlab.com/gitlab-org/gitaly/v16 v16.6.0
-	gitlab.com/gitlab-org/labkit v1.20.0
+	gitlab.com/gitlab-org/labkit v1.21.0
 	gitlab.com/lupine/icu v1.0.0
 	golang.org/x/net v0.17.0
 	golang.org/x/tools v0.14.0
