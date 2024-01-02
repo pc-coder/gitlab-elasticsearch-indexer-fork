@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	gitalyClient "gitlab.com/gitlab-org/gitaly/v16/client"
 	pb "gitlab.com/gitlab-org/gitaly/v16/proto/go/gitalypb"
@@ -26,22 +28,21 @@ var (
 )
 
 const (
-	groupID                     = 1
-	projectID                   = 667
-	projectIDString             = "667"
-	groupIDString               = "1"
-	headSHA                     = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
-	testRepo                    = "test-gitlab-elasticsearch-indexer/gitlab-test.git"
-	testRepoPath                = "https://gitlab.com/gitlab-org/gitlab-test.git"
-	testRepoNamespace           = "test-gitlab-elasticsearch-indexer"
-	visibilityLevel             = int8(10)
-	repositoryAccessLevel       = int8(20)
-	hashedRootNamespaceId       = int16(63)
-	traversalId                 = "2-1-"
-	namespaceIdString           = "2"
-	schemaVersionBlob           = float64(23_08)
-	schemaVersionCommit         = float64(23_06)
-	schemaVersionWiki           = float64(23_08)
+	groupID               = 1
+	projectID             = 667
+	projectIDString       = "667"
+	groupIDString         = "1"
+	headSHA               = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
+	testRepo              = "test-gitlab-elasticsearch-indexer/gitlab-test.git"
+	testRepoPath          = "https://gitlab.com/gitlab-org/gitlab-test.git"
+	visibilityLevel       = int8(10)
+	repositoryAccessLevel = int8(20)
+	hashedRootNamespaceId = int16(63)
+	traversalId           = "2-1-"
+	namespaceIdString     = "2"
+	schemaVersionBlob     = float64(23_08)
+	schemaVersionCommit   = float64(23_06)
+	schemaVersionWiki     = float64(23_08)
 )
 
 type gitalyConnectionInfo struct {
@@ -92,13 +93,21 @@ func ensureGitalyRepository(t *testing.T) {
 	conn, err := gitalyClient.Dial(gitalyConnInfo.Address, gitalyClient.DefaultDialOpts)
 	require.NoError(t, err)
 
-	namespace := pb.NewNamespaceServiceClient(conn)
 	repository := pb.NewRepositoryServiceClient(conn)
+	// Remove repository for consistency
+	if _, err := repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
+		Repository: &pb.Repository{
+			StorageName:  gitalyConnInfo.Storage,
+			RelativePath: testRepo,
+		},
+	}); err != nil {
+		removeRepositoryStatus, ok := status.FromError(err)
+		if !ok || !(removeRepositoryStatus.Code() == codes.NotFound && removeRepositoryStatus.Message() == "repository does not exist") {
+			require.NoError(t, err)
+		}
 
-	// Remove the repository if it already exists, for consistency
-	rmNsReq := &pb.RemoveNamespaceRequest{StorageName: gitalyConnInfo.Storage, Name: testRepoNamespace}
-	_, err = namespace.RemoveNamespace(context.Background(), rmNsReq)
-	require.NoError(t, err)
+		// Repository didn't exist.
+	}
 
 	glRepository := &pb.Repository{StorageName: gitalyConnInfo.Storage, RelativePath: testRepo}
 	createReq := &pb.CreateRepositoryFromURLRequest{Repository: glRepository, Url: testRepoPath}

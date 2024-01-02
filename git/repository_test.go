@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"golang.org/x/net/context"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	gitalyClient "gitlab.com/gitlab-org/gitaly/v16/client"
 	pb "gitlab.com/gitlab-org/gitaly/v16/proto/go/gitalypb"
@@ -22,13 +24,12 @@ var (
 )
 
 const (
-	projectID         = 667
-	headSHA           = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
-	initialSHA        = "1a0b36b3cdad1d2ee32457c102a8c0b7056fa863"
-	testRepo          = "gitlab-org/gitlab-test.git"
-	testProjectPath   = "gitlab-org/gitlab-test"
-	testRepoPath      = "https://gitlab.com/gitlab-org/gitlab-test.git"
-	testRepoNamespace = "gitlab-org"
+	projectID       = 667
+	headSHA         = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
+	initialSHA      = "1a0b36b3cdad1d2ee32457c102a8c0b7056fa863"
+	testRepo        = "gitlab-org/gitlab-test.git"
+	testProjectPath = "gitlab-org/gitlab-test"
+	testRepoPath    = "https://gitlab.com/gitlab-org/gitlab-test.git"
 )
 
 type gitalyConnectionInfo struct {
@@ -52,28 +53,31 @@ func ensureGitalyRepository(t *testing.T) error {
 		return fmt.Errorf("did not connect: %s", err)
 	}
 
-	namespace := pb.NewNamespaceServiceClient(conn)
-
 	repository := pb.NewRepositoryServiceClient(conn)
 
-	// Remove the repository if it already exists, for consistency
-	rmNsReq := &pb.RemoveNamespaceRequest{
-		StorageName: gitalyConnInfo.Storage,
-		Name:        testRepoNamespace,
-	}
-	_, err = namespace.RemoveNamespace(context.Background(), rmNsReq)
-	if err != nil {
-		return err
+	// Remove repository for consistency
+	if _, err := repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
+		Repository: &pb.Repository{
+			StorageName:  gitalyConnInfo.Storage,
+			RelativePath: testRepo,
+		},
+	}); err != nil {
+		removeRepositoryStatus, ok := status.FromError(err)
+		if !ok || !(removeRepositoryStatus.Code() == codes.NotFound && removeRepositoryStatus.Message() == "repository does not exist") {
+			return fmt.Errorf("remove repository: %w", err)
+		}
+
+		// Repository didn't exist.
 	}
 
-	gl_repository := &pb.Repository{
+	glRepository := &pb.Repository{
 		StorageName:   gitalyConnInfo.Storage,
 		RelativePath:  testRepo,
 		GlProjectPath: testProjectPath,
 	}
 
 	createReq := &pb.CreateRepositoryFromURLRequest{
-		Repository: gl_repository,
+		Repository: glRepository,
 		Url:        testRepoPath,
 	}
 
@@ -83,7 +87,7 @@ func ensureGitalyRepository(t *testing.T) error {
 	}
 
 	writeHeadReq := &pb.WriteRefRequest{
-		Repository: gl_repository,
+		Repository: glRepository,
 		Ref:        []byte("refs/heads/master"),
 		Revision:   []byte("b83d6e391c22777fca1ed3012fce84f633d7fed0"),
 	}

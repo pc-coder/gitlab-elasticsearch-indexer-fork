@@ -55,7 +55,7 @@ tests-elasticsearch:
     - name: elasticsearch:${ELASTICSEARCH_VERSION}
       command: ["elasticsearch", "-E", "discovery.type=single-node"]
       alias: elasticsearch
-    - name: registry.gitlab.com/gitlab-org/build/cng/gitaly:16-4-stable
+    - name: registry.gitlab.com/gitlab-org/build/cng/gitaly:16-7-stable
       # Disable the hooks so we don't have to stub the GitLab API
       command: ["bash", "-c", "mkdir -p /home/git/repositories && rm -rf /srv/gitlab-shell/hooks/* && exec /usr/bin/env GITALY_TESTING_NO_GIT_HOOKS=1 /scripts/process-wrapper"]
       alias: gitaly
@@ -75,7 +75,7 @@ tests-opensearch:
     - name: opensearchproject/opensearch:${OPENSEARCH_VERSION}
       command: ["bin/opensearch", "-E", "discovery.type=single-node", "-E", "plugins.security.disabled=true", "-E", "cluster.routing.allocation.disk.threshold_enabled=false"]
       alias: elasticsearch
-    - name: registry.gitlab.com/gitlab-org/build/cng/gitaly:16-4-stable
+    - name: registry.gitlab.com/gitlab-org/build/cng/gitaly:16-7-stable
       # Disable the hooks so we don't have to stub the GitLab API
       command: ["bash", "-c", "mkdir -p /home/git/repositories && rm -rf /srv/gitlab-shell/hooks/* && exec /usr/bin/env GITALY_TESTING_NO_GIT_HOOKS=1 /scripts/process-wrapper"]
       alias: gitaly
