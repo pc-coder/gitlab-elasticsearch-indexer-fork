@@ -66,7 +66,7 @@ func ConfigFromEnv() (*Config, error) {
 	}
 
 	if config.IndexNameCommits == "" {
-		config.IndexNameCommits = BuildIndexName() +  "-commits"
+		config.IndexNameCommits = BuildIndexName() + "-commits"
 	}
 
 	if config.IndexNameDefault == "" {
@@ -162,23 +162,23 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 
 	wrappedClient := &Client{
-		IndexNameDefault:               config.IndexNameDefault,
-		IndexNameCommits:               config.IndexNameCommits,
-		IndexNameWikis:                 config.IndexNameWikis,
-		ProjectID:                      config.ProjectID,
-		GroupID:                        config.GroupID,
-		Permissions:                    config.Permissions,
-		PermissionsWiki:                config.PermissionsWiki,
-		maxBulkSize:                    config.MaxBulkSize,
-		SearchCuration:                 config.SearchCuration,
-		traversalIDs:                   config.TraversalIDs,
-		Client:                         client,
-		hashedRootNamespaceId:          config.HashedRootNamespaceId,
-		archived:                       config.Archived,
-		setSchemaVersionFlagForCommit:  config.SetSchemaVersionFlagForCommit,
-		schemaVersionBlob:              config.SchemaVersionBlob,
-		schemaVersionCommit:            config.SchemaVersionCommit,
-		schemaVersionWiki:              config.SchemaVersionWiki,
+		IndexNameDefault:              config.IndexNameDefault,
+		IndexNameCommits:              config.IndexNameCommits,
+		IndexNameWikis:                config.IndexNameWikis,
+		ProjectID:                     config.ProjectID,
+		GroupID:                       config.GroupID,
+		Permissions:                   config.Permissions,
+		PermissionsWiki:               config.PermissionsWiki,
+		maxBulkSize:                   config.MaxBulkSize,
+		SearchCuration:                config.SearchCuration,
+		traversalIDs:                  config.TraversalIDs,
+		Client:                        client,
+		hashedRootNamespaceId:         config.HashedRootNamespaceId,
+		archived:                      config.Archived,
+		setSchemaVersionFlagForCommit: config.SetSchemaVersionFlagForCommit,
+		schemaVersionBlob:             config.SchemaVersionBlob,
+		schemaVersionCommit:           config.SchemaVersionCommit,
+		schemaVersionWiki:             config.SchemaVersionWiki,
 	}
 
 	bulk, err := client.BulkProcessor().
@@ -199,8 +199,8 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 // ResolveAWSCredentials returns Credentials object
 //
 // Order of resolution
-// 1.  Static Credentials - As configured in Indexer config
-// 2.  Credentials from other providers
+//  1. Static Credentials - As configured in Indexer config
+//  2. Credentials from other providers
 //     2a.  Credentials via env variables
 //     2b.  Credentials via config files
 //     2c.  ECS Role Credentials
@@ -360,12 +360,17 @@ func (c *Client) GetBlob(path string) (*elastic.GetResult, error) {
 }
 
 func (c *Client) GetWikiBlob(path string) (*elastic.GetResult, error) {
-		var id string
+	var id string
+	if c.UseSeparateIndexForWikis() {
 		if c.IsGroupDocument() {
-			id = fmt.Sprintf("%v_%v", c.GroupID, path)
+			id = fmt.Sprintf("g_%v_%v", c.GroupID, path)
 		} else {
-			id = fmt.Sprintf("%v_%v", c.ProjectID, path)
+			id = fmt.Sprintf("p_%v_%v", c.ProjectID, path)
 		}
+	} else {
+		id = fmt.Sprintf("%v_%v", c.ProjectID, path)
+	}
+
 	return c.Get("wiki_blob", id)
 }
 

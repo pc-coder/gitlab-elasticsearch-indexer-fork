@@ -748,7 +748,7 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	wikiBlob, err := c.GetWikiBlob("README.md")
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
-	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "p_"+projectIDString+"_README.md", wikiBlob.Id)
 	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
@@ -791,7 +791,7 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
 	wikiBlob, err := c.GetWikiBlob("README.md")
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
-	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "p_"+projectIDString+"_README.md", wikiBlob.Id)
 	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
@@ -835,7 +835,7 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 	wikiBlob, err := c.GetWikiBlob("README.md")
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
-	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "p_"+projectIDString+"_README.md", wikiBlob.Id)
 	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})
@@ -879,7 +879,7 @@ func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
 	wikiBlob, err := c.GetWikiBlob("README.md")
 	require.NoError(t, err)
 	require.True(t, wikiBlob.Found)
-	require.Equal(t, groupIDString+"_README.md", wikiBlob.Id)
+	require.Equal(t, "g_"+groupIDString+"_README.md", wikiBlob.Id)
 	require.Equal(t, "n_"+namespaceIdString, wikiBlob.Routing)
 
 	blobDoc := make(map[string]interface{})

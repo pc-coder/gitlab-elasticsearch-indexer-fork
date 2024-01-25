@@ -105,7 +105,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 }
 
 func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
-	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder)
+	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
 	if err != nil {
 		return fmt.Errorf("Blob %s: %s", f.Path, err)
 	}
@@ -140,7 +140,7 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
-	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder)
+	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
 	if err != nil {
 		return fmt.Errorf("WikiBlob %s: %s", f.Path, err)
 	}
@@ -203,7 +203,7 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) removeWikiBlob(path string) error {
-	blobID := GenerateBlobID(i.wikiSourceId(), path)
+	blobID := GenerateWikiBlobId(i.wikiSourceId(), path, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
 
 	i.Submitter.Remove("wiki_blob", blobID)
 	return nil
@@ -259,4 +259,3 @@ func (i *Indexer) IndexCommits() error {
 
 	return nil
 }
-

@@ -430,7 +430,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Equal(t, indexedThing["archived"], true)
 
-	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "p_"+parentIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "wiki_blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
@@ -459,7 +459,7 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, indexedThing["group_id"], parentGroupID)
 	require.Nil(t, indexedThing["archived"])
 
-	require.Equal(t, parentGroupIDString+"_"+removed.Path, submit.removedID[0])
+	require.Equal(t, "g_"+parentGroupIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "wiki_blob", submit.removedType[0])
 
 	require.Equal(t, submit.flushed, 1)
