@@ -69,13 +69,31 @@ func GenerateBlobID(parentID int64, path string) string {
 	return blobID
 }
 
+func GenerateWikiBlobId(parentID int64, path string, separateIndexForWikis bool, isProjectDocument bool) string {
+	if separateIndexForWikis {
+		parentIDWithPrefix := ""
+		if isProjectDocument {
+			parentIDWithPrefix = fmt.Sprintf("p_%v", parentID)
+		} else {
+			parentIDWithPrefix = fmt.Sprintf("g_%v", parentID)
+		}
+		blobID := fmt.Sprintf("%s_%s", parentIDWithPrefix, path)
+		if len(blobID) > 512 {
+			blobID = fmt.Sprintf("%s_%s", parentIDWithPrefix, hashStr(path))
+		}
+		return blobID
+	}
+
+	return GenerateBlobID(parentID, path)
+}
+
 func hashStr(s string) string {
 	bytes := []byte(s)
 
 	return fmt.Sprintf("%x", sha1.Sum(bytes))
 }
 
-func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder) (*Blob, error) {
+func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, separateIndexForWikis bool, isProjectDocument bool) (*Blob, error) {
 	content := NoCodeContentMsgHolder
 	language := defaultLanguage
 	filename := file.Path
@@ -102,9 +120,15 @@ func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string
 
 		language = DetectLanguage(filename, b)
 	}
+	var id string
+	if blobType == "wiki_blob" {
+		id = GenerateWikiBlobId(parentID, filename, separateIndexForWikis, isProjectDocument)
+	} else {
+		id = GenerateBlobID(parentID, filename)
+	}
 
 	blob := &Blob{
-		ID:        GenerateBlobID(parentID, filename),
+		ID:        id,
 		OID:       file.Oid,
 		CommitSHA: commitSHA,
 		Content:   content,

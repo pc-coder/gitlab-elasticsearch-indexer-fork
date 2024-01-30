@@ -14,7 +14,7 @@ func TestBuildBlob(t *testing.T) {
 	file := gitFile("foo/bar", "foo")
 	expected := validBlob(file, "foo", "Text")
 
-	actual, err := indexer.BuildBlob(file, parentID, expected.CommitSHA, "blob", setupEncoder())
+	actual, err := indexer.BuildBlob(file, parentID, expected.CommitSHA, "blob", setupEncoder(), false, false)
 	require.NoError(t, err)
 
 	require.Equal(t, expected, actual)
@@ -40,7 +40,7 @@ func TestBuildBlobSkipsIndexingContentForLargeBlobs(t *testing.T) {
 	file.SkipTooLarge = true
 	expected := validBlob(file, "", "Text")
 
-	actual, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+	actual, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 	require.NoError(t, err)
 	require.Equal(t, expected, actual)
 
@@ -63,7 +63,7 @@ func TestBuildBlobSkipsIndexingContentForLargeBlobs(t *testing.T) {
 func TestBuildBlobBinaryBlobs(t *testing.T) {
 	file := gitFile("foo/bar", "foo\x00")
 
-	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 	require.NoError(t, err)
 	require.Equal(t, blob.Content, indexer.NoCodeContentMsgHolder)
 }
@@ -71,7 +71,7 @@ func TestBuildBlobBinaryBlobs(t *testing.T) {
 func TestBuildBlobNonUTFPathBlobs(t *testing.T) {
 	file := gitFile("Møle.rb", "Test")
 
-	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 
 	require.NoError(t, err)
 	require.Equal(t, blob.Filename, "Møle.rb")
@@ -79,7 +79,7 @@ func TestBuildBlobNonUTFPathBlobs(t *testing.T) {
 
 func TestBuildBlobDetectsLanguageByFilename(t *testing.T) {
 	file := gitFile("Makefile.am", "foo")
-	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 
 	require.NoError(t, err)
 	require.Equal(t, "Makefile", blob.Language)
@@ -87,7 +87,7 @@ func TestBuildBlobDetectsLanguageByFilename(t *testing.T) {
 
 func TestBuildBlobDetectsLanguageByExtension(t *testing.T) {
 	file := gitFile("foo.rb", "foo")
-	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder())
+	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 
 	require.NoError(t, err)
 	require.Equal(t, "Ruby", blob.Language)
@@ -98,4 +98,18 @@ func TestGenerateBlobID(t *testing.T) {
 
 	large_filename := strings.Repeat("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 20)
 	require.Equal(t, "12345678_e0264f90b84a0fe08768dc5dcdf27efe60fe6633", indexer.GenerateBlobID(12345678, large_filename))
+}
+
+func TestGenerateWikiBlobIdForProject(t *testing.T) {
+	require.Equal(t, "p_2147483648_path", indexer.GenerateWikiBlobId(2147483648, "path", true, true))
+
+	large_filename := strings.Repeat("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 20)
+	require.Equal(t, "p_12345678_e0264f90b84a0fe08768dc5dcdf27efe60fe6633", indexer.GenerateWikiBlobId(12345678, large_filename, true, true))
+}
+
+func TestGenerateWikiBlobIdForGroup(t *testing.T) {
+	require.Equal(t, "g_2147483648_path", indexer.GenerateWikiBlobId(2147483648, "path", true, false))
+
+	large_filename := strings.Repeat("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 20)
+	require.Equal(t, "g_12345678_e0264f90b84a0fe08768dc5dcdf27efe60fe6633", indexer.GenerateWikiBlobId(12345678, large_filename, true, false))
 }
