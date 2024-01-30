@@ -70,22 +70,21 @@ func GenerateBlobID(parentID int64, path string) string {
 }
 
 func GenerateWikiBlobId(parentID int64, path string, separateIndexForWikis bool, isProjectDocument bool) string {
-	var blobID string
 	if separateIndexForWikis {
-		var parentIDWithPrefix string
+		parentIDWithPrefix := ""
 		if isProjectDocument {
 			parentIDWithPrefix = fmt.Sprintf("p_%v", parentID)
 		} else {
 			parentIDWithPrefix = fmt.Sprintf("g_%v", parentID)
 		}
-		blobID = fmt.Sprintf("%s_%s", parentIDWithPrefix, path)
+		blobID := fmt.Sprintf("%s_%s", parentIDWithPrefix, path)
 		if len(blobID) > 512 {
 			blobID = fmt.Sprintf("%s_%s", parentIDWithPrefix, hashStr(path))
 		}
-	} else {
-		blobID = GenerateBlobID(parentID, path)
+		return blobID
 	}
-	return blobID
+
+	return GenerateBlobID(parentID, path)
 }
 
 func hashStr(s string) string {
