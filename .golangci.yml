@@ -43,8 +43,6 @@ run:
 #    - lib/bad.go
 
   skip-files:
-    - 'elastic/client.go'
-    - 'elastic/client_test.go'
     - 'git/gitaly.go'
     - 'git/repository_test.go'
     - 'indexer/blob.go'
