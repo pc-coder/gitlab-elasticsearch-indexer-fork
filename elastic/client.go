@@ -62,7 +62,7 @@ func ConfigFromEnv() (*Config, error) {
 
 	config, err := ReadConfig(data)
 	if err != nil {
-		return nil, fmt.Errorf("Couldn't parse ELASTIC_CONNECTION_INFO: %s", err)
+		return nil, fmt.Errorf("Couldn't parse ELASTIC_CONNECTION_INFO: %w", err)
 	}
 
 	if config.IndexNameCommits == "" {

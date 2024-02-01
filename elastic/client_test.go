@@ -50,7 +50,7 @@ func (tr testResolver) EndpointFor(service, region string, opts ...func(*endpoin
 	return endpoints.ResolvedEndpoint{URL: tr.endpoint}, nil
 }
 
-func initTestServer(expireOn string, failAssume bool, provideToken bool) *httptest.Server {
+func initTestServer(expireOn string, failAssume bool, provideToken bool) *httptest.Server { //nolint:unparam
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/latest/meta-data/iam/security-credentials/":
@@ -361,11 +361,11 @@ func TestElasticClientIndexAndRetrieval(t *testing.T) {
 
 	blob, err := client.GetBlob("foo")
 	require.NoError(t, err)
-	require.Equal(t, true, blob.Found)
+	require.True(t, blob.Found)
 
 	commit, err := client.GetCommit("0000")
 	require.NoError(t, err)
-	require.Equal(t, true, commit.Found)
+	require.True(t, commit.Found)
 
 	client.Remove("blob", projectIDString+"_foo")
 	require.NoError(t, client.Flush())
