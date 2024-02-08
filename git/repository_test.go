@@ -47,16 +47,16 @@ func init() {
 	}
 }
 
-func ensureGitalyRepository(t *testing.T) error {
+func ensureGitalyRepository() error {
 	conn, err := gitalyClient.Dial(gitalyConnInfo.Address, gitalyClient.DefaultDialOpts)
 	if err != nil {
-		return fmt.Errorf("did not connect: %s", err)
+		return fmt.Errorf("did not connect: %w", err)
 	}
 
 	repository := pb.NewRepositoryServiceClient(conn)
 
 	// Remove repository for consistency
-	if _, err := repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
+	if _, err = repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
 		Repository: &pb.Repository{
 			StorageName:  gitalyConnInfo.Storage,
 			RelativePath: testRepo,
@@ -117,7 +117,7 @@ func runEachCommit(repo git.Repository) (map[string]*git.Commit, []string, error
 
 func setupTestRepository(t *testing.T, fromSha, toSha string) git.Repository {
 	checkDeps(t)
-	require.NoError(t, ensureGitalyRepository(t))
+	require.NoError(t, ensureGitalyRepository())
 
 	repo, err := git.NewGitalyClientFromEnv(testRepo, fromSha, toSha, "the-correlation-id", projectID, testProjectPath)
 	require.NoError(t, err)
@@ -127,7 +127,7 @@ func setupTestRepository(t *testing.T, fromSha, toSha string) git.Repository {
 
 func setupTestRepositoryWithConfig(t *testing.T, fromSha, toSha string, config *git.StorageConfig) git.Repository {
 	checkDeps(t)
-	require.NoError(t, ensureGitalyRepository(t))
+	require.NoError(t, ensureGitalyRepository())
 
 	repo, err := git.NewGitalyClient(config, fromSha, toSha, "the-correlation-id", projectID)
 	require.NoError(t, err)
@@ -359,7 +359,7 @@ func TestEachFileChangeWithRename(t *testing.T) {
 
 func TestEachFileSkipsFilesLargerThanLimitFileSize(t *testing.T) {
 	checkDeps(t)
-	require.NoError(t, ensureGitalyRepository(t))
+	require.NoError(t, ensureGitalyRepository())
 
 	// Update the limit in the config to 20k to ensure CHANGELOG is skipped
 	config, err := git.ReadConfig(testRepo, testProjectPath)
@@ -373,10 +373,10 @@ func TestEachFileSkipsFilesLargerThanLimitFileSize(t *testing.T) {
 
 	// CHANGELOG is larger than 20k limit so it should have 0 bytes
 	file := putFiles["CHANGELOG"]
-	require.Equal(t, true, file.SkipTooLarge)
+	require.True(t, file.SkipTooLarge)
 	blob, err := file.Blob()
 	require.NoError(t, err)
 	data, err := io.ReadAll(blob)
 	require.NoError(t, err)
-	require.Equal(t, 0, len(data))
+	require.Empty(t, data)
 }

@@ -43,8 +43,6 @@ run:
 #    - lib/bad.go
 
   skip-files:
-    - 'git/gitaly.go'
-    - 'git/repository_test.go'
     - 'indexer/blob.go'
     - 'indexer/blob_test.go'
     - 'indexer/encoding.go'
