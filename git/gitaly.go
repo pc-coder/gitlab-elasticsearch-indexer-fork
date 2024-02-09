@@ -83,7 +83,7 @@ func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID string
 
 	conn, err := gitalyclient.Dial(config.Address, connOpts)
 	if err != nil {
-		return nil, fmt.Errorf("did not connect: %s", err)
+		return nil, fmt.Errorf("did not connect: %w", err)
 	}
 
 	repository := &pb.Repository{
@@ -113,7 +113,7 @@ func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID string
 	if toSHA == "" {
 		head, err := client.lookUpHEAD()
 		if err != nil {
-			return nil, fmt.Errorf("lookUpHEAD: %v", err)
+			return nil, fmt.Errorf("lookUpHEAD: %w", err)
 		}
 		client.ToHash = head
 	} else {
@@ -146,14 +146,14 @@ func NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID string, proj
 
 	client, err := NewGitalyClient(config, fromSHA, toSHA, correlationID, projectID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to open %s: %s", config.RelativePath, err)
+		return nil, fmt.Errorf("Failed to open %s: %w", config.RelativePath, err)
 	}
 
 	return client, nil
 }
 
 func (gc *gitalyClient) Close() {
-	gc.conn.Close()
+	gc.conn.Close() //nolint
 }
 
 func (gc *gitalyClient) EachFileChange(put PutFunc, del DelFunc) error {
@@ -165,16 +165,16 @@ func (gc *gitalyClient) EachFileChange(put PutFunc, del DelFunc) error {
 
 	stream, err := gc.repositoryServiceClient.GetRawChanges(gc.ctx, request)
 	if err != nil {
-		return fmt.Errorf("could not call rpc.GetRawChanges: %v", err)
+		return fmt.Errorf("could not call rpc.GetRawChanges: %w", err)
 	}
 
 	for {
 		c, err := stream.Recv()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("%v.GetRawChanges, %v", c, err)
+			return fmt.Errorf("%v.GetRawChanges, %w", c, err)
 		}
 		for _, change := range c.RawChanges {
 			// TODO: We just skip submodules from indexing now just to mirror the go-git
@@ -234,7 +234,7 @@ func (gc *gitalyClient) lookUpHEAD() (string, error) {
 
 	response, err := gc.commitServiceClient.FindCommit(gc.ctx, request)
 	if err != nil {
-		return "", fmt.Errorf("Cannot look up HEAD: %v", err)
+		return "", fmt.Errorf("Cannot look up HEAD: %w", err)
 	}
 	return response.Commit.Id, nil
 }
@@ -246,7 +246,7 @@ func (gc *gitalyClient) findDefaultBranchName() ([]byte, error) {
 
 	response, err := gc.refServiceClient.FindDefaultBranchName(gc.ctx, request)
 	if err != nil {
-		return nil, fmt.Errorf("Cannot find a default branch: %v", err)
+		return nil, fmt.Errorf("Cannot find a default branch: %w", err)
 	}
 	return response.Name, nil
 }
@@ -267,11 +267,11 @@ func (gc *gitalyClient) getBlob(oid string) (io.ReadCloser, error) {
 
 	for {
 		c, err := stream.Recv()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%v.GetBlob: %v", c, err)
+			return nil, fmt.Errorf("%v.GetBlob: %w", c, err)
 		}
 		if c.Data != nil {
 			data.Write(c.Data)
@@ -294,7 +294,7 @@ func (gc *gitalyClient) gitalyBuildFile(change *pb.GetRawChangesResponse_RawChan
 		var err error
 		data, err = gc.getBlob(change.BlobId)
 		if err != nil {
-			return nil, fmt.Errorf("getBlob returns error: %v", err)
+			return nil, fmt.Errorf("getBlob returns error: %w", err)
 		}
 	}
 
@@ -322,16 +322,16 @@ func (gc *gitalyClient) EachCommit(f CommitFunc) error {
 
 	stream, err := gc.commitServiceClient.ListCommits(gc.ctx, request)
 	if err != nil {
-		return fmt.Errorf("could not call rpc.ListCommits: %v", err)
+		return fmt.Errorf("could not call rpc.ListCommits: %w", err)
 	}
 
 	for {
 		c, err := stream.Recv()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("error calling rpc.ListCommits: %v", err)
+			return fmt.Errorf("error calling rpc.ListCommits: %w", err)
 		}
 		for _, cmt := range c.Commits {
 			commit := &Commit{
