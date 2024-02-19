@@ -12,7 +12,7 @@ import (
 
 func TestBuildBlob(t *testing.T) {
 	file := gitFile("foo/bar", "foo")
-	expected := validBlob(file, "foo", "Text")
+	expected := validBlob(file, "foo")
 
 	actual, err := indexer.BuildBlob(file, parentID, expected.CommitSHA, "blob", setupEncoder(), false, false)
 	require.NoError(t, err)
@@ -38,7 +38,7 @@ func TestBuildBlob(t *testing.T) {
 func TestBuildBlobSkipsIndexingContentForLargeBlobs(t *testing.T) {
 	file := gitFile("foo/bar", "foo")
 	file.SkipTooLarge = true
-	expected := validBlob(file, "", "Text")
+	expected := validBlob(file, "")
 
 	actual, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 	require.NoError(t, err)
@@ -74,7 +74,7 @@ func TestBuildBlobNonUTFPathBlobs(t *testing.T) {
 	blob, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false, false)
 
 	require.NoError(t, err)
-	require.Equal(t, blob.Filename, "Møle.rb")
+	require.Equal(t, "Møle.rb", blob.Filename)
 }
 
 func TestBuildBlobDetectsLanguageByFilename(t *testing.T) {

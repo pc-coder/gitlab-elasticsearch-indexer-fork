@@ -43,7 +43,7 @@ type Indexer struct {
 	separateIndexForWikis bool
 }
 
-type ProjectPermissions struct {
+type ProjectPermissions struct { //nolint:musttag
 	VisibilityLevel       int8
 	RepositoryAccessLevel int8
 }
@@ -65,7 +65,7 @@ func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 func extractArchivedFlag(archived string) (bool, error) {
 	archivedBool, err := strconv.ParseBool(archived)
 	if err != nil {
-		return false, fmt.Errorf("Unable to parse boolean value %s", err)
+		return false, fmt.Errorf("Unable to parse boolean value %w", err)
 	}
 	return archivedBool, nil
 }
@@ -76,7 +76,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 	var err error
 	commitBody, err = commit.ToMap()
 	if err != nil {
-		return fmt.Errorf("Commit %s, %s", c.Hash, err)
+		return fmt.Errorf("Commit %s, %w", c.Hash, err)
 	}
 
 	if i.Submitter.Archived() != "" {
@@ -107,7 +107,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
 	if err != nil {
-		return fmt.Errorf("Blob %s: %s", f.Path, err)
+		return fmt.Errorf("Blob %s: %w", f.Path, err)
 	}
 
 	joinData := map[string]string{
@@ -142,7 +142,7 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
 	if err != nil {
-		return fmt.Errorf("WikiBlob %s: %s", f.Path, err)
+		return fmt.Errorf("WikiBlob %s: %w", f.Path, err)
 	}
 
 	indexJsonData := make(map[string]interface{})
@@ -152,7 +152,7 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 		indexJsonData, err = wikiBlob.ToMap()
 
 		if err != nil {
-			return fmt.Errorf("WikiBlob %s", err)
+			return fmt.Errorf("WikiBlob %w", err)
 		}
 
 		if i.Submitter.IsProjectDocument() {

@@ -2,7 +2,7 @@ package indexer
 
 import (
 	"bytes"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec
 	"encoding/json"
 	"fmt"
 	"io"
@@ -90,7 +90,7 @@ func GenerateWikiBlobId(parentID int64, path string, separateIndexForWikis bool,
 func hashStr(s string) string {
 	bytes := []byte(s)
 
-	return fmt.Sprintf("%x", sha1.Sum(bytes))
+	return fmt.Sprintf("%x", sha1.Sum(bytes)) //nolint:gosec
 }
 
 func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, separateIndexForWikis bool, isProjectDocument bool) (*Blob, error) {
@@ -105,7 +105,7 @@ func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string
 			return nil, err
 		}
 
-		defer reader.Close()
+		defer reader.Close() //nolint:errcheck
 
 		// FIXME(nick): This doesn't look cheap. Check the RAM & CPU pressure, esp.
 		// for large blobs

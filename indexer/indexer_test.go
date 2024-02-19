@@ -219,7 +219,7 @@ func gitCommit(message string) *git.Commit {
 	}
 }
 
-func validBlob(file *git.File, content, language string) *indexer.Blob {
+func validBlob(file *git.File, content string) *indexer.Blob {
 	return &indexer.Blob{
 		Type:      "blob",
 		ID:        indexer.GenerateBlobID(parentID, file.Path),
@@ -229,7 +229,7 @@ func validBlob(file *git.File, content, language string) *indexer.Blob {
 		Content:   content,
 		Path:      file.Path,
 		Filename:  path.Base(file.Path),
-		Language:  language,
+		Language:  "Text",
 	}
 }
 
@@ -288,15 +288,15 @@ func TestIndex(t *testing.T) {
 
 	gitBinary := gitFile("nodisplay/binary.ninja", "foo\x00")
 
-	added := validBlob(gitAdded, "added file", "Text")
+	added := validBlob(gitAdded, "added file")
 
 	// If the content is binary, no results (Text) will be returned. This matches the
 	// behavior of Linguist.detect: https://github.com/github/linguist/blob/aad49acc0624c70d654a8dce447887dbbc713c7a/lib/linguist.rb#L14-L49
-	binary := validBlob(gitBinary, indexer.NoCodeContentMsgHolder, "Text")
+	binary := validBlob(gitBinary, indexer.NoCodeContentMsgHolder)
 
-	modified := validBlob(gitModified, "modified file", "Text")
-	removed := validBlob(gitRemoved, "removed file", "Text")
-	tooBig := validBlob(gitTooBig, "", "Text")
+	modified := validBlob(gitModified, "modified file")
+	removed := validBlob(gitRemoved, "removed file")
+	tooBig := validBlob(gitTooBig, "")
 
 	repo.added = append(repo.added, gitAdded, gitTooBig, gitBinary)
 	repo.modified = append(repo.modified, gitModified)
@@ -327,14 +327,14 @@ func TestIndex(t *testing.T) {
 	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "blob", submit.removedType[0])
 
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestTraversalIds(t *testing.T) {
 	idx, repo, submit := setupIndexer(false, false)
 
 	gitAdded := gitFile("foo/bar", "added file")
-	added := validBlob(gitAdded, "added file", "Text")
+	added := validBlob(gitAdded, "added file")
 
 	repo.added = append(repo.added, gitAdded)
 
@@ -347,7 +347,7 @@ func TestTraversalIds(t *testing.T) {
 	require.Equal(t, 1, submit.indexed)
 	require.Equal(t, parentIDString+"_"+added.Path, submit.indexedID[0])
 	require.Equal(t, map[string]interface{}{"traversal_ids": traversalIds, "project_id": parentID, "blob": added, "join_field": joinDataBlob, "type": "blob", "visibility_level": visibilityLevel, "repository_access_level": repositoryAccessLevel, "archived": true, "schema_version": blobSchemaVersion}, submit.indexedThing[0])
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestCommitIndex(t *testing.T) {
@@ -377,7 +377,7 @@ func TestCommitIndex(t *testing.T) {
 
 	require.Equal(t, commitMap, submit.indexedThing[0])
 
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestIndexingWiki(t *testing.T) {
@@ -388,7 +388,7 @@ func TestIndexingWiki(t *testing.T) {
 
 	gitRemoved := gitFile("foo/qux", "removed file")
 	repo.removed = append(repo.removed, gitRemoved)
-	removed := validBlob(gitRemoved, "removed file", "Text")
+	removed := validBlob(gitRemoved, "removed file")
 
 	err := index(idx, "wiki_blob")
 
@@ -398,14 +398,14 @@ func TestIndexingWiki(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
-	require.Equal(t, indexedThing["visibility_level"], visibilityLevel)
-	require.Equal(t, indexedThing["wiki_access_level"], wikiAccessLevel)
-	require.Equal(t, indexedThing["project_id"], parentID)
+	require.Equal(t, visibilityLevel, indexedThing["visibility_level"])
+	require.Equal(t, wikiAccessLevel, indexedThing["wiki_access_level"])
+	require.Equal(t, parentID, indexedThing["project_id"])
 
 	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "wiki_blob", submit.removedType[0])
 
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
@@ -415,7 +415,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	gitRemoved := gitFile("foo/qux", "removed file")
 	repo.added = append(repo.added, gitAdded)
 	repo.removed = append(repo.removed, gitRemoved)
-	removed := validBlob(gitRemoved, "removed file", "Text")
+	removed := validBlob(gitRemoved, "removed file")
 
 	err := index(idx, "wiki_blob")
 
@@ -425,15 +425,15 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, 1, submit.removed)
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
-	require.Equal(t, indexedThing["schema_version"], wikiSchemaVersion)
-	require.Equal(t, indexedThing["project_id"], parentID)
-	require.Equal(t, indexedThing["group_id"], parentGroupID)
-	require.Equal(t, indexedThing["archived"], true)
+	require.Equal(t, wikiSchemaVersion, indexedThing["schema_version"])
+	require.Equal(t, parentID, indexedThing["project_id"], )
+	require.Equal(t, parentGroupID, indexedThing["group_id"])
+	require.True(t, indexedThing["archived"].(bool))
 
 	require.Equal(t, "p_"+parentIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "wiki_blob", submit.removedType[0])
 
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
@@ -444,7 +444,7 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 
 	gitRemoved := gitFile("foo/qux", "removed file")
 	repo.removed = append(repo.removed, gitRemoved)
-	removed := validBlob(gitRemoved, "removed file", "Text")
+	removed := validBlob(gitRemoved, "removed file")
 
 	err := index(idx, "wiki_blob")
 
@@ -454,15 +454,15 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 
-	require.Equal(t, indexedThing["schema_version"], wikiSchemaVersion)
-	require.Equal(t, indexedThing["project_id"], nil)
-	require.Equal(t, indexedThing["group_id"], parentGroupID)
+	require.Equal(t, wikiSchemaVersion, indexedThing["schema_version"])
+	require.Nil(t, indexedThing["project_id"])
+	require.Equal(t, parentGroupID, indexedThing["group_id"])
 	require.Nil(t, indexedThing["archived"])
 
 	require.Equal(t, "g_"+parentGroupIDString+"_"+removed.Path, submit.removedID[0])
 	require.Equal(t, "wiki_blob", submit.removedType[0])
 
-	require.Equal(t, submit.flushed, 1)
+	require.Equal(t, 1, submit.flushed)
 }
 
 func TestErrorIndexingSkipsRemainder(t *testing.T) {
@@ -478,7 +478,7 @@ func TestErrorIndexingSkipsRemainder(t *testing.T) {
 	err := index(idx, "blob")
 
 	require.Error(t, err)
-	require.Equal(t, submit.indexed, 0)
-	require.Equal(t, submit.removed, 0)
-	require.Equal(t, submit.flushed, 0)
+	require.Equal(t, 0, submit.indexed)
+	require.Equal(t, 0, submit.removed)
+	require.Equal(t, 0, submit.flushed)
 }
