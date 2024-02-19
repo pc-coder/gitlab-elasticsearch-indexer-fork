@@ -42,15 +42,6 @@ run:
 #    - ".*\\.my\\.go$"
 #    - lib/bad.go
 
-  skip-files:
-    - 'indexer/blob.go'
-    - 'indexer/blob_test.go'
-    - 'indexer/encoding.go'
-    - 'indexer/indexer.go'
-    - 'indexer/indexer_test.go'
-    - 'integration_test.go'
-    - 'main.go'
-
   # by default isn't set. If set we pass it to "go list -mod={option}". From "go help modules":
   # If invoked with -mod=readonly, the go command is disallowed from the implicit
   # automatic updating of go.mod described above. Instead, it fails when any changes

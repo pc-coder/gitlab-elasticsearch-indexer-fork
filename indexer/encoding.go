@@ -59,7 +59,7 @@ func (e *Encoder) encodeBytes(b []byte) (string, error) {
 
 	matches, err := e.detector.GuessCharset(b)
 	if err != nil {
-		return "", fmt.Errorf("Couldn't guess charset: %s", err)
+		return "", fmt.Errorf("Couldn't guess charset: %w", err)
 	}
 
 	// Try encoding for each match, returning the first that succeeds

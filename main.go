@@ -53,7 +53,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "error initializing logkit %v", err)
 		os.Exit(1)
 	}
-	defer closer.Close()
+	defer closer.Close() //nolint:errcheck
 
 	flag.Parse()
 
