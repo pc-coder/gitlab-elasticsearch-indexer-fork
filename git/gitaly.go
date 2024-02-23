@@ -26,8 +26,11 @@ import (
 const (
 	SubmoduleFileMode = 0160000
 	// See https://stackoverflow.com/questions/9765453/is-gits-semi-secret-empty-tree-object-reliable-and-why-is-there-not-a-symbolic
-	NullTreeSHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-	ZeroSHA     = "0000000000000000000000000000000000000000"
+	NullTreeSHA    = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+	ZeroSHA        = "0000000000000000000000000000000000000000"
+	NullTreeSHA256 = "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"
+	ZeroSHA256     = "0000000000000000000000000000000000000000000000000000000000000000"
+	FormatSha256   = "OBJECT_FORMAT_SHA256"
 
 	clientName                 = "gitlab-elasticsearch-indexer"
 	defaultLimitFileSize int64 = 1024 * 1024
@@ -104,8 +107,12 @@ func NewGitalyClient(config *StorageConfig, fromSHA, toSHA, correlationID string
 		limitFileSize:           config.LimitFileSize,
 	}
 
-	if fromSHA == "" || fromSHA == ZeroSHA {
+	if fromSHA == "" {
+		client.FromHash = client.getNullSHA()
+	} else if fromSHA == ZeroSHA {
 		client.FromHash = NullTreeSHA
+	} else if fromSHA == ZeroSHA256 {
+		client.FromHash = NullTreeSHA256
 	} else {
 		client.FromHash = fromSHA
 	}
@@ -217,6 +224,21 @@ func (gc *gitalyClient) EachFileChange(put PutFunc, del DelFunc) error {
 		}
 	}
 	return nil
+}
+
+func (gc *gitalyClient) getNullSHA() string {
+	request := &pb.ObjectFormatRequest{Repository: gc.repository}
+
+	response, err := gc.repositoryServiceClient.ObjectFormat(gc.ctx, request)
+	if err != nil {
+		return NullTreeSHA
+	}
+
+	if response.Format.String() == FormatSha256 {
+		return NullTreeSHA256
+	} else {
+		return NullTreeSHA
+	}
 }
 
 // HEAD is not always set in some cases, so we find the last commit in
