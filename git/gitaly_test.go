@@ -52,3 +52,51 @@ func TestNewGitalyClientWithContextID(t *testing.T) {
 
 	r.Equal("the-correlation-id", correlation.ExtractFromContext(client.ctx))
 }
+
+func TestNewGitalyClientWithNullSHA(t *testing.T) {
+	r := require.New(t)
+
+	listener, err := startUnixSocketListener()
+	r.NoError(err)
+	defer listener.Close()
+
+	testConfig := getConfig(listener.Addr().String())
+
+	client, err := NewGitalyClient(testConfig, ZeroSHA, testToCommitSHA, "the-correlation-id", 100)
+	r.NoError(err)
+	r.NotNil(client)
+
+	r.Equal(NullTreeSHA, client.FromHash)
+}
+
+func TestNewGitalyClientWithNullSHA256(t *testing.T) {
+	r := require.New(t)
+
+	listener, err := startUnixSocketListener()
+	r.NoError(err)
+	defer listener.Close()
+
+	testConfig := getConfig(listener.Addr().String())
+
+	client, err := NewGitalyClient(testConfig, ZeroSHA256, testToCommitSHA, "the-correlation-id", 100)
+	r.NoError(err)
+	r.NotNil(client)
+
+	r.Equal(NullTreeSHA256, client.FromHash)
+}
+
+func TestNewGitalyClientWithEmptySHA(t *testing.T) {
+	r := require.New(t)
+
+	listener, err := startUnixSocketListener()
+	r.NoError(err)
+	defer listener.Close()
+
+	testConfig := getConfig(listener.Addr().String())
+
+	client, err := NewGitalyClient(testConfig, "", testToCommitSHA, "the-correlation-id", 100)
+	r.NoError(err)
+	r.NotNil(client)
+
+	r.Equal(NullTreeSHA, client.FromHash)
+}
