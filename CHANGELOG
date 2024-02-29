@@ -1,5 +1,31 @@
 # GitLab Elasticsearch Indexer
 
+## v4.8.0
+
+- update module github.com/aws/aws-sdk-go to v1.50.27 !357
+- fix: add support for SHA256 repositories !355
+- update module github.com/aws/aws-sdk-go to v1.50.26 !356
+- update module github.com/aws/aws-sdk-go to v1.50.22 !351
+- update module google.golang.org/grpc to v1.62.0 !354
+- update module github.com/go-enry/go-enry/v2 to v2.8.7 !352
+- update module github.com/aws/aws-sdk-go to v1.50.21 !350
+- More linter error fixes !349
+- update module github.com/aws/aws-sdk-go to v1.50.17 !345
+- update module google.golang.org/grpc to v1.61.1 !346
+- update module gitlab.com/gitlab-org/gitaly/v16 to v16.9.0 !347
+- update module github.com/aws/aws-sdk-go to v1.50.16 !343
+- update module github.com/aws/aws-sdk-go to v1.50.15 !342
+- update module gitlab.com/gitlab-org/gitaly/v16 to v16.8.2 !338
+- fix: resolve linter errors !341
+- update module github.com/aws/aws-sdk-go to v1.50.13 !339
+- update module golang.org/x/net to v0.21.0 !340
+- update dependency golang to v1.22.0 !337
+- use go 1.21 in linter and container !336
+- update module github.com/aws/aws-sdk-go to v1.50.12 !335
+- update module github.com/aws/aws-sdk-go to v1.50.10 !333
+- Fix linter errors in elastic/client !334
+- Fix golangci-lint config !316
+
 ## v4.7.0
 
 - Add prefix g or p in the wiki indices for id !331
