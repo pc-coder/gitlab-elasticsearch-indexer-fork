@@ -7,7 +7,7 @@ require (
 	github.com/deoxxa/aws_signing_client v0.0.0-20161109131055-c20ee106809e
 	github.com/go-enry/go-enry/v2 v2.8.7
 	github.com/olivere/elastic/v7 v7.0.32
-	github.com/stretchr/testify v1.8.4
+	github.com/stretchr/testify v1.9.0
 	gitlab.com/gitlab-org/gitaly/v16 v16.9.0
 	gitlab.com/gitlab-org/labkit v1.21.0
 	gitlab.com/lupine/icu v1.0.0
