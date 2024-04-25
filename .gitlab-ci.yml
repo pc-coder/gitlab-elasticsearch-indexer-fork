@@ -25,6 +25,10 @@ include:
   before_script:
     - mkdir -p .go
   cache:
+    key:
+      files:
+        - .gitlab-ci.yml
+        - go.sum
     paths:
       - .go/pkg/mod/
 
