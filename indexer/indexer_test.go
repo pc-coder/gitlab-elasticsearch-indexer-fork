@@ -39,16 +39,15 @@ func setupEncoder() *indexer.Encoder {
 }
 
 type fakeSubmitter struct {
-	flushed                  int
-	indexed                  int
-	indexedID                []string
-	indexedThing             []interface{}
-	useSeparateIndexForWikis bool
-	traversalIDs             string
-	removed                  int
-	removedID                []string
-	removedType              []string
-	parentID                 int64
+	flushed      int
+	indexed      int
+	indexedID    []string
+	indexedThing []interface{}
+	traversalIDs string
+	removed      int
+	removedID    []string
+	removedType  []string
+	parentID     int64
 }
 
 type fakeRepository struct {
@@ -105,7 +104,7 @@ func (f *fakeSubmitter) SetSchemaVersionFlagForCommit() bool {
 	return setSchemaVersionFlagForCommit
 }
 
-func (f *fakeSubmitter) Index(documentType, id string, thing interface{}) {
+func (f *fakeSubmitter) Index(documentType string, id string, thing interface{}) {
 	f.indexed++
 	f.indexedID = append(f.indexedID, id)
 	f.indexedThing = append(f.indexedThing, thing)
@@ -115,10 +114,6 @@ func (f *fakeSubmitter) Remove(documentType, id string) {
 	f.removed++
 	f.removedID = append(f.removedID, id)
 	f.removedType = append(f.removedType, documentType)
-}
-
-func (f *fakeSubmitter) UseSeparateIndexForWikis() bool {
-	return f.useSeparateIndexForWikis
 }
 
 func (f *fakeSubmitter) IsProjectDocument() bool {
@@ -169,7 +164,7 @@ func (r *fakeRepository) GetLimitFileSize() int64 {
 	return 1024 * 1024
 }
 
-func setupIndexer(useSeparateIndexForWikis bool, groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
+func setupIndexer(groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
 	repo := &fakeRepository{}
 	var projectId int64
 	if groupWiki {
@@ -179,9 +174,8 @@ func setupIndexer(useSeparateIndexForWikis bool, groupWiki bool) (*indexer.Index
 	}
 
 	submitter := &fakeSubmitter{
-		useSeparateIndexForWikis: useSeparateIndexForWikis,
-		traversalIDs:             traversalIds,
-		parentID:                 projectId,
+		traversalIDs: traversalIds,
+		parentID:     projectId,
 	}
 
 	return indexer.NewIndexer(repo, submitter), repo, submitter
@@ -255,7 +249,7 @@ func validProjectPermissions() indexer.ProjectPermissions {
 func validWikiPermissions() indexer.WikiPermissions {
 	return indexer.WikiPermissions{
 		VisibilityLevel: visibilityLevel,
-		WikiAccessLevel: repositoryAccessLevel,
+		WikiAccessLevel: wikiAccessLevel,
 	}
 }
 
@@ -276,7 +270,7 @@ func index(idx *indexer.Indexer, blobType string) error {
 }
 
 func TestIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false)
+	idx, repo, submit := setupIndexer(false)
 
 	gitCommit := gitCommit("Initial commit")
 	gitAdded := gitFile("foo/bar", "added file")
@@ -331,7 +325,7 @@ func TestIndex(t *testing.T) {
 }
 
 func TestTraversalIds(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false)
+	idx, repo, submit := setupIndexer(false)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	added := validBlob(gitAdded, "added file")
@@ -351,7 +345,7 @@ func TestTraversalIds(t *testing.T) {
 }
 
 func TestCommitIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false)
+	idx, repo, submit := setupIndexer(false)
 
 	gitCommit := gitCommit("Initial commit")
 	commit := validCommit(gitCommit)
@@ -380,36 +374,8 @@ func TestCommitIndex(t *testing.T) {
 	require.Equal(t, 1, submit.flushed)
 }
 
-func TestIndexingWiki(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false)
-
-	gitAdded := gitFile("foo/bar", "added file")
-	repo.added = append(repo.added, gitAdded)
-
-	gitRemoved := gitFile("foo/qux", "removed file")
-	repo.removed = append(repo.removed, gitRemoved)
-	removed := validBlob(gitRemoved, "removed file")
-
-	err := index(idx, "wiki_blob")
-
-	require.NoError(t, err)
-
-	require.Equal(t, 1, submit.indexed)
-	require.Equal(t, 1, submit.removed)
-
-	indexedThing := submit.indexedThing[0].(map[string]interface{})
-	require.Equal(t, visibilityLevel, indexedThing["visibility_level"])
-	require.Equal(t, wikiAccessLevel, indexedThing["wiki_access_level"])
-	require.Equal(t, parentID, indexedThing["project_id"])
-
-	require.Equal(t, parentIDString+"_"+removed.Path, submit.removedID[0])
-	require.Equal(t, "wiki_blob", submit.removedType[0])
-
-	require.Equal(t, 1, submit.flushed)
-}
-
-func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, false)
+func TestIndexingProjectWiki(t *testing.T) {
+	idx, repo, submit := setupIndexer(false)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	gitRemoved := gitFile("foo/qux", "removed file")
@@ -426,7 +392,7 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 
 	indexedThing := submit.indexedThing[0].(map[string]interface{})
 	require.Equal(t, wikiSchemaVersion, indexedThing["schema_version"])
-	require.Equal(t, parentID, indexedThing["project_id"], )
+	require.Equal(t, parentID, indexedThing["project_id"])
 	require.Equal(t, parentGroupID, indexedThing["group_id"])
 	require.True(t, indexedThing["archived"].(bool))
 
@@ -436,8 +402,8 @@ func TestIndexingProjectWikiSeparateIndex(t *testing.T) {
 	require.Equal(t, 1, submit.flushed)
 }
 
-func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
-	idx, repo, submit := setupIndexer(true, true)
+func TestIndexingGroupWiki(t *testing.T) {
+	idx, repo, submit := setupIndexer(true)
 
 	gitAdded := gitFile("foo/bar", "added file")
 	repo.added = append(repo.added, gitAdded)
@@ -466,12 +432,12 @@ func TestIndexingGroupWikiSeparateIndex(t *testing.T) {
 }
 
 func TestErrorIndexingSkipsRemainder(t *testing.T) {
-	idx, repo, submit := setupIndexer(false, false)
+	idx, repo, submit := setupIndexer(false)
 
 	gitOKFile := gitFile("ok", "")
 
 	gitBreakingFile := gitFile("broken", "")
-	gitBreakingFile.Blob = readerFunc("", fmt.Errorf("Error"))
+	gitBreakingFile.Blob = readerFunc("", fmt.Errorf("error"))
 
 	repo.added = append(repo.added, gitBreakingFile, gitOKFile)
 

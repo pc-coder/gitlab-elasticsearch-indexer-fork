@@ -36,7 +36,7 @@ type Blob struct {
 	// We're duplicating file_name parameter here because we need another
 	// analyzer for it.
 	//
-	//Ideally this should be done with copy_to: 'blob.file_name' option
+	//Ideally this should be done with copy_to: 'blob.file_name' option,
 	//but it does not work in ES v2.3.*. We're doing it so to not make users
 	//install newest versions
 	//
@@ -69,31 +69,27 @@ func GenerateBlobID(parentID int64, path string) string {
 	return blobID
 }
 
-func GenerateWikiBlobId(parentID int64, path string, separateIndexForWikis bool, isProjectDocument bool) string {
-	if separateIndexForWikis {
-		parentIDWithPrefix := ""
-		if isProjectDocument {
-			parentIDWithPrefix = fmt.Sprintf("p_%v", parentID)
-		} else {
-			parentIDWithPrefix = fmt.Sprintf("g_%v", parentID)
-		}
-		blobID := fmt.Sprintf("%s_%s", parentIDWithPrefix, path)
-		if len(blobID) > 512 {
-			blobID = fmt.Sprintf("%s_%s", parentIDWithPrefix, hashStr(path))
-		}
-		return blobID
+func GenerateWikiBlobId(parentID int64, path string, isProjectDocument bool) string {
+	parentIDWithPrefix := ""
+	if isProjectDocument {
+		parentIDWithPrefix = fmt.Sprintf("p_%v", parentID)
+	} else {
+		parentIDWithPrefix = fmt.Sprintf("g_%v", parentID)
 	}
-
-	return GenerateBlobID(parentID, path)
+	blobID := fmt.Sprintf("%s_%s", parentIDWithPrefix, path)
+	if len(blobID) > 512 {
+		blobID = fmt.Sprintf("%s_%s", parentIDWithPrefix, hashStr(path))
+	}
+	return blobID
 }
 
 func hashStr(s string) string {
-	bytes := []byte(s)
+	sBytes := []byte(s)
 
-	return fmt.Sprintf("%x", sha1.Sum(bytes)) //nolint:gosec
+	return fmt.Sprintf("%x", sha1.Sum(sBytes)) //nolint:gosec
 }
 
-func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, separateIndexForWikis bool, isProjectDocument bool) (*Blob, error) {
+func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, isProjectDocument bool) (*Blob, error) {
 	content := NoCodeContentMsgHolder
 	language := defaultLanguage
 	filename := file.Path
@@ -122,7 +118,7 @@ func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string
 	}
 	var id string
 	if blobType == "wiki_blob" {
-		id = GenerateWikiBlobId(parentID, filename, separateIndexForWikis, isProjectDocument)
+		id = GenerateWikiBlobId(parentID, filename, isProjectDocument)
 	} else {
 		id = GenerateBlobID(parentID, filename)
 	}

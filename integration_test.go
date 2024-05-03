@@ -70,7 +70,7 @@ func init() {
 func TestIndexingRenamesFiles(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -162,18 +162,18 @@ func archivedOption(archived bool) string {
 	return fmt.Sprintf("--archived=%t", archived)
 }
 
-func buildWorkingIndex(t *testing.T, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
-	return buildIndex(t, true, separateIndexForWikis, routing)
+func buildWorkingIndex(t *testing.T, routing string) (*elastic.Client, func()) {
+	return buildIndex(t, true, routing)
 }
 
 func buildBrokenIndex(t *testing.T) (*elastic.Client, func()) {
-	return buildIndex(t, false, false, "project")
+	return buildIndex(t, false, "project")
 }
 
-func buildIndex(t *testing.T, working, separateIndexForWikis bool, routing string) (*elastic.Client, func()) {
+func buildIndex(t *testing.T, working bool, routing string) (*elastic.Client, func()) {
 	originalEnvVar := os.Getenv("ELASTIC_CONNECTION_INFO")
 
-	setElasticsearchConnectionInfo(t, separateIndexForWikis)
+	setElasticsearchConnectionInfo(t)
 
 	config, err := elastic.ConfigFromEnv()
 	require.NoError(t, err)
@@ -191,30 +191,28 @@ func buildIndex(t *testing.T, working, separateIndexForWikis bool, routing strin
 	if working {
 		require.NoError(t, client.CreateDefaultWorkingIndex())
 		require.NoError(t, client.CreateCommitsWorkingIndex())
-		if separateIndexForWikis {
-			require.NoError(t, client.CreateWikisWorkingIndex())
-		}
+		require.NoError(t, client.CreateWikisWorkingIndex())
 	} else {
 		require.NoError(t, client.CreateDefaultBrokenIndex())
 	}
 
 	return client, func() {
-		os.Setenv("ELASTIC_CONNECTION_INFO", string(originalEnvVar))
-		err := client.DeleteIndex(client.IndexNameDefault)
-		if err != nil {
+		if err = os.Setenv("ELASTIC_CONNECTION_INFO", originalEnvVar); err != nil {
+			require.NoError(t, err)
+		}
+
+		if err = client.DeleteIndex(client.IndexNameDefault); err != nil {
 			require.NoError(t, err)
 		}
 
 		if working {
-			err = client.DeleteIndex(client.IndexNameCommits)
-			if err != nil {
+			if err = client.DeleteIndex(client.IndexNameCommits); err != nil {
 				require.NoError(t, err)
 			}
 		}
 
-		if working && separateIndexForWikis {
-			err := client.DeleteIndex(client.IndexNameWikis)
-			if err != nil {
+		if working {
+			if err = client.DeleteIndex(client.IndexNameWikis); err != nil {
 				require.NoError(t, err)
 			}
 		}
@@ -222,20 +220,20 @@ func buildIndex(t *testing.T, working, separateIndexForWikis bool, routing strin
 }
 
 // Substitute index_name with a dynamically generated one
-func setElasticsearchConnectionInfo(t *testing.T, separateIndexForWikis bool) {
+func setElasticsearchConnectionInfo(t *testing.T) {
 	config, err := elastic.ReadConfig(strings.NewReader(os.Getenv("ELASTIC_CONNECTION_INFO")))
 	require.NoError(t, err)
 
 	config.IndexNameDefault = fmt.Sprintf("%s-%d", config.IndexNameDefault, time.Now().Unix())
 	config.IndexNameCommits = fmt.Sprintf("%s-commits-%d", config.IndexNameDefault, time.Now().Unix())
+	config.IndexNameWikis = fmt.Sprintf("%s-wikis-%d", config.IndexNameDefault, time.Now().Unix())
 
-	if separateIndexForWikis {
-		config.IndexNameWikis = fmt.Sprintf("%s-wikis-%d", config.IndexNameDefault, time.Now().Unix())
-	}
 	out, err := json.Marshal(config)
 	require.NoError(t, err)
 
-	os.Setenv("ELASTIC_CONNECTION_INFO", string(out))
+	if err = os.Setenv("ELASTIC_CONNECTION_INFO", string(out)); err != nil {
+		require.NoError(t, err)
+	}
 }
 
 func run(from, to string, args ...string) (error, string) {
@@ -271,7 +269,7 @@ func run(from, to string, args ...string) (error, string) {
 func TestIndexingRemovesFiles(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -291,7 +289,7 @@ func TestIndexingRemovesFiles(t *testing.T) {
 func TestIndexingTimeout(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, false, "project")
+	_, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -308,7 +306,7 @@ func TestIndexingTimeout(t *testing.T) {
 func TestIndexingFilesWithLongPath(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -324,7 +322,7 @@ func TestIndexingFilesWithLongPath(t *testing.T) {
 func TestIndexingBlobWithoutSchemaVersionBlobValueOption(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, false, "project")
+	_, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -337,7 +335,7 @@ func TestIndexingBlobWithoutSchemaVersionBlobValueOption(t *testing.T) {
 func TestIndexingCommitWithoutSchemaVersionCommitValueOption(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, false, "project")
+	_, td := buildWorkingIndex(t, "project")
 
 	defer td()
 
@@ -347,11 +345,11 @@ func TestIndexingCommitWithoutSchemaVersionCommitValueOption(t *testing.T) {
 	require.Regexp(t, `Error: schemaVersionCommit is empty`, stdout)
 }
 
-func TestIndexingSeparateWikiWithoutSchemaVersionWikiValueOption(t *testing.T) {
+func TestIndexingWikiWithoutSchemaVersionWikiValueOption(t *testing.T) {
 
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, true, "project")
+	_, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, stdout := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), "--skip-commits")
@@ -371,7 +369,7 @@ type document struct {
 func TestIndexingTranscodesToUTF8(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, schemaVersionBlobValueOption(), projectIdOption())
@@ -412,7 +410,7 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, projectIdOption(), archivedOption(false), schemaVersionBlobValueOption())
@@ -435,7 +433,7 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
 	require.False(t, archived.(bool))
-	require.Equal(t, schemaVersionBlob, schemaVersion)
+	require.InDelta(t, schemaVersionBlob, schemaVersion, 0)
 	require.Equal(
 		t,
 		map[string]interface{}{
@@ -462,7 +460,7 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 func TestIndexingGitlabTest(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, projectIdOption(), schemaVersionBlobValueOption())
@@ -503,13 +501,13 @@ func TestIndexingGitlabTest(t *testing.T) {
 	require.Equal(t, "project_"+projectIDString, blob.Routing)
 	schemaVersion, ok := data["schema_version"]
 	require.True(t, ok)
-	require.Equal(t, schemaVersionBlob, schemaVersion)
+	require.InDelta(t, schemaVersionBlob, schemaVersion, 0)
 }
 
 func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
@@ -556,7 +554,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
@@ -603,7 +601,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 func TestIndexingCommits(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
@@ -650,7 +648,7 @@ func TestIndexingCommits(t *testing.T) {
 func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
@@ -694,46 +692,10 @@ func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
 	)
 }
 
-func TestIndexingWikiBlobs(t *testing.T) {
+func TestIndexingProjectWikiBlobs(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, false, "project")
-	defer td()
-
-	err, _ := run("", headSHA, "--blob-type=wiki_blob", projectIdOption(), "--skip-commits")
-	require.NoError(t, err)
-
-	// Check that wiki blobs are indexed
-	wikiBlob, err := c.GetWikiBlob("README.md")
-	require.NoError(t, err)
-	require.True(t, wikiBlob.Found)
-	require.Equal(t, projectIDString+"_README.md", wikiBlob.Id)
-	require.Equal(t, "project_"+projectIDString, wikiBlob.Routing)
-
-	data := make(map[string]interface{})
-
-	require.NoError(t, json.Unmarshal(wikiBlob.Source, &data))
-
-	require.Equal(
-		t,
-		map[string]interface{}{
-			"type":       "wiki_blob",
-			"language":   "Markdown",
-			"path":       "README.md",
-			"file_name":  "README.md",
-			"oid":        "faaf198af3a36dbf41961466703cc1d47c61d051",
-			"commit_sha": headSHA,
-			"content":    "testme\n======\n\nSample repo for testing gitlab features\n",
-			"rid":        fmt.Sprintf("wiki_%s", projectIDString),
-		},
-		data["blob"],
-	)
-}
-
-func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), schemaVersionWikiValueOption(), "--skip-commits")
@@ -773,10 +735,10 @@ func TestSeparateIndexingProjectWikiBlobs(t *testing.T) {
 	)
 }
 
-func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
+func TestIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(false), schemaVersionWikiValueOption(), "--skip-commits")
@@ -817,10 +779,10 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagFalse(t *testing.T) {
 	)
 }
 
-func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
+func TestIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "project")
+	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
 	err, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), archivedOption(true), schemaVersionWikiValueOption(), "--skip-commits")
@@ -861,10 +823,10 @@ func TestSeparateIndexingProjectWikiBlobsWithArchivedFlagTrue(t *testing.T) {
 	)
 }
 
-func TestSeparateIndexingGroupWikiBlobs(t *testing.T) {
+func TestIndexingGroupWikiBlobs(t *testing.T) {
 	checkDeps(t)
 	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, true, "group")
+	c, td := buildWorkingIndex(t, "group")
 	defer td()
 
 	err, _ := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), schemaVersionWikiValueOption(), "--skip-commits")
