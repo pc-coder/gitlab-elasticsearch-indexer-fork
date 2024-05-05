@@ -14,7 +14,7 @@ func TestBuildCommit(t *testing.T) {
 
 	expected := validCommit(gitCommit)
 
-	i, _, _ := setupIndexer(false, false)
+	i, _, _ := setupIndexer(false)
 	actual := i.BuildCommit(gitCommit)
 
 	require.Equal(t, expected, actual)

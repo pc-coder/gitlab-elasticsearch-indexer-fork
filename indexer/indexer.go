@@ -28,8 +28,6 @@ type Submitter interface {
 	Index(documentType, id string, thing interface{})
 	Remove(documentType, id string)
 
-	UseSeparateIndexForWikis() bool
-
 	IsProjectDocument() bool
 	IsGroupDocument() bool
 
@@ -40,7 +38,6 @@ type Indexer struct {
 	git.Repository
 	Submitter
 	*Encoder
-	separateIndexForWikis bool
 }
 
 type ProjectPermissions struct { //nolint:musttag
@@ -55,10 +52,9 @@ type WikiPermissions struct {
 
 func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 	return &Indexer{
-		Repository:            repository,
-		Submitter:             submitter,
-		Encoder:               NewEncoder(repository.GetLimitFileSize()),
-		separateIndexForWikis: submitter.UseSeparateIndexForWikis(),
+		Repository: repository,
+		Submitter:  submitter,
+		Encoder:    NewEncoder(repository.GetLimitFileSize()),
 	}
 }
 
@@ -105,7 +101,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 }
 
 func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
-	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
+	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder, i.Submitter.IsProjectDocument())
 	if err != nil {
 		return fmt.Errorf("Blob %s: %w", f.Path, err)
 	}
@@ -140,54 +136,37 @@ func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
-	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
+	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder, i.Submitter.IsProjectDocument())
 	if err != nil {
 		return fmt.Errorf("WikiBlob %s: %w", f.Path, err)
 	}
 
-	indexJsonData := make(map[string]interface{})
-
-	if i.separateIndexForWikis {
-		var err error
-		indexJsonData, err = wikiBlob.ToMap()
-
-		if err != nil {
-			return fmt.Errorf("WikiBlob %w", err)
-		}
-
-		if i.Submitter.IsProjectDocument() {
-			indexJsonData["project_id"] = i.Submitter.ParentID()
-			indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
-			if i.Submitter.Archived() != "" {
-				archived, err := extractArchivedFlag(i.Submitter.Archived())
-				if err != nil {
-					return err
-				}
-				indexJsonData["archived"] = archived
-			}
-		}
-
-		if i.Submitter.ParentGroupID() > 0 {
-			indexJsonData["group_id"] = i.Submitter.ParentGroupID()
-			// Group wiki
-			if i.Submitter.IsGroupDocument() {
-				indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
-			}
-		}
-
-		indexJsonData["schema_version"] = i.Submitter.SchemaVersionWiki()
-	} else {
-		joinData := map[string]string{
-			"name":   "wiki_blob",
-			"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
-		}
-		indexJsonData["blob"] = wikiBlob
-		indexJsonData["join_field"] = joinData
-		indexJsonData["project_id"] = i.Submitter.ParentID()
-		// This type is defined at the top level of the main index
-		// Hence not needed in separateIndexForWikis
-		indexJsonData["type"] = "wiki_blob"
+	indexJsonData, err := wikiBlob.ToMap()
+	if err != nil {
+		return fmt.Errorf("WikiBlob %w", err)
 	}
+
+	if i.Submitter.IsProjectDocument() {
+		indexJsonData["project_id"] = i.Submitter.ParentID()
+		indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
+		if i.Submitter.Archived() != "" {
+			archived, err := extractArchivedFlag(i.Submitter.Archived())
+			if err != nil {
+				return err
+			}
+			indexJsonData["archived"] = archived
+		}
+	}
+
+	if i.Submitter.ParentGroupID() > 0 {
+		indexJsonData["group_id"] = i.Submitter.ParentGroupID()
+		// Group wiki
+		if i.Submitter.IsGroupDocument() {
+			indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
+		}
+	}
+
+	indexJsonData["schema_version"] = i.Submitter.SchemaVersionWiki()
 
 	if i.Submitter.TraversalIDs() != "" {
 		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
@@ -203,7 +182,7 @@ func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
 }
 
 func (i *Indexer) removeWikiBlob(path string) error {
-	blobID := GenerateWikiBlobId(i.wikiSourceId(), path, i.separateIndexForWikis, i.Submitter.IsProjectDocument())
+	blobID := GenerateWikiBlobId(i.wikiSourceId(), path, i.Submitter.IsProjectDocument())
 
 	i.Submitter.Remove("wiki_blob", blobID)
 	return nil
@@ -217,7 +196,7 @@ func (i *Indexer) removeRepoBlob(path string) error {
 }
 
 func (i *Indexer) wikiSourceId() int64 {
-	if i.separateIndexForWikis && i.Submitter.IsGroupDocument() {
+	if i.Submitter.IsGroupDocument() {
 		return i.Submitter.ParentGroupID()
 	} else {
 		return i.Submitter.ParentID()

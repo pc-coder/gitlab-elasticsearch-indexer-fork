@@ -76,10 +76,6 @@ func ConfigFromEnv() (*Config, error) {
 	return config, nil
 }
 
-func (c *Client) UseSeparateIndexForWikis() bool {
-	return c.IndexNameWikis != "" && c.IndexNameWikis != c.IndexNameDefault
-}
-
 func (c *Client) afterCallback(executionId int64, requests []elastic.BulkableRequest, response *elastic.BulkResponse, err error) {
 	if err != nil {
 		c.bulkFailed = true
@@ -259,7 +255,7 @@ func (c *Client) indexNameFor(documentType string) string {
 }
 
 func (c *Client) routingFor(documentType string) string {
-	if documentType == "wiki_blob" && c.UseSeparateIndexForWikis() {
+	if documentType == "wiki_blob" {
 		return fmt.Sprintf("n_%v", strings.Split(c.TraversalIDs(), "-")[0]) // Using short string like n will help to keep the length of the url short
 	} else {
 		return fmt.Sprintf("project_%v", c.ProjectID)
@@ -361,14 +357,10 @@ func (c *Client) GetBlob(path string) (*elastic.GetResult, error) {
 
 func (c *Client) GetWikiBlob(path string) (*elastic.GetResult, error) {
 	var id string
-	if c.UseSeparateIndexForWikis() {
-		if c.IsGroupDocument() {
-			id = fmt.Sprintf("g_%v_%v", c.GroupID, path)
-		} else {
-			id = fmt.Sprintf("p_%v_%v", c.ProjectID, path)
-		}
+	if c.IsGroupDocument() {
+		id = fmt.Sprintf("g_%v_%v", c.GroupID, path)
 	} else {
-		id = fmt.Sprintf("%v_%v", c.ProjectID, path)
+		id = fmt.Sprintf("p_%v_%v", c.ProjectID, path)
 	}
 
 	return c.Get("wiki_blob", id)
