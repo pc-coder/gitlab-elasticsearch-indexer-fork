@@ -39,7 +39,6 @@ type Client struct {
 	bulk                          *elastic.BulkProcessor
 	bulkFailed                    bool
 	SearchCuration                bool
-	setSchemaVersionFlagForCommit bool
 	archived                      string
 	schemaVersionBlob             uint16
 	schemaVersionCommit           uint16
@@ -171,7 +170,6 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		Client:                        client,
 		hashedRootNamespaceId:         config.HashedRootNamespaceId,
 		archived:                      config.Archived,
-		setSchemaVersionFlagForCommit: config.SetSchemaVersionFlagForCommit,
 		schemaVersionBlob:             config.SchemaVersionBlob,
 		schemaVersionCommit:           config.SchemaVersionCommit,
 		schemaVersionWiki:             config.SchemaVersionWiki,
@@ -410,10 +408,6 @@ func (c *Client) IsGroupDocument() bool {
 
 func (c *Client) IsProjectDocument() bool {
 	return c.ProjectID > 0
-}
-
-func (c *Client) SetSchemaVersionFlagForCommit() bool {
-	return c.setSchemaVersionFlagForCommit
 }
 
 func (c *Client) SchemaVersionBlob() uint16 {

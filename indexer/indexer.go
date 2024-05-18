@@ -21,7 +21,6 @@ type Submitter interface {
 	SchemaVersionCommit() uint16
 	SchemaVersionWiki() uint16
 	Archived() string
-	SetSchemaVersionFlagForCommit() bool
 	ProjectPermissions() *ProjectPermissions
 	WikiPermissions() *WikiPermissions
 
@@ -92,9 +91,7 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 		commitBody["hashed_root_namespace_id"] = i.Submitter.HashedRootNamespaceId()
 	}
 
-	if i.Submitter.SetSchemaVersionFlagForCommit() {
-		commitBody["schema_version"] = i.Submitter.SchemaVersionCommit()
-	}
+	commitBody["schema_version"] = i.Submitter.SchemaVersionCommit()
 
 	i.Submitter.Index("commit", commit.ID, commitBody)
 	return nil

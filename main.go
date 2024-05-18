@@ -32,7 +32,6 @@ var (
 	hashedRootNamespaceIdFlag     = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
 	fromSHAFlag                   = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
 	toSHAFlag                     = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
-	setSchemaVersionFlagForCommit = flag.Bool("schema-version-commits", false, "Adds schema_version to commit documents")
 	archivedFlag                  = flag.String("archived", "", "The project is archived or not")
 	schemaVersionBlobFlag         = flag.Int("schema-version-blob", 0, "The value of schema_version for blob. Format: YYMM")
 	schemaVersionCommitFlag       = flag.Int("schema-version-commit", 0, "The value of schema_version for commit. Format: YYMM")
@@ -88,7 +87,6 @@ func main() {
 	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
 	correlationID := generateCorrelationID()
 	archived := *archivedFlag
-	setSchemaVersionFlagForCommit := *setSchemaVersionFlagForCommit
 	schemaVersionBlob := uint16(*schemaVersionBlobFlag)
 	schemaVersionCommit := uint16(*schemaVersionCommitFlag)
 	schemaVersionWiki := uint16(*schemaVersionWikiFlag)
@@ -112,7 +110,7 @@ func main() {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, setSchemaVersionFlagForCommit, archived, schemaVersionBlob, schemaVersionCommit, schemaVersionWiki)
+	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, archived, schemaVersionBlob, schemaVersionCommit, schemaVersionWiki)
 	if err != nil {
 		logkit.WithError(err).WithFields(
 			logkit.Fields{
@@ -121,7 +119,6 @@ func main() {
 				"traversalIds":                   traversalIds,
 				"hashedRootNamespaceId":          hashedRootNamespaceId,
 				"archived":                       archived,
-				"setSchemaVersionFlagForCommit":  setSchemaVersionFlagForCommit,
 				"schemaVersionBlob":              schemaVersionBlob,
 				"schemaVersionCommit":            schemaVersionCommit,
 				"schemaVersionWiki":              schemaVersionWiki,
@@ -137,7 +134,7 @@ func main() {
 		logkit.WithField("schemaVersionWiki", schemaVersionWiki).Fatal("Error: schemaVersionWiki is empty")
 	}
 
-	if esClient.IndexNameCommits != "" && setSchemaVersionFlagForCommit && schemaVersionCommit == 0 {
+	if !skipCommits && esClient.IndexNameCommits != "" && schemaVersionCommit == 0 {
 		logkit.WithField("schemaVersionCommit", schemaVersionCommit).Fatal("Error: schemaVersionCommit is empty")
 	}
 
@@ -175,7 +172,6 @@ func main() {
 			"traversalIds":                   traversalIds,
 			"hashedRootNamespaceId":          hashedRootNamespaceId,
 			"archived":                       archived,
-			"setSchemaVersionFlagForCommit":  setSchemaVersionFlagForCommit,
 			"schemaVersionBlob":              schemaVersionBlob,
 			"schemaVersionCommit":            schemaVersionCommit,
 			"schemaVersionWiki":              schemaVersionWiki,
@@ -212,7 +208,7 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, setSchemaVersionFlagForCommit bool, archived string, schemaVersionBlob uint16, schemaVersionCommit uint16, schemaVersionWiki uint16) (*elastic.Config, error) {
+func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, archived string, schemaVersionBlob uint16, schemaVersionCommit uint16, schemaVersionWiki uint16) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	config.Permissions = generateProjectPermissions()
 	config.PermissionsWiki = generateWikiPermissions()
@@ -221,7 +217,6 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.SearchCuration = searchCuration
 	config.TraversalIDs = traversalIds
 	config.HashedRootNamespaceId = hashedRootNamespaceId
-	config.SetSchemaVersionFlagForCommit = setSchemaVersionFlagForCommit
 	config.Archived = archived
 	config.SchemaVersionBlob = schemaVersionBlob
 	config.SchemaVersionCommit = schemaVersionCommit
