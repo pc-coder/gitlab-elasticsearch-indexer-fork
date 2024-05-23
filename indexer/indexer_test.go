@@ -27,7 +27,6 @@ const (
 	wikiAccessLevel               = int8(20)
 	traversalIds                  = "2312-1234-2222-"
 	hashedRootNamespaceId         = int16(63)
-	setSchemaVersionFlagForCommit = true
 	archived                      = "true"
 	blobSchemaVersion             = uint16(23_08)
 	commitSchemaVersion           = uint16(23_06)
@@ -98,10 +97,6 @@ func (f *fakeSubmitter) SchemaVersionCommit() uint16 {
 
 func (f *fakeSubmitter) SchemaVersionWiki() uint16 {
 	return wikiSchemaVersion
-}
-
-func (f *fakeSubmitter) SetSchemaVersionFlagForCommit() bool {
-	return setSchemaVersionFlagForCommit
 }
 
 func (f *fakeSubmitter) Index(documentType string, id string, thing interface{}) {

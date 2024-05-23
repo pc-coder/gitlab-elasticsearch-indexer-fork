@@ -75,13 +75,13 @@ func TestIndexingRenamesFiles(t *testing.T) {
 	defer td()
 
 	// The commit before files/js/commit.js.coffee is renamed
-	err, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81", schemaVersionBlobValueOption(), projectIdOption())
+	err, _ := run("", "281d3a76f31c812dbf48abce82ccf6860adedd81", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.NoError(t, err)
 
 	// Now we expect it to have been renamed
-	err, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4", schemaVersionBlobValueOption(), projectIdOption())
+	err, _ = run("281d3a76f31c812dbf48abce82ccf6860adedd81", "c347ca2e140aa667b968e51ed0ffe055501fe4f4", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/js/commit.js.coffee")
 	require.Error(t, err)
@@ -152,10 +152,6 @@ func schemaVersionCommitValueOption() string {
 
 func schemaVersionWikiValueOption() string {
 	return fmt.Sprintf("--schema-version-wiki=%v", schemaVersionWiki)
-}
-
-func schemaVersionOptionForCommits() string {
-	return "--schema-version-commits=true"
 }
 
 func archivedOption(archived bool) string {
@@ -274,13 +270,13 @@ func TestIndexingRemovesFiles(t *testing.T) {
 	defer td()
 
 	// The commit before files/empty is removed - so it should be indexed
-	err, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", schemaVersionBlobValueOption(), projectIdOption())
+	err, _ := run("", "19e2e9b4ef76b422ce1154af39a91323ccc57434", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.NoError(t, err)
 
 	// Now we expect it to have been removed
-	err, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc", schemaVersionBlobValueOption(), projectIdOption())
+	err, _ = run("19e2e9b4ef76b422ce1154af39a91323ccc57434", "08f22f255f082689c0d7d39d19205085311542bc", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 	_, err = c.GetBlob("files/empty")
 	require.Error(t, err)
@@ -293,11 +289,11 @@ func TestIndexingTimeout(t *testing.T) {
 
 	defer td()
 
-	err, stdout := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", schemaVersionBlobValueOption(), projectIdOption())
+	err, stdout := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=0s", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `The process has timed out`, stdout)
-	err, stdout = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100", schemaVersionBlobValueOption(), projectIdOption())
+	err, stdout = run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", "--timeout=100", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `time: missing unit in duration`, stdout)
@@ -311,7 +307,7 @@ func TestIndexingFilesWithLongPath(t *testing.T) {
 	defer td()
 
 	// commit where a filename with a very long path is introduced
-	err, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", schemaVersionBlobValueOption(), projectIdOption())
+	err, _ := run("", "e2c7507b72f55cc272bbd5fde5bfa46eb4aeeebf", schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	// hashed filename from the commit above
@@ -326,23 +322,10 @@ func TestIndexingBlobWithoutSchemaVersionBlobValueOption(t *testing.T) {
 
 	defer td()
 
-	err, stdout := run("", headSHA, projectIdOption())
+	err, stdout := run("", headSHA, schemaVersionCommitValueOption(), projectIdOption())
 	require.Error(t, err)
 
 	require.Regexp(t, `Error: schemaVersionBlob is empty`, stdout)
-}
-
-func TestIndexingCommitWithoutSchemaVersionCommitValueOption(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	_, td := buildWorkingIndex(t, "project")
-
-	defer td()
-
-	err, stdout := run("", headSHA, schemaVersionBlobValueOption(), schemaVersionOptionForCommits(), projectIdOption())
-	require.Error(t, err)
-
-	require.Regexp(t, `Error: schemaVersionCommit is empty`, stdout)
 }
 
 func TestIndexingWikiWithoutSchemaVersionWikiValueOption(t *testing.T) {
@@ -352,7 +335,7 @@ func TestIndexingWikiWithoutSchemaVersionWikiValueOption(t *testing.T) {
 	_, td := buildWorkingIndex(t, "project")
 	defer td()
 
-	err, stdout := run("", headSHA, "--blob-type=wiki_blob", groupIdOption(), projectIdOption(), "--skip-commits")
+	err, stdout := run("", headSHA, "--blob-type=wiki_blob", schemaVersionCommitValueOption(), groupIdOption(), projectIdOption(), "--skip-commits")
 	require.Error(t, err)
 
 	require.Regexp(t, `Error: schemaVersionWiki is empty`, stdout)
@@ -372,7 +355,7 @@ func TestIndexingTranscodesToUTF8(t *testing.T) {
 	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
-	err, _ := run("", headSHA, schemaVersionBlobValueOption(), projectIdOption())
+	err, _ := run("", headSHA, schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -401,7 +384,7 @@ func TestElasticClientIndexMismatch(t *testing.T) {
 	_, td := buildBrokenIndex(t)
 	defer td()
 
-	err, stdout := run("", headSHA, schemaVersionBlobValueOption(), projectIdOption())
+	err, stdout := run("", headSHA, schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 
 	require.Error(t, err)
 	require.Regexp(t, `Bulk request failed to insert \d/\d documents`, stdout)
@@ -413,7 +396,7 @@ func TestIndexingGitlabTestWithArchivedFlag(t *testing.T) {
 	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
-	err, _ := run("", headSHA, projectIdOption(), archivedOption(false), schemaVersionBlobValueOption())
+	err, _ := run("", headSHA, projectIdOption(), archivedOption(false), schemaVersionBlobValueOption(), schemaVersionCommitValueOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a text blob
@@ -463,7 +446,7 @@ func TestIndexingGitlabTest(t *testing.T) {
 	c, td := buildWorkingIndex(t, "project")
 	defer td()
 
-	err, _ := run("", headSHA, projectIdOption(), schemaVersionBlobValueOption())
+	err, _ := run("", headSHA, projectIdOption(), schemaVersionBlobValueOption(), schemaVersionCommitValueOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a text blob
@@ -511,7 +494,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), archivedOption(false))
+	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), archivedOption(false))
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -543,6 +526,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
 			"rid":                      projectIDString,
+			"schema_version":           schemaVersionCommit,
 			"archived":                 false,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
@@ -558,7 +542,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), archivedOption(true))
+	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), archivedOption(true))
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -590,6 +574,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
 			"rid":                      projectIDString,
+			"schema_version":           schemaVersionCommit,
 			"archived":                 true,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
@@ -605,7 +590,7 @@ func TestIndexingCommits(t *testing.T) {
 	defer td()
 
 	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, schemaVersionBlobValueOption(), projectIdOption())
+	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, schemaVersionBlobValueOption(), schemaVersionCommitValueOption(), projectIdOption())
 	require.NoError(t, err)
 
 	// Check the indexing of a commit
@@ -637,56 +622,9 @@ func TestIndexingCommits(t *testing.T) {
 				"time":  date.Local().Format("20060102T150405-0700"),
 			},
 			"rid":                      projectIDString,
-			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
-			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
-		},
-		commitDoc,
-	)
-}
-
-// This test can be removed once schema_version flag does not depends on migration status
-func TestIndexingCommitsWithSchemaVersionFlag(t *testing.T) {
-	checkDeps(t)
-	ensureGitalyRepository(t)
-	c, td := buildWorkingIndex(t, "project")
-	defer td()
-
-	hashedRootNamespaceIdFlag := fmt.Sprintf("--hashed-root-namespace-id=%d", hashedRootNamespaceId)
-	err, _ := run("", headSHA, hashedRootNamespaceIdFlag, projectIdOption(), schemaVersionOptionForCommits(), schemaVersionCommitValueOption(), schemaVersionBlobValueOption())
-	require.NoError(t, err)
-
-	// Check the indexing of a commit
-	commit, err := c.GetCommit(headSHA)
-	require.NoError(t, err)
-	require.True(t, commit.Found)
-	require.Equal(t, projectIDString+"_"+headSHA, commit.Id)
-	require.Equal(t, "project_"+projectIDString, commit.Routing)
-
-	commitDoc := make(map[string]interface{})
-	require.NoError(t, json.Unmarshal(commit.Source, &commitDoc))
-
-	date, err := time.Parse("20060102T150405-0700", "20160927T143746+0000")
-	require.NoError(t, err)
-
-	require.Equal(
-		t,
-		map[string]interface{}{
-			"type": "commit",
-			"sha":  headSHA,
-			"author": map[string]interface{}{
-				"email": "job@gitlab.com",
-				"name":  "Job van der Voort",
-				"time":  date.Local().Format("20060102T150405-0700"),
-			},
-			"committer": map[string]interface{}{
-				"email": "job@gitlab.com",
-				"name":  "Job van der Voort",
-				"time":  date.Local().Format("20060102T150405-0700"),
-			},
-			"rid":                      projectIDString,
-			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
-			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 			"schema_version":           schemaVersionCommit,
+			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
 	)
