@@ -3,7 +3,7 @@ module gitlab.com/gitlab-org/gitlab-elasticsearch-indexer
 go 1.21
 
 require (
-	github.com/aws/aws-sdk-go v1.53.9
+	github.com/aws/aws-sdk-go v1.53.10
 	github.com/deoxxa/aws_signing_client v0.0.0-20161109131055-c20ee106809e
 	github.com/go-enry/go-enry/v2 v2.8.7
 	github.com/olivere/elastic/v7 v7.0.32
