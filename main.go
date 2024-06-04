@@ -134,7 +134,7 @@ func main() {
 		logkit.WithField("schemaVersionWiki", schemaVersionWiki).Fatal("Error: schemaVersionWiki is empty")
 	}
 
-	if !skipCommits && esClient.IndexNameCommits != "" && schemaVersionCommit == 0 {
+	if !skipCommits && schemaVersionCommit == 0 {
 		logkit.WithField("schemaVersionCommit", schemaVersionCommit).Fatal("Error: schemaVersionCommit is empty")
 	}
 
