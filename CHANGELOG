@@ -1,5 +1,30 @@
 # GitLab Elasticsearch Indexer
 
+
+## v5.1.0
+
+- update module github.com/aws/aws-sdk-go to v1.53.19 !440
+- update module github.com/aws/aws-sdk-go to v1.53.18 !438
+- update module github.com/aws/aws-sdk-go to v1.53.17 !436
+- update module golang.org/x/tools to v0.22.0 !433
+- update module github.com/aws/aws-sdk-go to v1.53.16 !432
+- update dependency golang to v1.22.4 !430
+- update module github.com/aws/aws-sdk-go to v1.53.15 !428
+- remove deprecated check for commit index name !426
+- update module github.com/aws/aws-sdk-go to v1.53.14 !425
+- update module github.com/aws/aws-sdk-go to v1.53.13 !424
+- update module github.com/aws/aws-sdk-go to v1.53.11 !422
+- update module github.com/aws/aws-sdk-go to v1.53.10 !421
+- update module github.com/aws/aws-sdk-go to v1.53.9 !419
+- update module gitlab.com/gitlab-org/gitaly/v16 to v16.11.3 !418
+- update module github.com/aws/aws-sdk-go to v1.53.7 !417
+- Remove deprecated commit-schema-version flag !415
+- update module github.com/aws/aws-sdk-go to v1.53.6 !414
+- update module github.com/aws/aws-sdk-go to v1.53.2 !413
+- update module google.golang.org/grpc to v1.64.0 !412
+- update module github.com/aws/aws-sdk-go to v1.53.1 !411
+- update module github.com/aws/aws-sdk-go to v1.53.0 !408
+
 ## v5.0.0
 
 - update module github.com/aws/aws-sdk-go to v1.52.4 !401
