@@ -15,9 +15,7 @@ include:
   - template: Security/Dependency-Scanning.gitlab-ci.yml
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
-  - project: 'gitlab-org/quality/pipeline-common'
-    file:
-      - '/ci/danger-review.yml'
+  - component: ${CI_SERVER_FQDN}/gitlab-org/components/danger-review/danger-review@1.2.0
 
 .go-cache:
   variables:
@@ -138,11 +136,6 @@ gemnasium-dependency_scanning:
 
 secret_detection:
   rules: *workflow_rules
-
-danger-review:
-  before_script:
-    - bundle init
-    - bundle add gitlab-dangerfiles
 
 build-package-and-qa:
   stage: test
