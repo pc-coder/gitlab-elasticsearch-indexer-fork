@@ -1,5 +1,35 @@
 # GitLab Elasticsearch Indexer
 
+## v5.2.0
+
+- update module github.com/aws/aws-sdk-go to v1.53.20 !441
+- update module github.com/aws/aws-sdk-go to v1.53.21 !443
+- update module gitlab.com/gitlab-org/gitaly/v16 to v16.11.4 !445
+- update module github.com/aws/aws-sdk-go to v1.54.0 !447
+- update module github.com/aws/aws-sdk-go to v1.54.1 !450
+- Use the danger-review component !449
+- update module github.com/aws/aws-sdk-go to v1.54.2 !451
+- update module github.com/aws/aws-sdk-go to v1.54.3 !453
+- update module github.com/aws/aws-sdk-go to v1.54.4 !454
+- update module github.com/aws/aws-sdk-go to v1.54.5 !455
+- update module github.com/aws/aws-sdk-go to v1.54.6 !456
+- update dependency danger-review to v1.4.0 !458
+- update module github.com/aws/aws-sdk-go to v1.54.7 !460
+- update module github.com/aws/aws-sdk-go to v1.54.8 !461
+- update module gitlab.com/gitlab-org/gitaly/v16 to v16.11.5 !463
+- update module github.com/aws/aws-sdk-go to v1.54.9 !465
+- update module github.com/aws/aws-sdk-go to v1.54.10 !466
+- update dependency danger-review to v1.4.1 !468
+- update module github.com/aws/aws-sdk-go to v1.54.12 !470
+- update dependency golang to v1.22.5 !473
+- update golang to v1.22.5 !475
+- update module google.golang.org/grpc to v1.65.0 !472
+- update module github.com/aws/aws-sdk-go to v1.54.14 !474
+- update module golang.org/x/net to v0.27.0 !476
+- update module golang.org/x/tools to v0.23.0 !479
+- update module github.com/aws/aws-sdk-go to v1.54.15 !478
+- update module github.com/aws/aws-sdk-go to v1.54.16 !482
+- update module github.com/aws/aws-sdk-go to v1.54.17 !484
 
 ## v5.1.0
 
