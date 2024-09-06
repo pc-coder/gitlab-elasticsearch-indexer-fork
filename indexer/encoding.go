@@ -39,7 +39,7 @@ func (e *Encoder) tryEncodeString(s string) string {
 func (e *Encoder) tryEncodeBytes(b []byte) string {
 	encoded, err := e.encodeBytes(b)
 	if err != nil {
-		logkit.WithError(err).Error("Encode bytes failed")
+		logkit.WithError(err).Warn("Encode bytes failed")
 		s := string(b)
 		return s // TODO: Run it through the UTF-8 replacement encoder
 	}
