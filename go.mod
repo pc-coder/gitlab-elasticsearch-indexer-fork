@@ -13,7 +13,7 @@ require (
 	gitlab.com/lupine/icu v1.0.0
 	golang.org/x/net v0.29.0
 	golang.org/x/tools v0.24.0
-	google.golang.org/grpc v1.67.0
+	google.golang.org/grpc v1.67.1
 )
 
 require (
