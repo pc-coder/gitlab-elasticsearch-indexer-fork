@@ -25,20 +25,23 @@ be performed by a maintainer.
 
 ## Releases
 
-> **NOTE**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer).
+> **WARNING**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer).
 Deleting tags does not get updated on mirroring, so any deleted tag must be 
 manually deleted on the security repository.
 
-New versions can be released by one of the maintainers. The release process is:
+We use [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
+to generate changelog entries, release commits, bump the `VERSION` file, and create new git tags. 
 
--   pick a release branch. For x.y.0, use `main`. For all other
-    versions (x.y.1, x.y.2 etc.) , use `x-y-stable`. Also see [below](#versioning)
--   create a merge request to update CHANGELOG and VERSION on the
-    release branch
--   merge the merge request
--   run `make tag` or `make signed_tag` on the release branch. This will
-    make a tag matching the VERSION file.
--   push the tag to gitlab.com
+A new release is created by the project maintainers, using the `make release` command,
+invoked from their local development machine. 
+
+A `make release-dry-run` command is available to anyone and allows previewing the next release.
+If this is the first time you are generating a release, you must invoke the
+`make release-tools` command to install the required dependencies. This requires
+having Node.js and npm installed locally.
+
+Once a new tag is released, open a merge request to `gitlab-org/gitlab` to update the
+[version in `GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
 
 ## Versioning
 

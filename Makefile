@@ -57,7 +57,37 @@ install: build
 	install -d ${PREFIX}/bin
 	install -m755 bin/gitlab-elasticsearch-indexer ${PREFIX}/bin
 
-.PHONY: clean test list cover format
+.PHONY: clean test list cover format release-tools release-dry-run release
+
+release-tools:
+	npm install -g \
+			@commitlint/cli@19 \
+			@commitlint/config-conventional@19 \
+			semantic-release@24 \
+			@semantic-release/commit-analyzer@13 \
+			@semantic-release/release-notes-generator@14 \
+			@semantic-release/changelog@6 \
+			@semantic-release/git@10 \
+			@semantic-release/exec@6 \
+			conventional-changelog-conventionalcommits@8
+
+
+# https://github.com/semantic-release/git#environment-variables
+export GIT_AUTHOR_NAME="$(shell git config user.name)"
+export GIT_AUTHOR_EMAIL=$(shell git config user.email)
+export GIT_COMMITTER_NAME="$(shell git config user.name)"
+export GIT_COMMITTER_EMAIL=$(shell git config user.email)
+
+release-prep:
+	@git checkout main
+	@git pull origin main
+
+release-dry-run: release-prep
+	@npx semantic-release --no-ci --dry-run
+
+release: release-prep
+	@echo "This will generate and push a changelog update and a new tag, are you sure? [y/N] " && read ans && [ $${ans:-N} = y ]
+	@npx semantic-release --no-ci
 
 clean:
 	$Q rm -rf bin tmp $(ICU_FLAGS_FILE)
