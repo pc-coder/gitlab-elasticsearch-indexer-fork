@@ -1,0 +1,76 @@
+repositoryUrl: 'git@gitlab.com:gitlab-org/gitlab-elasticsearch-indexer.git'
+tagFormat: 'v${version}'
+branches:
+  - main
+plugins:
+  - - '@semantic-release/commit-analyzer'
+    - preset: 'conventionalcommits'
+      parserOpts:
+        noteKeywords: ['BREAKING CHANGE', 'BREAKING CHANGES', 'BREAKING']
+      releaseRules:
+        - type: 'breaking'
+          release: 'major'
+        - type: 'feat'
+          release: 'minor'
+        - type: 'fix'
+          release: 'patch'
+        - type: 'chore'
+          release: 'patch'
+        - type: 'docs'
+          release: 'patch'
+        - type: 'style'
+          release: 'patch'
+        - type: 'refactor'
+          release: 'patch'
+        - type: 'perf'
+          release: 'patch'
+        - type: 'test'
+          release: 'patch'
+        - type: 'build'
+          release: 'patch'
+        - type: 'ci'
+          release: 'patch'
+        - type: 'chore'
+          scope: 'deps'
+          release: 'minor'
+        - type: 'chore'
+          release: 'minor'
+  - - '@semantic-release/release-notes-generator'
+    - preset: 'conventionalcommits'
+      presetConfig:
+        types:
+          - type: 'breaking'
+            section: 'Breaking Changes'
+          - type: 'feat'
+            section: 'Features'
+          - type: 'fix'
+            section: 'Bug Fixes'
+          - type: 'chore'
+            section: 'Chores'
+          - type: 'docs'
+            section: 'Documentation'
+          - type: 'style'
+            section: 'Styles'
+          - type: 'refactor'
+            section: 'Code Refactoring'
+          - type: 'perf'
+            section: 'Performance Improvements'
+          - type: 'test'
+            section: 'Tests'
+          - type: 'build'
+            section: 'Build System'
+          - type: 'ci'
+            section: 'Continuous Integration'
+  - - '@semantic-release/changelog'
+    - changelogFile: 'CHANGELOG'
+      changelogTitle: '# GitLab Elasticsearch Indexer'
+  - - '@semantic-release/exec'
+    - prepareCmd: 'echo ${nextRelease.version} > VERSION'
+  - - '@semantic-release/git'
+    - assets:
+        - CHANGELOG
+        - VERSION
+      message: |-
+        chore(release): ${nextRelease.version}
+
+        ${nextRelease.notes}
