@@ -5,7 +5,7 @@ import (
 
 	logkit "gitlab.com/gitlab-org/labkit/log"
 
-	"gitlab.com/lupine/icu"
+	"gitlab.com/gitlab-org/go/icu"
 )
 
 type Encoder struct {
