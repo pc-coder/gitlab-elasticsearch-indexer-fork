@@ -1,5 +1,21 @@
 # GitLab Elasticsearch Indexer
 
+## [5.4.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.3.0...v5.4.0) (2024-11-06)
+
+### Bug Fixes
+
+* add missing library to build with libicu 76 ([9a58107](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/9a5810763d4e7bebcb971b3d2b5a258441783090))
+
+### Chores
+
+* add semantic-release config ([b16ad4b](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/b16ad4b6da9f124597e350ac6e95a899a91944ad))
+* **deps:** update dependency golang to v1.23.2 ([107dc5b](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/107dc5b04bf9e8a14571a9a0a2fc32e3f9567f62))
+* **deps:** update dependency node to v20.18.0 ([85d7686](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/85d768691add94655129e00f002711497f1c75a0))
+* **deps:** update dependency node to v22 ([26ddcb1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/26ddcb1791b56ae1ee2b323c2377c4bfdd8ae005))
+* **deps:** update module github.com/go-enry/go-enry/v2 to v2.9.1 ([d4fd35a](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/d4fd35abb7cb39a03246832ae73bff39fe4d2b97))
+* **deps:** update module golang.org/x/net to v0.30.0 ([0e5f8a0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/0e5f8a0752730f4f374e08b4c757bb502b785c5e))
+* **deps:** update module google.golang.org/grpc to v1.67.1 ([3eade4f](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/commit/3eade4fc3ee753d9915ea78f3038c7212c0076f6))
+
 ## v5.3.0
 
 - chore(deps): update module github.com/aws/aws-sdk-go to v1.54.19 !489
