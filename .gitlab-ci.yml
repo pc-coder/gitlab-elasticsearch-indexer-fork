@@ -2,6 +2,10 @@ default:
   tags:
     - gitlab-org
 
+stages:
+  - test
+  - package
+
 workflow:
   rules: &workflow_rules
     # For merge requests, create a pipeline.
@@ -138,7 +142,7 @@ secret_detection:
   rules: *workflow_rules
 
 build-package-and-qa:
-  stage: test
+  stage: package
   trigger:
     project: 'gitlab-org/build/omnibus-gitlab-mirror'
     branch: 'master'
