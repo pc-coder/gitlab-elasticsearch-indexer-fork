@@ -27,7 +27,7 @@ ICU_FLAGS_FILE := .icu_flags
 
 # Define a function to generate the ICU flags
 define pkg_config_flags
-    PKG_CONFIG_PATH="${PKG_CONFIG_PATH}" pkg-config --cflags icu-i18n
+    PKG_CONFIG_PATH="${PKG_CONFIG_PATH}" pkg-config --cflags icu-i18n icu-uc
 endef
 
 # Define a function to save the pkg-config flags to a file
