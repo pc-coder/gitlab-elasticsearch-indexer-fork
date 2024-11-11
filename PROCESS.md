@@ -25,9 +25,9 @@ be performed by a maintainer.
 
 ## Releases
 
-> **WARNING**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer).
+> **WARNING**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer/-/tags) and [dev repository](https://dev.gitlab.org/gitlab/gitlab-elasticsearch-indexer/-/tags).
 Deleting tags does not get updated on mirroring, so any deleted tag must be 
-manually deleted on the security repository.
+manually deleted on the mirrored repositories.
 
 We use [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
 to generate changelog entries, release commits, bump the `VERSION` file, and create new git tags. 
