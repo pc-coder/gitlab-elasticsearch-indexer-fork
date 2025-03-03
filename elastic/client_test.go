@@ -212,7 +212,9 @@ func TestAWSConfiguration(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, err := w.Write([]byte(`{}`))
 		if err != nil {
-			require.NoError(t, err)
+			t.Logf("Error writing response: %v", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
 		}
 	}
 
@@ -433,7 +435,9 @@ func TestCorrelationIdForwardedAsXOpaqueId(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, err := w.Write([]byte(`{}`))
 		if err != nil {
-			require.NoError(t, err)
+			t.Logf("Error writing response: %v", err)
+			http.Error(w, "Internal server error", http.StatusInternalServerError)
+			return
 		}
 	}
 

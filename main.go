@@ -17,26 +17,25 @@ import (
 )
 
 var (
-	versionFlag                   = flag.Bool("version", false, "Print the version and exit")
-	skipCommitsFlag               = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
-	searchCurationFlag            = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
-	blobTypeFlag                  = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
-	visibilityLevelFlag           = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
-	repositoryAccessLevelFlag     = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
-	wikiAccessLevelFlag           = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
-	fullPathFlag                  = flag.String("full-path", "", "Full path")
-	projectIdFlag                 = flag.Int64("project-id", -1, "Project ID")
-	groupIdFlag                   = flag.Int64("group-id", -1, "Group ID")
-	timeoutOptionFlag             = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
-	traversalIdsFlag              = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
-	hashedRootNamespaceIdFlag     = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
-	fromSHAFlag                   = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
-	toSHAFlag                     = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
-	archivedFlag                  = flag.String("archived", "", "The project is archived or not")
-	schemaVersionBlobFlag         = flag.Int("schema-version-blob", 0, "The value of schema_version for blob. Format: YYMM")
-	schemaVersionCommitFlag       = flag.Int("schema-version-commit", 0, "The value of schema_version for commit. Format: YYMM")
-	schemaVersionWikiFlag         = flag.Int("schema-version-wiki", 0, "The value of schema_version for wiki. Format: YYMM")
-
+	versionFlag               = flag.Bool("version", false, "Print the version and exit")
+	skipCommitsFlag           = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
+	searchCurationFlag        = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
+	blobTypeFlag              = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
+	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
+	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
+	wikiAccessLevelFlag       = flag.Int("wiki-access-level", -1, "Wiki repository_access_level. Accepted values: 0, 10, 20")
+	fullPathFlag              = flag.String("full-path", "", "Full path")
+	projectIdFlag             = flag.Int64("project-id", -1, "Project ID")
+	groupIdFlag               = flag.Int64("group-id", -1, "Group ID")
+	timeoutOptionFlag         = flag.String("timeout", "", "The timeout of the process.  Empty string means no timeout. Accepted formats: '1s', '5m', '24h'")
+	traversalIdsFlag          = flag.String("traversal-ids", "", "The flag to index the traversal_ids into ES. Accepted formats: '5-1-6-'")
+	hashedRootNamespaceIdFlag = flag.Int("hashed-root-namespace-id", -1, "The hashed root namespace id")
+	fromSHAFlag               = flag.String("from-sha", "", "The flag to set fromSHA value. Accepted values: SHA-1 hash")
+	toSHAFlag                 = flag.String("to-sha", "", "The flag to set toSHA value. Accepted values: SHA-1 hash")
+	archivedFlag              = flag.String("archived", "", "The project is archived or not")
+	schemaVersionBlobFlag     = flag.Int("schema-version-blob", 0, "The value of schema_version for blob. Format: YYMM")
+	schemaVersionCommitFlag   = flag.Int("schema-version-commit", 0, "The value of schema_version for commit. Format: YYMM")
+	schemaVersionWikiFlag     = flag.Int("schema-version-wiki", 0, "The value of schema_version for wiki. Format: YYMM")
 
 	// Overriden in the makefile
 	Version   = "dev"
@@ -49,7 +48,7 @@ var (
 func main() {
 	closer, err := configureLogger()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error initializing logkit %v", err)
+		_, _ = fmt.Fprintf(os.Stderr, "error initializing logkit %v", err)
 		os.Exit(1)
 	}
 	defer closer.Close() //nolint:errcheck
@@ -57,15 +56,15 @@ func main() {
 	flag.Parse()
 
 	if *versionFlag {
-		fmt.Fprintf(os.Stdout, "%s %s (built at: %s)", os.Args[0], Version, BuildTime)
+		_, _ = fmt.Fprintf(os.Stdout, "%s %s (built at: %s)", os.Args[0], Version, BuildTime)
 		os.Exit(0)
 	}
 
 	args := flag.Args()
 
 	if len(args) != 1 {
-		error := errors.New("WrongArguments")
-		logkit.WithError(error).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--group-id=<ID>] [--project-id=<ID>] [--skip-commits] [--search-curation] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <repo-path> ]", os.Args[0])
+		argsError := errors.New("WrongArguments")
+		logkit.WithError(argsError).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--group-id=<ID>] [--project-id=<ID>] [--skip-commits] [--search-curation] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <repo-path> ]", os.Args[0])
 	}
 
 	projectID := *projectIdFlag
@@ -84,12 +83,12 @@ func main() {
 	timeoutOption := *timeoutOptionFlag
 	searchCurationFlag := *searchCurationFlag
 	traversalIds := *traversalIdsFlag
-	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag)
+	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag) //nolint:gosec
 	correlationID := generateCorrelationID()
 	archived := *archivedFlag
-	schemaVersionBlob := uint16(*schemaVersionBlobFlag)
-	schemaVersionCommit := uint16(*schemaVersionCommitFlag)
-	schemaVersionWiki := uint16(*schemaVersionWikiFlag)
+	schemaVersionBlob := uint16(*schemaVersionBlobFlag)     //nolint:gosec
+	schemaVersionCommit := uint16(*schemaVersionCommitFlag) //nolint:gosec
+	schemaVersionWiki := uint16(*schemaVersionWikiFlag)     //nolint:gosec
 
 	if traversalIds == "" {
 		logkit.WithField("traversalIds", traversalIds).Fatal("Error: traversalIds is empty")
@@ -114,14 +113,14 @@ func main() {
 	if err != nil {
 		logkit.WithError(err).WithFields(
 			logkit.Fields{
-				"projectID":                      projectID,
-				"searchCurationFlag":             searchCurationFlag,
-				"traversalIds":                   traversalIds,
-				"hashedRootNamespaceId":          hashedRootNamespaceId,
-				"archived":                       archived,
-				"schemaVersionBlob":              schemaVersionBlob,
-				"schemaVersionCommit":            schemaVersionCommit,
-				"schemaVersionWiki":              schemaVersionWiki,
+				"projectID":             projectID,
+				"searchCurationFlag":    searchCurationFlag,
+				"traversalIds":          traversalIds,
+				"hashedRootNamespaceId": hashedRootNamespaceId,
+				"archived":              archived,
+				"schemaVersionBlob":     schemaVersionBlob,
+				"schemaVersionCommit":   schemaVersionCommit,
+				"schemaVersionWiki":     schemaVersionWiki,
 			}).Fatalf("Error loading config")
 	}
 
@@ -150,8 +149,8 @@ func main() {
 			logkit.WithField("timeout", timeout).Info("Setting timeout")
 
 			time.AfterFunc(timeout, func() {
-				error := errors.New("TimedOut")
-				logkit.WithError(error).WithField("timeout", timeout).Fatalf("The process has timed out")
+				timedOutErr := errors.New("TimedOut")
+				logkit.WithError(timedOutErr).WithField("timeout", timeout).Fatalf("The process has timed out")
 			})
 		}
 	}
@@ -160,21 +159,21 @@ func main() {
 
 	logkit.WithFields(
 		logkit.Fields{
-			"IndexNameDefault":               esClient.IndexNameDefault,
-			"IndexNameCommits":               esClient.IndexNameCommits,
-			"IndexNameWikis":                 esClient.IndexNameWikis,
-			"projectID":                      esClient.ParentID(),
-			"blobType":                       blobType,
-			"skipCommits":                    skipCommits,
-			"searchCuration":                 config.SearchCuration,
-			"Permissions":                    config.Permissions,
-			"PermissionsWiki":                config.PermissionsWiki,
-			"traversalIds":                   traversalIds,
-			"hashedRootNamespaceId":          hashedRootNamespaceId,
-			"archived":                       archived,
-			"schemaVersionBlob":              schemaVersionBlob,
-			"schemaVersionCommit":            schemaVersionCommit,
-			"schemaVersionWiki":              schemaVersionWiki,
+			"IndexNameDefault":      esClient.IndexNameDefault,
+			"IndexNameCommits":      esClient.IndexNameCommits,
+			"IndexNameWikis":        esClient.IndexNameWikis,
+			"projectID":             esClient.ParentID(),
+			"blobType":              blobType,
+			"skipCommits":           skipCommits,
+			"searchCuration":        config.SearchCuration,
+			"Permissions":           config.Permissions,
+			"PermissionsWiki":       config.PermissionsWiki,
+			"traversalIds":          traversalIds,
+			"hashedRootNamespaceId": hashedRootNamespaceId,
+			"archived":              archived,
+			"schemaVersionBlob":     schemaVersionBlob,
+			"schemaVersionCommit":   schemaVersionCommit,
+			"schemaVersionWiki":     schemaVersionWiki,
 		},
 	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
 
@@ -222,7 +221,6 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.SchemaVersionCommit = schemaVersionCommit
 	config.SchemaVersionWiki = schemaVersionWiki
 
-
 	return config, err
 }
 
@@ -250,8 +248,8 @@ func generateProjectPermissions() *indexer.ProjectPermissions {
 	}
 
 	permissions := new(indexer.ProjectPermissions)
-	permissions.VisibilityLevel = int8(visibilityLevel)
-	permissions.RepositoryAccessLevel = int8(repositoryAccessLevel)
+	permissions.VisibilityLevel = int8(visibilityLevel)             //nolint:gosec
+	permissions.RepositoryAccessLevel = int8(repositoryAccessLevel) //nolint:gosec
 
 	return permissions
 }
@@ -265,8 +263,8 @@ func generateWikiPermissions() *indexer.WikiPermissions {
 	}
 
 	permissions := new(indexer.WikiPermissions)
-	permissions.VisibilityLevel = int8(visibilityLevel)
-	permissions.WikiAccessLevel = int8(wikiAccessLevel)
+	permissions.VisibilityLevel = int8(visibilityLevel) //nolint:gosec
+	permissions.WikiAccessLevel = int8(wikiAccessLevel) //nolint:gosec
 
 	return permissions
 }

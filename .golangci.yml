@@ -6,6 +6,9 @@
 
 # options for analysis running
 run:
+  # Select the Go version to target. The default is '1.13'.
+  go: "1.23"
+
   # default concurrency is a available CPU number
   # concurrency: 4
 
@@ -27,10 +30,6 @@ run:
   # "/" will be replaced by current OS file path separator to properly work
   # on Windows.
   skip-dirs: []
-
-  # default is true. Enables skipping of directories:
-  #   vendor$, third_party$, testdata$, examples$, Godeps$, builtin$
-  skip-dirs-use-default: true
 
   # which files to skip: they will be analyzed, but issues from them
   # won't be reported. Default value is empty list, but there is
@@ -61,16 +60,14 @@ run:
 output:
   # colored-line-number|line-number|json|tab|checkstyle|code-climate|junit-xml|github-actions
   # default is "colored-line-number"
-  format: colored-line-number
+  formats:
+    - format: colored-line-number
 
   # print lines of code with issue, default is true
   print-issued-lines: true
 
   # print linter name in the end of issue text, default is true
   print-linter-name: true
-
-  # make issues output unique by line, default is true
-  uniq-by-line: true
 
   # add a prefix to the output file references; default is no prefix
   path-prefix: ""
@@ -367,15 +364,10 @@ linters-settings:
 #        truncate: "32"
 
   gosimple:
-    # Select the Go version to target. The default is '1.13'.
-    go: "1.21"
     # https://staticcheck.io/docs/options#checks
     checks: [ "all" ]
 
   govet:
-    # report about shadowed variables
-    check-shadowing: true
-
     # settings per analyzer
     settings:
       printf: # analyzer name, run `go tool vet help` to see all analyzers
@@ -521,14 +513,10 @@ linters-settings:
 #            allowFloats: "0.0,0.,1.0,1.,2.0,2."
 
   staticcheck:
-    # Select the Go version to target. The default is '1.13'.
-    go: "1.21"
     # https://staticcheck.io/docs/options#checks
     checks: [ "all" ]
 
   stylecheck:
-    # Select the Go version to target. The default is '1.13'.
-    go: "1.21"
     # https://staticcheck.io/docs/options#checks
     checks: [ "all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022" ]
     # https://staticcheck.io/docs/options#dot_import_whitelist
@@ -583,7 +571,7 @@ linters-settings:
 
   unused:
     # Select the Go version to target. The default is '1.13'.
-    go: "1.21"
+    go: "1.23"
 
   whitespace:
     multi-if: false   # Enforces newlines (or comments) after every multi-line if statement
@@ -632,16 +620,15 @@ linters:
 #  disable-all: true
   enable:
     - prealloc
-    - megacheck
+    - gosimple
+    - staticcheck
+    - unused
     - govet
-    - exportloopref
+    - copyloopvar
     - forbidigo
+    - predeclared # replaced shadow
 #  enable-all: true
-  disable:
-    - scopelint
-    - deadcode
-    - varcheck
-    - structcheck
+#  disable:
   presets:
     - bugs
     - unused
@@ -690,6 +677,8 @@ issues:
   # Default value for this option is true.
   exclude-use-default: false
 
+  exclude-dirs-use-default: true
+
   # The default value is false. If set to true exclude and exclude-rules
   # regular expressions become case sensitive.
   exclude-case-sensitive: false
@@ -720,6 +709,9 @@ issues:
 
   # Fix found issues (if it's supported by the linter)
   fix: false
+
+  # make issues output unique by line, default is true
+  uniq-by-line: true
 
 severity:
   # Default value is empty string.
