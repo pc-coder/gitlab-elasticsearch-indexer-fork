@@ -71,7 +71,7 @@ tests-elasticsearch:
   image: golang:${GO_VERSION}
   parallel:
     matrix:
-      - GO_VERSION: ["1.21.9", "1.22.5"]
+      - GO_VERSION: ["1.23", "1.24"]
         ELASTICSEARCH_VERSION: ["7.14.2", "8.11.4"]
 
 tests-opensearch:
@@ -87,11 +87,11 @@ tests-opensearch:
       alias: gitaly
   parallel:
     matrix:
-      - GO_VERSION: ["1.21.9", "1.22.5"]
+      - GO_VERSION: ["1.23", "1.24"]
         OPENSEARCH_VERSION: ["1.3.13", "2.10.0"]
 
 lint:go-mod:
-  image: golang:1.21
+  image: golang:1.23
   stage: test
   script:
     - go mod tidy
@@ -105,7 +105,7 @@ lint:go-mod:
       fi
 
 lint:golangci:
-  image: golangci/golangci-lint:v1.55.2
+  image: golangci/golangci-lint:v1.64.6
   stage: test
   script:
     - apt-get update && apt-get -yy install libicu-dev
@@ -123,11 +123,19 @@ lint:commitlint:
     - if: "$CI_MERGE_REQUEST_EVENT_TYPE != 'merge_train' && $CI_MERGE_REQUEST_DIFF_BASE_SHA"
 
 code_navigation:
-  image: sourcegraph/lsif-go:v1.2
+  image: sourcegraph/scip-go:v0.1.23
   allow_failure: true
   script:
-    - apt-get update && apt-get -yy install libicu-dev
-    - go mod download && lsif-go
+    - go mod download && scip-go
+    - |
+      env \
+      TAG="v0.4.0" \
+      OS="$(uname -s | tr '[:upper:]' '[:lower:]')" \
+      ARCH="$(uname -m | sed -e 's/x86_64/amd64/')" \
+      bash -c 'curl --location "https://github.com/sourcegraph/scip/releases/download/$TAG/scip-$OS-$ARCH.tar.gz"' \
+      | tar xzf - scip
+    - chmod +x scip
+    - ./scip convert --from index.scip --to dump.lsif
   artifacts:
     reports:
       lsif: dump.lsif
