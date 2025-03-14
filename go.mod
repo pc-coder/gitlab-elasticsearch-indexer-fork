@@ -10,7 +10,7 @@ require (
 	github.com/stretchr/testify v1.10.0
 	gitlab.com/gitlab-org/gitaly/v16 v16.11.10
 	gitlab.com/gitlab-org/go/icu v1.0.2
-	gitlab.com/gitlab-org/labkit v1.22.0
+	gitlab.com/gitlab-org/labkit v1.23.0
 	golang.org/x/net v0.35.0
 	golang.org/x/tools v0.24.0
 	google.golang.org/grpc v1.71.0
