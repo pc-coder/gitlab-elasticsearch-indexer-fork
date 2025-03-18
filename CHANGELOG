@@ -1,5 +1,39 @@
 # GitLab Elasticsearch Indexer
 
+## [5.5.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.4.0...v5.5.0) (2025-03-17)
+
+### Chores
+
+    * deps: bump go version to 1.23 & tools-versions (966ae65)
+    * deps: update dependency danger-review to v2 (81fa478)
+    * deps: update dependency golang to v1.23.4 (093c130)
+    * deps: update dependency golangci-lint to v1.64.7 (99779c0)
+    * deps: update dependency node to v22.12.0 (c3a4cac)
+    * deps: update dependency node to v22.13.0 (e4fc5e5)
+    * deps: update dependency node to v22.13.1 (18a3120)
+    * deps: update dependency node to v22.14.0 (919c8b2)
+    * deps: update Gitaly client to include DNS lookup change (9843916)
+    * deps: update module github.com/aws/aws-sdk-go to v1.55.6 (5a154bd)
+    * deps: update module github.com/go-enry/go-enry/v2 to v2.9.2 (eb5d79c)
+    * deps: update module github.com/stretchr/testify to v1.10.0 (31db711)
+    * deps: update module gitlab.com/gitlab-org/labkit to v1.22.0 (f15f867)
+    * deps: update module gitlab.com/gitlab-org/labkit to v1.23.0 (dc83373)
+    * deps: update module golang.org/x/net to v0.31.0 (27f4cb1)
+    * deps: update module golang.org/x/net to v0.34.0 (fee4b66)
+    * deps: update module golang.org/x/net to v0.35.0 (c7bd90d)
+    * deps: update module google.golang.org/grpc to v1.71.0 (aa1d395)
+    * license: update CONTRIBUTING.md to replace GitLab B.V. with GitLab Inc. (71b3ef2)
+    * license: update LICENSE.md to replace GitLab B.V. with GitLab Inc. (700f2c6)
+    * update release process tag warning (42ffb24)
+
+### Code Refactoring
+
+    * remove ruby from tools-versions (b623e1d)
+
+### Continuous Integration
+
+    * move package job to its own stage (f32785b)
+
 ## [5.4.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.3.0...v5.4.0) (2024-11-06)
 
 ### Bug Fixes
