@@ -68,7 +68,7 @@ tests-elasticsearch:
   variables:
     ES_SETTING_DISCOVERY_TYPE: "single-node"
     ES_SETTING_XPACK_SECURITY_ENABLED: "false"
-  image: golang:${GO_VERSION}
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golang:${GO_VERSION}
   parallel:
     matrix:
       - GO_VERSION: ["1.23", "1.24"]
@@ -76,7 +76,7 @@ tests-elasticsearch:
 
 tests-opensearch:
   extends: .test-default
-  image: golang:${GO_VERSION}
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golang:${GO_VERSION}
   services:
     - name: opensearchproject/opensearch:${OPENSEARCH_VERSION}
       command: ["bin/opensearch", "-E", "discovery.type=single-node", "-E", "plugins.security.disabled=true", "-E", "cluster.routing.allocation.disk.threshold_enabled=false"]
@@ -91,7 +91,7 @@ tests-opensearch:
         OPENSEARCH_VERSION: ["1.3.13", "2.10.0"]
 
 lint:go-mod:
-  image: golang:1.23
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golang:1.23
   stage: test
   script:
     - go mod tidy
@@ -105,7 +105,7 @@ lint:go-mod:
       fi
 
 lint:golangci:
-  image: golangci/golangci-lint:v1.64.6
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golangci/golangci-lint:v1.64.6
   stage: test
   script:
     - apt-get update && apt-get -yy install libicu-dev
@@ -113,7 +113,7 @@ lint:golangci:
 
 lint:commitlint:
   cache: {}
-  image: node:lts-alpine
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/node:lts-alpine
   before_script:
     - apk add --no-cache git
     - npm install -g @commitlint/cli @commitlint/config-conventional
@@ -123,7 +123,7 @@ lint:commitlint:
     - if: "$CI_MERGE_REQUEST_EVENT_TYPE != 'merge_train' && $CI_MERGE_REQUEST_DIFF_BASE_SHA"
 
 code_navigation:
-  image: sourcegraph/scip-go:v0.1.23
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/sourcegraph/scip-go:v0.1.23
   allow_failure: true
   script:
     - go mod download && scip-go
