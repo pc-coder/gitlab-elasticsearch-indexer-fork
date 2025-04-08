@@ -2,6 +2,7 @@
 # https://git-cliff.org/docs/configuration
 
 [changelog]
+
 # A Tera template to be rendered as the changelog's header.
 # See https://keats.github.io/tera/docs/#introduction
 header = """
@@ -46,24 +47,28 @@ filter_unconventional = false
 # Assigns commits to groups.
 # Optionally sets the commit's scope and can decide to exclude commits from further processing.
 commit_parsers = [
+    { message = "^security", group = "Security" },
+    { body = ".*security", group = "Security" },
     { message = "^feat", group = "Features" },
     { message = "^fix", group = "Bug Fixes" },
-    { message = "^doc", group = "Documentation" },
     { message = "^perf", group = "Performance" },
     { message = "^refactor", group = "Refactor" },
+    { message = "^doc", group = "Documentation" },
+    { message = "^chore\\(deps.*\\)", group = "Dependencies" },
+    { message = "^chore|^ci", group = "Miscellaneous Tasks" },
     { message = "^style", group = "Styling" },
     { message = "^test", group = "Testing" },
-    { message = "^chore\\(deps.*\\)", group = "Dependencies" },
     { message = "^chore\\(pr\\)", skip = true },
     { message = "^chore\\(mr\\)", skip = true },
     { message = "^chore\\(pull\\)", skip = true },
     { message = "^chore\\(merge\\)", skip = true },
     { message = "^chore\\(release\\)", skip = true },
-    { message = "^chore|^ci", group = "Miscellaneous Tasks" },
-    { body = ".*security", group = "Security" },
 ]
 # Exclude commits that are not matched by any commit parser.
 filter_commits = false
+
+tag_pattern = "v[0-9]*"
+
 # Order releases topologically instead of chronologically.
 topo_order = false
 # Order of commits in each group/release within the changelog.
