@@ -26,22 +26,23 @@ be performed by a maintainer.
 ## Releases
 
 > **WARNING**: Tags are mirrored on the [security repository](https://gitlab.com/gitlab-org/security/gitlab-elasticsearch-indexer/-/tags) and [dev repository](https://dev.gitlab.org/gitlab/gitlab-elasticsearch-indexer/-/tags).
-Deleting tags does not get updated on mirroring, so any deleted tag must be 
-manually deleted on the mirrored repositories.
+Deleting tags will not propagate through mirroring. If you need to delete a tag, you must manually remove it from all mirrored repositories.
 
-We use [semantic-release](https://semantic-release.gitbook.io/semantic-release/)
-to generate changelog entries, release commits, bump the `VERSION` file, and create new git tags. 
+### Release process
 
-A new release is created by the project maintainers, using the `make release` command,
-invoked from their local development machine. 
+We use [`git-cliff`](https://github.com/orhun/git-cliff) and [`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
+`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge requests for a release. 
 
-A `make release-dry-run` command is available to anyone and allows previewing the next release.
-If this is the first time you are generating a release, you must invoke the
-`make release-tools` command to install the required dependencies. This requires
-having Node.js and npm installed locally.
+##### Steps to Create a Release
 
-Once a new tag is released, open a merge request to `gitlab-org/gitlab` to update the
-[version in `GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
+1. **Merge to `main`:** When your changes are merged to the `main` branch, the CI pipeline will automatically trigger the `release` stage.
+2. **Dry Run:** The `dry_run` job runs automatically as part of the `release` stage. It simulates the release process without making any actual changes, allowing you to preview what semantic-release would do.
+3. **Manual Release:** After reviewing the dry run output, a maintainer must manually trigger the `release_create_mr` job from the pipeline interface. This job will:
+    * Update the VERSION file
+    * Generate/update the CHANGELOG file
+    * Create a release branch
+    * Create a merge request from the release branch
+4. **Update `gitlab-org/gitlab`:** After releasing, open a merge request to `gitlab-org/gitlab` to update the version reference in [`GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
 
 ## Versioning
 

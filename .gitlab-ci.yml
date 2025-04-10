@@ -5,15 +5,24 @@ default:
 stages:
   - test
   - package
+  - release
 
 workflow:
   rules: &workflow_rules
     # For merge requests, create a pipeline.
     - if: '$CI_MERGE_REQUEST_IID'
+      when: always
     # For `main` branch, create a pipeline (this includes on schedules, pushes, merges, etc.).
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: always
     # For tags, create a pipeline.
     - if: '$CI_COMMIT_TAG'
+      when: always
+    - when: never
+
+variables:
+  DEFAULT_GO_VERSION: "1.23"
+  GLAB_VERSION: "1.55.0"
 
 include:
   - template: Security/Dependency-Scanning.gitlab-ci.yml
@@ -91,7 +100,7 @@ tests-opensearch:
         OPENSEARCH_VERSION: ["1.3.13", "2.10.0"]
 
 lint:go-mod:
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golang:1.23
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/golang:${DEFAULT_GO_VERSION}
   stage: test
   script:
     - go mod tidy
@@ -123,7 +132,7 @@ lint:commitlint:
     - if: "$CI_MERGE_REQUEST_EVENT_TYPE != 'merge_train' && $CI_MERGE_REQUEST_DIFF_BASE_SHA"
 
 code_navigation:
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/sourcegraph/scip-go:v0.1.23
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/sourcegraph/scip-go:v0.${DEFAULT_GO_VERSION}
   allow_failure: true
   script:
     - go mod download && scip-go
@@ -181,3 +190,110 @@ build-package-and-qa:
       allow_failure: true
     - when: never
   needs: []
+
+dry_run:
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/alpine:latest
+  stage: release
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - VERSION
+        - CHANGELOG
+      when: never
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: always
+    - when: never
+  before_script:
+    - apk add --no-cache make git git-cliff
+    - git fetch origin
+  script:
+    - NEXT_VERSION=$(git cliff --bumped-version)
+    - echo "Release (dry run) for version ${NEXT_VERSION}"
+    - git-cliff --latest
+
+release_create_mr:
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/alpine:latest
+  stage: release
+  retry: 0
+  resource_group: release
+  needs: [ "dry_run" ]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - VERSION
+        - CHANGELOG
+      when: never
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - when: never
+  variables:
+    REPO_URL: "https://oauth2:${INDEXER_RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+  before_script:
+    - apk add --no-cache git curl git-cliff
+
+    # Download and install glab binary directly
+    - curl -L "https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION}/downloads/glab_${GLAB_VERSION}_linux_amd64.tar.gz" | tar -xz
+    - mv bin/glab /usr/local/bin/
+    - glab auth login --hostname $CI_SERVER_HOST --token $INDEXER_RELEASE_TOKEN
+
+    - git config --global user.email "gitlab-es-indexer-release-bot@no-reply.gitlab.com"
+    - git config --global user.name "GitLab ES Indexer Release Bot"
+    - git remote set-url origin $REPO_URL
+    - git fetch origin
+    - git fetch --tags --unshallow
+  script:
+    # Check if this version has already been released
+    - |
+      CURRENT_VERSION=$(git describe --tags --abbrev=0)
+      NEXT_VERSION=$(git-cliff --bumped-version)
+      
+      # Remove 'v' prefix if present for consistent comparison
+      CURRENT_VERSION=${CURRENT_VERSION#v}
+      NEXT_VERSION=${NEXT_VERSION#v}
+      
+      echo "Current version: $CURRENT_VERSION"
+      echo "Next version: $NEXT_VERSION"
+      
+      # Compare versions
+      if [ "$CURRENT_VERSION" = "$NEXT_VERSION" ]; then
+        echo "No version change detected"
+        echo "Aborting to prevent duplicate release"
+        exit 1
+      fi
+      
+      echo "Preparing to create an MR for version $NEXT_VERSION"
+      RELEASE_BRANCH="release_v$NEXT_VERSION"
+      echo "Using release branch: $RELEASE_BRANCH"
+
+    - echo "$NEXT_VERSION" > VERSION
+    - git-cliff --bump --output CHANGELOG
+    - git checkout -b $RELEASE_BRANCH
+    - git add CHANGELOG
+    - git add VERSION
+    - 'git commit -m "chore(release): release v${NEXT_VERSION} [skip ci]"'
+    - git push -u origin $RELEASE_BRANCH
+
+    - |
+      DESCRIPTION="Automated release MR.
+      
+      This MR updates:
+      - VERSION file
+      - CHANGELOG
+      
+      The release will include [these changes](${CI_PROJECT_URL}/-/compare/v${CURRENT_VERSION}...${CI_COMMIT_SHA}?from_project_id=${CI_PROJECT_ID})
+
+      Merge this MR and create a tag to complete the release process."
+
+      echo "Creating merge request for Release v${NEXT_VERSION}"
+      glab mr create \
+        --allow-collaboration \
+        --source-branch "${RELEASE_BRANCH}" \
+        --target-branch "${CI_DEFAULT_BRANCH}" \
+        --title "chore(release): release v${NEXT_VERSION}" \
+        --squash-before-merge \
+        --remove-source-branch \
+        --label "group::global search" \
+        --label "type::maintenance" \
+        --label "maintenance::release" \
+        --description "$DESCRIPTION" \
+        --reviewer "${GITLAB_USER_LOGIN}"
