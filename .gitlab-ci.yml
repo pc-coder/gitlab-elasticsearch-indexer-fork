@@ -240,7 +240,7 @@ release_create_mr:
     - git config --global user.name "GitLab ES Indexer Release Bot"
     - git remote set-url origin $REPO_URL
     - git fetch origin
-    - git fetch --tags --unshallow
+    - '[ "$(git rev-parse --is-shallow-repository)" = "true" ] && git fetch --tags --unshallow || git fetch --tags'
   script:
     # Check if this version has already been released
     - |
