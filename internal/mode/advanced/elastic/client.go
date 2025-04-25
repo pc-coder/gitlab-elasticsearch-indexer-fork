@@ -17,7 +17,7 @@ import (
 	v4 "github.com/aws/aws-sdk-go/aws/signer/v4"
 	"github.com/deoxxa/aws_signing_client"
 	"github.com/olivere/elastic/v7"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/indexer"
 )
 
 var (
@@ -25,24 +25,24 @@ var (
 )
 
 type Client struct {
-	IndexNameDefault              string
-	traversalIDs                  string
-	IndexNameCommits              string
-	IndexNameWikis                string
-	ProjectID                     int64
-	GroupID                       int64
-	hashedRootNamespaceId         int16
-	Permissions                   *indexer.ProjectPermissions
-	PermissionsWiki               *indexer.WikiPermissions
-	maxBulkSize                   int
-	Client                        *elastic.Client
-	bulk                          *elastic.BulkProcessor
-	bulkFailed                    bool
-	SearchCuration                bool
-	archived                      string
-	schemaVersionBlob             uint16
-	schemaVersionCommit           uint16
-	schemaVersionWiki             uint16
+	IndexNameDefault      string
+	traversalIDs          string
+	IndexNameCommits      string
+	IndexNameWikis        string
+	ProjectID             int64
+	GroupID               int64
+	hashedRootNamespaceId int16
+	Permissions           *indexer.ProjectPermissions
+	PermissionsWiki       *indexer.WikiPermissions
+	maxBulkSize           int
+	Client                *elastic.Client
+	bulk                  *elastic.BulkProcessor
+	bulkFailed            bool
+	SearchCuration        bool
+	archived              string
+	schemaVersionBlob     uint16
+	schemaVersionCommit   uint16
+	schemaVersionWiki     uint16
 }
 
 func BuildIndexName() string {
@@ -157,22 +157,22 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 	}
 
 	wrappedClient := &Client{
-		IndexNameDefault:              config.IndexNameDefault,
-		IndexNameCommits:              config.IndexNameCommits,
-		IndexNameWikis:                config.IndexNameWikis,
-		ProjectID:                     config.ProjectID,
-		GroupID:                       config.GroupID,
-		Permissions:                   config.Permissions,
-		PermissionsWiki:               config.PermissionsWiki,
-		maxBulkSize:                   config.MaxBulkSize,
-		SearchCuration:                config.SearchCuration,
-		traversalIDs:                  config.TraversalIDs,
-		Client:                        client,
-		hashedRootNamespaceId:         config.HashedRootNamespaceId,
-		archived:                      config.Archived,
-		schemaVersionBlob:             config.SchemaVersionBlob,
-		schemaVersionCommit:           config.SchemaVersionCommit,
-		schemaVersionWiki:             config.SchemaVersionWiki,
+		IndexNameDefault:      config.IndexNameDefault,
+		IndexNameCommits:      config.IndexNameCommits,
+		IndexNameWikis:        config.IndexNameWikis,
+		ProjectID:             config.ProjectID,
+		GroupID:               config.GroupID,
+		Permissions:           config.Permissions,
+		PermissionsWiki:       config.PermissionsWiki,
+		maxBulkSize:           config.MaxBulkSize,
+		SearchCuration:        config.SearchCuration,
+		traversalIDs:          config.TraversalIDs,
+		Client:                client,
+		hashedRootNamespaceId: config.HashedRootNamespaceId,
+		archived:              config.Archived,
+		schemaVersionBlob:     config.SchemaVersionBlob,
+		schemaVersionCommit:   config.SchemaVersionCommit,
+		schemaVersionWiki:     config.SchemaVersionWiki,
 	}
 
 	bulk, err := client.BulkProcessor().

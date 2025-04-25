@@ -9,9 +9,9 @@ import (
 
 	"time"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/elastic"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/indexer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/shared"
 	"gitlab.com/gitlab-org/labkit/correlation"
 	logkit "gitlab.com/gitlab-org/labkit/log"
