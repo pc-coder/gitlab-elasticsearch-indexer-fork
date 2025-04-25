@@ -8,7 +8,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/dev_debug"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/shared"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
 )
 
 const (
