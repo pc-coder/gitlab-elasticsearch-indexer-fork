@@ -27,14 +27,9 @@ var (
 )
 
 func main() {
-	currentMode, err := getMode()
-	if err != nil {
-		slog.Error("error getting mode", "error", err)
-		os.Exit(1)
-	}
-
 	setUpLogger()
 
+	currentMode := getMode()
 	slog.Debug("Selected mode", "mode", currentMode)
 
 	buildOpts := shared.BuildOpts{
@@ -60,13 +55,13 @@ func main() {
 	}
 }
 
-func getMode() (string, error) {
+func getMode() string {
 	mode := os.Getenv(ModeEnvVar)
 	if mode == "" {
 		mode = DefaultMode
 	}
 
-	return mode, nil
+	return mode
 }
 
 func setUpLogger() {
