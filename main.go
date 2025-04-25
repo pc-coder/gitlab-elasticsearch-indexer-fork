@@ -8,6 +8,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/dev_debug"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/shared"
 )
 
 const (
@@ -30,16 +31,23 @@ func main() {
 		os.Exit(1)
 	}
 
+	setUpLogger()
+
 	slog.Debug("Selected mode", "mode", currentMode)
+
+	buildOpts := shared.BuildOpts{
+		Version:   Version,
+		BuildTime: BuildTime,
+	}
 
 	switch currentMode {
 	case ModeAdvanced:
-		if err := runAdvanced(); err != nil {
+		if err := advanced.Run(buildOpts); err != nil {
 			slog.Error("program aborted", "error", err)
 			os.Exit(1)
 		}
 	case ModeChunk:
-		if err := runChunk(); err != nil {
+		if err := chunk.Run(buildOpts); err != nil {
 			slog.Error("program aborted", "error", err)
 			os.Exit(1)
 		}
@@ -59,7 +67,7 @@ func getMode() (string, error) {
 	return mode, nil
 }
 
-func SetUpLogger() *slog.Logger {
+func setUpLogger() {
 	level := slog.LevelInfo
 
 	if dev_debug.IsEnabled() {
@@ -68,23 +76,4 @@ func SetUpLogger() *slog.Logger {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
 	slog.SetDefault(logger)
-	return logger
-}
-
-func runAdvanced() error {
-	opts, err := advanced.ParseFlags()
-	if err != nil {
-		return err
-	}
-
-	return advanced.Run(opts, Version, BuildTime)
-}
-
-func runChunk() error {
-	opts, err := chunk.ParseFlags()
-	if err != nil {
-		return err
-	}
-
-	return chunk.Run(opts, Version, BuildTime)
 }

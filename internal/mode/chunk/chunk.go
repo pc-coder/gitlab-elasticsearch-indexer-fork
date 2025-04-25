@@ -1,12 +1,7 @@
 package chunk
 
-type Options struct {
-}
+import "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/shared"
 
-func ParseFlags() (*Options, error) {
-	return nil, nil
-}
-
-func Run(opts *Options, version, buildTime string) error {
+func Run(buildOpts shared.BuildOpts) error {
 	return nil
 }

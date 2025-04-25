@@ -12,16 +12,10 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/shared"
 	"gitlab.com/gitlab-org/labkit/correlation"
 	logkit "gitlab.com/gitlab-org/labkit/log"
 )
-
-type Options struct {
-}
-
-func ParseFlags() (*Options, error) {
-	return nil, nil
-}
 
 var (
 	versionFlag               = flag.Bool("version", false, "Print the version and exit")
@@ -48,7 +42,7 @@ var (
 	Permissions         *indexer.ProjectPermissions
 )
 
-func Run(opts *Options, version, buildTime string) error {
+func Run(buildOpts shared.BuildOpts) error {
 	closer, err := configureLogger()
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "error initializing logkit %v", err)
@@ -59,7 +53,7 @@ func Run(opts *Options, version, buildTime string) error {
 	flag.Parse()
 
 	if *versionFlag {
-		_, _ = fmt.Fprintf(os.Stdout, "%s %s (built at: %s)", os.Args[0], version, buildTime)
+		_, _ = fmt.Fprintf(os.Stdout, "%s %s (built at: %s)", os.Args[0], buildOpts.Version, buildOpts.BuildTime)
 		os.Exit(0)
 	}
 
