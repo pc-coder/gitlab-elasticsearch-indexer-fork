@@ -1,3 +1,4 @@
+.DEFAULT_GOAL := build
 PREFIX ?= /usr/local
 
 GO = _support/go

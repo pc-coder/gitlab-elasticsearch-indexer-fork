@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	ModeEnvVar = "GITLAB_INDEXER_MODE"
+
 	ModeAdvanced = "advanced"
 	ModeChunk    = "chunk"
 
@@ -59,7 +61,7 @@ func main() {
 }
 
 func getMode() (string, error) {
-	mode := os.Getenv("GITLAB_INDEXER_MODE")
+	mode := os.Getenv(ModeEnvVar)
 	if mode == "" {
 		mode = DefaultMode
 	}
