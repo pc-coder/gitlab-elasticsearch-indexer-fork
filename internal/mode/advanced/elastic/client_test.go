@@ -18,7 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go/aws/endpoints"
 	E "github.com/olivere/elastic/v7"
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/elastic"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/elastic"
 )
 
 const (

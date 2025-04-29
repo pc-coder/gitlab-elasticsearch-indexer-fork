@@ -10,7 +10,7 @@ import (
 	"strconv"
 
 	"github.com/go-enry/go-enry/v2"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
 )
 
 var (

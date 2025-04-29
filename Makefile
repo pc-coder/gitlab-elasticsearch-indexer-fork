@@ -1,3 +1,4 @@
+.DEFAULT_GOAL := build
 PREFIX ?= /usr/local
 
 GO = _support/go
@@ -44,6 +45,20 @@ else ifneq ($(shell cat $(ICU_FLAGS_FILE)), $(shell $(call pkg_config_flags)))
 endif
 
 # V := 1 # When V is set, print commands and build progress.
+
+help: ## Display available commands
+	@echo "Available targets:"
+	@awk -F':' '/^[a-zA-Z0-9_-]+:/ { \
+		target = $$1; \
+		has_help = match($$0, /##[^#].*$$/); \
+		if (has_help) { \
+			help = substr($$0, RSTART + 2, RLENGTH - 2); \
+		} else { \
+			help = ""; \
+		} \
+		printf "\033[36m%-20s\033[0m %s\n", target, help; \
+	}' $(MAKEFILE_LIST) | sort
+.PHONY: help
 
 .PHONY: all
 all: build
@@ -96,6 +111,16 @@ cover: tmp
 
 format: bin/goimports
 	$Q bin/goimports $(if $V,-v) -w $(LOCAL_GO_FILES)
+
+watch-test: check-watchexec ## Watch for changes and run tests
+	watchexec -c -n -e go -- make test
+.PHONY: watch-test
+
+check-watchexec: ## Check watchexec is installed
+ifeq (, $(shell which watchexec))
+	$(error "No watchexec installed, consider running brew install watchexec")
+endif
+.PHONY: check-watchexec
 
 ##### =====> Internals <===== #####
 

@@ -3,7 +3,7 @@ package indexer
 import (
 	"time"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
 )
 
 const (

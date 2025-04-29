@@ -10,6 +10,11 @@ pre-commit:
       files: git diff --name-only --diff-filter=d --staged
       glob: "*.go"
       run: if command -v golangci-lint 2> /dev/null; then golangci-lint run; else echo "golangci-lint is not found. Install golangci-lint"; fi
+    go_fmt: &go_fmt
+      tags: lint format
+      files: git diff --name-only --diff-filter=d --staged
+      glob: "*.go"
+      run: ./scripts/check-go-format.sh {files}
 pre-push:
   parallel: true
   commands:
@@ -18,6 +23,10 @@ pre-push:
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
     golangci_lint:
       <<: *golangci_lint
+      files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
+    go_fmt:
+      <<: *go_fmt
+      skip: false
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
   scripts:
     "commitlint":

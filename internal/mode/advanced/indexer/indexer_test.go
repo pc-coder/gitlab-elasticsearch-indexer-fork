@@ -11,26 +11,26 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/git"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/indexer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/indexer"
 )
 
 const (
-	sha                           = "9876543210987654321098765432109876543210"
-	oid                           = "0123456789012345678901234567890123456789"
-	parentID                      = int64(667)
-	parentGroupID                 = int64(1)
-	parentGroupIDString           = "1"
-	parentIDString                = "667"
-	visibilityLevel               = int8(10)
-	repositoryAccessLevel         = int8(20)
-	wikiAccessLevel               = int8(20)
-	traversalIds                  = "2312-1234-2222-"
-	hashedRootNamespaceId         = int16(63)
-	archived                      = "true"
-	blobSchemaVersion             = uint16(23_08)
-	commitSchemaVersion           = uint16(23_06)
-	wikiSchemaVersion             = uint16(23_08)
+	sha                   = "9876543210987654321098765432109876543210"
+	oid                   = "0123456789012345678901234567890123456789"
+	parentID              = int64(667)
+	parentGroupID         = int64(1)
+	parentGroupIDString   = "1"
+	parentIDString        = "667"
+	visibilityLevel       = int8(10)
+	repositoryAccessLevel = int8(20)
+	wikiAccessLevel       = int8(20)
+	traversalIds          = "2312-1234-2222-"
+	hashedRootNamespaceId = int16(63)
+	archived              = "true"
+	blobSchemaVersion     = uint16(23_08)
+	commitSchemaVersion   = uint16(23_06)
+	wikiSchemaVersion     = uint16(23_08)
 )
 
 func setupEncoder() *indexer.Encoder {

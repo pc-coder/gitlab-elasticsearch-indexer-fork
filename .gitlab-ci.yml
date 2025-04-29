@@ -102,9 +102,12 @@ tests-opensearch:
       - GO_VERSION: ["1.23", "1.24"]
         OPENSEARCH_VERSION: ["1.3.13", "2.10.0"]
 
-lint:go-mod:
-  image: ${GITLAB_DEPENDENCY_PROXY}golang:${DEFAULT_GO_VERSION}
+.lint-default:
   stage: test
+  image: ${GITLAB_DEPENDENCY_PROXY}golang:${DEFAULT_GO_VERSION}
+
+lint:go-mod:
+  extends: .lint-default
   script:
     - go mod tidy
     - |
@@ -115,6 +118,11 @@ lint:go-mod:
         echo "Running go mod tidy modified go.mod and/or go.sum"
         exit 1
       fi
+
+lint:go-fmt:
+  extends: .lint-default
+  script:
+    - ./scripts/check-go-format.sh
 
 lint:golangci:
   image: ${GITLAB_DEPENDENCY_PROXY}golangci/golangci-lint:v1.64.6
@@ -249,21 +257,21 @@ release_create_mr:
     - |
       CURRENT_VERSION=$(git describe --tags --abbrev=0)
       NEXT_VERSION=$(git-cliff --bumped-version)
-      
+
       # Remove 'v' prefix if present for consistent comparison
       CURRENT_VERSION=${CURRENT_VERSION#v}
       NEXT_VERSION=${NEXT_VERSION#v}
-      
+
       echo "Current version: $CURRENT_VERSION"
       echo "Next version: $NEXT_VERSION"
-      
+
       # Compare versions
       if [ "$CURRENT_VERSION" = "$NEXT_VERSION" ]; then
         echo "No version change detected"
         echo "Aborting to prevent duplicate release"
         exit 1
       fi
-      
+
       echo "Preparing to create an MR for version $NEXT_VERSION"
       RELEASE_BRANCH="release_v$NEXT_VERSION"
       echo "Using release branch: $RELEASE_BRANCH"
@@ -278,11 +286,11 @@ release_create_mr:
 
     - |
       DESCRIPTION="Automated release MR.
-      
+
       This MR updates:
       - VERSION file
       - CHANGELOG
-      
+
       The release will include [these changes](${CI_PROJECT_URL}/-/compare/v${CURRENT_VERSION}...${CI_COMMIT_SHA}?from_project_id=${CI_PROJECT_ID})
 
       Merge this MR and create a tag to complete the release process."
