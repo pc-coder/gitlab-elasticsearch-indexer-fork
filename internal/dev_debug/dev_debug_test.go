@@ -17,6 +17,7 @@ func TestIsEnabled(t *testing.T) {
 		{isSet: true, value: "", expected: false},
 		{isSet: true, value: "true", expected: true},
 		{isSet: true, value: "false", expected: false},
+		{isSet: true, value: "1", expected: true},
 	}
 
 	for _, tc := range testCases {
