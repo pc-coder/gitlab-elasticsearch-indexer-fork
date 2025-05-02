@@ -104,10 +104,5 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-exclude (
-	// https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/issues/81
-	github.com/gin-gonic/gin v1.4.0
-	github.com/gin-gonic/gin v1.5.0
-	github.com/gin-gonic/gin v1.6.0
-	github.com/gin-gonic/gin v1.6.3
-)
+// https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/issues/81
+exclude github.com/gin-gonic/gin v1.10.0
