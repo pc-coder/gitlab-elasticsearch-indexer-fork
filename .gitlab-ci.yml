@@ -111,6 +111,16 @@ lint:tool-versions:
   script:
     - ./scripts/check-tool-versions.sh
 
+lint:mr-title:
+  image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
+  stage: test
+  before_script:
+    - npm install -g @commitlint/cli @commitlint/config-conventional
+  script:
+    - ./scripts/check-mr-title.sh
+  rules:
+    - if: "$CI_MERGE_REQUEST_IID"
+
 lint:go-mod:
   extends: .lint-default
   script:
