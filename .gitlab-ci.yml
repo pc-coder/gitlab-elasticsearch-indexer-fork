@@ -26,6 +26,7 @@ workflow:
 variables:
   DEFAULT_GO_VERSION: "1.23"
   GLAB_VERSION: "1.55.0"
+  GOLANGCI_VERSION: "1.64.8"
 
 include:
   - template: Security/Dependency-Scanning.gitlab-ci.yml
@@ -106,6 +107,10 @@ tests-opensearch:
   stage: test
   image: ${GITLAB_DEPENDENCY_PROXY}golang:${DEFAULT_GO_VERSION}
 
+lint:tool-versions:
+  script:
+    - ./scripts/check-tool-versions.sh
+
 lint:go-mod:
   extends: .lint-default
   script:
@@ -125,7 +130,7 @@ lint:go-fmt:
     - ./scripts/check-go-format.sh
 
 lint:golangci:
-  image: ${GITLAB_DEPENDENCY_PROXY}golangci/golangci-lint:v1.64.6
+  image: ${GITLAB_DEPENDENCY_PROXY}golangci/golangci-lint:v${GOLANGCI_VERSION}
   stage: test
   script:
     - apt-get update && apt-get -yy install libicu-dev

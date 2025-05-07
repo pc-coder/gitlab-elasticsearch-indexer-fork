@@ -15,6 +15,11 @@ pre-commit:
       files: git diff --name-only --diff-filter=d --staged
       glob: "*.go"
       run: ./scripts/check-go-format.sh {files}
+    tool_versions: &tool_versions
+      tags: lint
+      files: git diff --name-only --diff-filter=d --staged
+      glob: "{.tool-versions,.gitlab-ci.yml}"
+      run: ./scripts/check-tool-versions.sh
 pre-push:
   parallel: true
   commands:
@@ -26,6 +31,10 @@ pre-push:
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
     go_fmt:
       <<: *go_fmt
+      skip: false
+      files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
+    tool_versions:
+      <<: *tool_versions
       skip: false
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
   scripts:
