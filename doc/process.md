@@ -14,7 +14,7 @@ This list is defined at https://about.gitlab.com/team/
 ### How to become a maintainer
 
 GitLab Elasticsearch Indexer follows a maintainership process based on the [smaller project
-template](https://about.gitlab.com/handbook/engineering/workflow/code-review/#maintainership-process-for-smaller-projects). 
+template](https://about.gitlab.com/handbook/engineering/workflow/code-review/#maintainership-process-for-smaller-projects).
 
 Anyone may nominate themselves as a trainee by opening a tracking issue using the [`gitlab-elasticsearch-indexer` trainee maintainer template](https://gitlab.com/gitlab-com/www-gitlab-com/-/issues/new?issuable_template=trainee-gitlab-elasticsearch-indexer-maintainer&issue[title]=gitlab-elasticsearch-indexer%20Trainee%20Maintainer%3A%20%5BFull%20Name%5D). It's normally a good idea to check with at least one maintainer or your manager before creating the issue, but it's not required.
 
@@ -31,7 +31,7 @@ Deleting tags will not propagate through mirroring. If you need to delete a tag,
 ### Release process
 
 We use [`git-cliff`](https://github.com/orhun/git-cliff) and [`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
-`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge requests for a release. 
+`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge requests for a release.
 
 ##### Steps to Create a Release
 
