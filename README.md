@@ -347,6 +347,29 @@ When debug logging is enabled, you'll see additional information about:
 
 Debug logs are automatically formatted as structured JSON for easy filtering and analysis.
 
+## CI/CD Configuration
+
+### Automatic Tag Creation
+
+The project contains a CI job that automatically creates version tags based on the content of the `VERSION` file. When changes are merged to the main branch, the system checks if a tag for the current version exists and creates one if needed.
+
+#### TAG_CREATOR_TOKEN Requirements
+
+To enable automatic tag creation, you need to set up a GitLab CI/CD variable:
+
+- **Variable Name**: `TAG_CREATOR_TOKEN`
+- **Type**: Masked and Protected variable
+- **Requirements**:
+  - Must be a project access token with Developer role
+  - Scope required: `api`
+  - The bot user created with the token must have permission to create protected tags
+
+To set up this token:
+1. Create a project access token with Developer role and api scope
+2. Add the token as a Masked and Protected CI/CD variable in your project settings
+3. Go to your project's Settings > Repository > Protected Tags
+4. Add the project bot user (appears as "Project bot: [project-name]") to the list of users allowed to create protected tags
+
 ## Contributing
 
 Please see the [contribution guidelines](CONTRIBUTING.md) and the [development process documentation](doc/process.md) for information about the release process, maintainership, and versioning.
