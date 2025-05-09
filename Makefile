@@ -77,16 +77,6 @@ install: build
 clean:
 	$Q rm -rf bin tmp $(ICU_FLAGS_FILE)
 
-.PHONY:	tag
-tag:
-	$(call message,$@)
-	sh _support/tag.sh
-
-.PHONY:	signed_tag
-signed_tag:
-	$(call message,$@)
-	TAG_OPTS=-s sh _support/tag.sh
-
 .PHONY: test-infra
 test-infra:
 	$Q docker-compose down
