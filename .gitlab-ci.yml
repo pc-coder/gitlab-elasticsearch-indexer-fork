@@ -120,7 +120,7 @@ lint:mr-title:
   script:
     - ./scripts/check-mr-title.sh
   rules:
-    - if: "$CI_MERGE_REQUEST_IID"
+    - if: $CI_MERGE_REQUEST_EVENT_TYPE == 'merge_train'
 
 lint:go-mod:
   extends: .lint-default
