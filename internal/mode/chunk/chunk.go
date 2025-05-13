@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
 )
 
@@ -194,6 +195,17 @@ func Run(buildOpts shared.BuildOpts) error {
 		return err
 	}
 
+	s := streamer.NewStdout()
+
+	streamErr := s.StreamSingle(&streamer.IndexerVersionInfo{
+		Version:   buildOpts.Version,
+		BuildTime: buildOpts.BuildTime,
+	})
+	if streamErr != nil {
+		slog.Error("failed to stream indexer version info", "error", streamErr)
+		return nil
+	}
+
 	switch conn.GetAdapterType() {
 	case PostgreSQLAdapter:
 		pgConn := conn.(PostgreSQLConnection)
@@ -207,6 +219,22 @@ func Run(buildOpts shared.BuildOpts) error {
 		esConn := conn.(ElasticsearchConnection)
 
 		slog.Debug("parsed elasticsearch connection", "connection", esConn)
+	}
+
+	streamErr = s.Stream([]streamer.Record{
+		&streamer.IndexedChunkInfo{
+			ID: "123",
+		},
+		&streamer.IndexedChunkInfo{
+			ID: "567",
+		},
+	})
+	if streamErr != nil {
+		slog.Error("failed to stream indexed chunk info", "error", streamErr)
+	}
+
+	if err := s.Close(); err != nil {
+		slog.Error("failed to close streamer", "error", err)
 	}
 
 	return nil
