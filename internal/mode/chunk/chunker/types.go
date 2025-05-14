@@ -1,14 +1,18 @@
 package chunker
 
+// ChunkOptions contains configuration for the chunking process
 type ChunkOptions struct {
-	ChunkSize uint16 `json:"chunk_size"`
+	ChunkSize    uint16 `json:"chunk_size"`
+	ChunkOverlap uint16 `json:"chunk_overlap"`
 }
 
+// File represents a file to be chunked
 type File struct {
 	FilePath string `json:"file_path"`
 	Content  string `json:"content"`
 }
 
+// Chunk represents a chunk of content from a file
 type Chunk struct {
 	FilePath    string `json:"file_path"`
 	ContentType string `json:"content_type"`
