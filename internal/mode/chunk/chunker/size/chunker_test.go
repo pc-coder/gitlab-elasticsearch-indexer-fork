@@ -35,16 +35,31 @@ If the split does not occur at a new line, the simple chunker
 const simpleChunkerTestChunk3 = `will try to split at the last new line index.
 `
 
-func TestChunkContent(t *testing.T) {
+func TestChunkFile(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{
 		ChunkSize: 200,
 	}
 
+	file := chunker.File{
+		FilePath: "test-file.txt",
+		Content:  simpleChunkerTestContent,
+	}
+
 	sizeChunker := New(options)
-	chunks := sizeChunker.ChunkContent(simpleChunkerTestContent, "test-file.txt")
+	chunks := sizeChunker.ChunkFile(file)
 	require.Len(t, chunks, 3)
+
+	// Test values that are the same in all chunks
+	for _, chunk := range chunks {
+		require.Equal(t, file.FilePath, chunk.FilePath)
+		require.Equal(t, chunker.FileContentType, chunk.ContentType)
+		require.Equal(t, file.FilePath, chunk.ContentName)
+		require.Equal(t, "", chunk.Language)
+	}
+
+	// Test values related to the chunk content
 
 	chunk1 := chunks[0]
 	expectedChunk1StartByte := 0
@@ -52,9 +67,6 @@ func TestChunkContent(t *testing.T) {
 	require.Equal(t, simpleChunkerTestChunk1, chunk1.Content)
 	require.Equal(t, expectedChunk1StartByte, chunk1.StartByte)
 	require.Equal(t, expectedChunk1Length, chunk1.Length)
-	require.Equal(t, "test-file.txt", chunk1.FilePath)
-	require.Equal(t, "file", chunk1.ContentType)
-	require.Equal(t, "test-file.txt", chunk1.ContentName)
 
 	chunk2 := chunks[1]
 	expectedChunk2StartByte := len(simpleChunkerTestChunk1)
@@ -62,7 +74,6 @@ func TestChunkContent(t *testing.T) {
 	require.Equal(t, simpleChunkerTestChunk2, chunk2.Content)
 	require.Equal(t, expectedChunk2StartByte, chunk2.StartByte)
 	require.Equal(t, expectedChunk2Length, chunk2.Length)
-	require.Equal(t, "test-file.txt", chunk2.FilePath)
 
 	chunk3 := chunks[2]
 	expectedChunk3StartByte := len(simpleChunkerTestChunk1) + len(simpleChunkerTestChunk2)
@@ -70,7 +81,6 @@ func TestChunkContent(t *testing.T) {
 	require.Equal(t, simpleChunkerTestChunk3, chunk3.Content)
 	require.Equal(t, expectedChunk3StartByte, chunk3.StartByte)
 	require.Equal(t, expectedChunk3Length, chunk3.Length)
-	require.Equal(t, "test-file.txt", chunk3.FilePath)
 }
 
 func TestChunkFiles(t *testing.T) {
@@ -119,14 +129,19 @@ func TestEmptyFiles(t *testing.T) {
 	require.Empty(t, chunks)
 }
 
-func TestEmptyContent(t *testing.T) {
+func TestEmptyFile(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{
 		ChunkSize: 200,
 	}
 
+	file := chunker.File{
+		FilePath: "empty-file.txt",
+		Content:  "",
+	}
+
 	sizeChunker := New(options)
-	chunks := sizeChunker.ChunkContent("", "empty-file.txt")
+	chunks := sizeChunker.ChunkFile(file)
 	require.Empty(t, chunks)
 }

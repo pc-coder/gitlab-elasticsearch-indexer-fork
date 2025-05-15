@@ -26,15 +26,25 @@ func (c *Chunker) ChunkFiles(files []chunker.File) []chunker.Chunk {
 
 	var chunks []chunker.Chunk
 	for _, file := range files {
-		fileChunks := c.ChunkContent(file.Content, file.FilePath)
+		fileChunks := c.ChunkFile(file)
 		chunks = append(chunks, fileChunks...)
 	}
 
 	return chunks
 }
 
-// ChunkContent implements the chunker.Chunker interface
-func (c *Chunker) ChunkContent(content string, filePath string) []chunker.Chunk {
+// ChunkFile implements the chunker.Chunker interface
+func (c *Chunker) ChunkFile(file chunker.File) []chunker.Chunk {
+	baseChunkInfo := chunker.Chunk{
+		FilePath:    file.FilePath,
+		ContentType: chunker.FileContentType,
+		ContentName: file.FilePath,
+		Language:    "",
+	}
+	return c.chunkContent(file.Content, baseChunkInfo)
+}
+
+func (c *Chunker) chunkContent(content string, baseChunkInfo chunker.Chunk) []chunker.Chunk {
 	var chunks []chunker.Chunk
 
 	chunkSize := int(c.options.ChunkSize)
@@ -52,42 +62,24 @@ func (c *Chunker) ChunkContent(content string, filePath string) []chunker.Chunk 
 		}
 
 		if contentLength <= chunkSize {
-			chunk := chunker.Chunk{
-				FilePath:    filePath,
-				ContentType: "file",
-				ContentName: filePath,
-				Language:    "",
-				Content:     remainingContent,
-				StartByte:   startByte,
-				Length:      len(remainingContent),
-			}
-			chunks = append(chunks, chunk)
+			chunks = append(chunks, c.buildChunk(baseChunkInfo, remainingContent, startByte))
 
 			// we've reached the end of the content
 			break
 		}
 
 		endIndex := chunkSize
-		chunkContent := remainingContent[0:endIndex]
-		lastNewlineIndex := strings.LastIndex(chunkContent, "\n")
+		chunkText := remainingContent[0:endIndex]
+		lastNewlineIndex := strings.LastIndex(chunkText, "\n")
 
 		// if there is a new line, use the last new line as the actual end index
 		// This way we ensure chunks break at natural line boundaries
 		if lastNewlineIndex != -1 {
 			endIndex = lastNewlineIndex + 1 // +1 to include the newline character in the current chunk
-			chunkContent = remainingContent[0:endIndex]
+			chunkText = remainingContent[0:endIndex]
 		}
 
-		chunk := chunker.Chunk{
-			FilePath:    filePath,
-			ContentType: "file",
-			ContentName: filePath,
-			Language:    "",
-			Content:     chunkContent,
-			StartByte:   startByte,
-			Length:      len(chunkContent),
-		}
-		chunks = append(chunks, chunk)
+		chunks = append(chunks, c.buildChunk(baseChunkInfo, chunkText, startByte))
 
 		// move the startByte, and set the remainingContent
 		startByte = startByte + endIndex
@@ -95,4 +87,16 @@ func (c *Chunker) ChunkContent(content string, filePath string) []chunker.Chunk 
 	}
 
 	return chunks
+}
+
+func (c *Chunker) buildChunk(baseChunkInfo chunker.Chunk, chunkText string, startByte int) chunker.Chunk {
+	return chunker.Chunk{
+		FilePath:    baseChunkInfo.FilePath,
+		ContentType: baseChunkInfo.ContentType,
+		ContentName: baseChunkInfo.ContentName,
+		Language:    baseChunkInfo.Language,
+		Content:     chunkText,
+		StartByte:   startByte,
+		Length:      len(chunkText),
+	}
 }
