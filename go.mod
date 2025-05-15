@@ -1,6 +1,6 @@
 module gitlab.com/gitlab-org/gitlab-elasticsearch-indexer
 
-go 1.23.0
+go 1.24.2
 
 require (
 	github.com/aws/aws-sdk-go v1.55.7
