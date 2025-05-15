@@ -35,6 +35,37 @@ If the split does not occur at a new line, the simple chunker
 const simpleChunkerTestChunk3 = `will try to split at the last new line index.
 `
 
+// Tests for New function
+
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	options := chunker.ChunkOptions{
+		ChunkSize:    200,
+		ChunkOverlap: 0,
+	}
+
+	sizeChunker, err := New(options)
+	require.NotNil(t, sizeChunker)
+	require.NoError(t, err)
+}
+
+func TestNewWithTooLargeChunkOverlap(t *testing.T) {
+	t.Parallel()
+
+	options := chunker.ChunkOptions{
+		ChunkSize:    10,
+		ChunkOverlap: 10,
+	}
+
+	sizeChunker, err := New(options)
+	require.Nil(t, sizeChunker)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "chunk overlap (10) must be less than chunk size (10)")
+}
+
+// Tests for ChunkFile function
+
 func TestChunkFile(t *testing.T) {
 	t.Parallel()
 
@@ -47,7 +78,7 @@ func TestChunkFile(t *testing.T) {
 		Content:  simpleChunkerTestContent,
 	}
 
-	sizeChunker := New(options)
+	sizeChunker, _ := New(options)
 	chunks := sizeChunker.ChunkFile(file)
 	require.Len(t, chunks, 3)
 
@@ -59,7 +90,7 @@ func TestChunkFile(t *testing.T) {
 		require.Equal(t, "", chunk.Language)
 	}
 
-	// Test values related to the chunk content
+	// Test values related to the chunk
 
 	chunk1 := chunks[0]
 	expectedChunk1StartByte := 0
@@ -83,6 +114,55 @@ func TestChunkFile(t *testing.T) {
 	require.Equal(t, expectedChunk3Length, chunk3.Length)
 }
 
+func TestChunkFileWithOverlap(t *testing.T) {
+	t.Parallel()
+
+	options := chunker.ChunkOptions{
+		ChunkSize:    5,
+		ChunkOverlap: 1,
+	}
+
+	file := chunker.File{
+		FilePath: "test-file.txt",
+		Content:  "1234567890",
+	}
+
+	sizeChunker, _ := New(options)
+	chunks := sizeChunker.ChunkFile(file)
+	require.Len(t, chunks, 3)
+
+	chunk1 := chunks[0]
+	require.Equal(t, "12345", chunk1.Content)
+	require.Equal(t, 0, chunk1.StartByte)
+
+	chunk2 := chunks[1]
+	require.Equal(t, "56789", chunk2.Content)
+	require.Equal(t, 4, chunk2.StartByte)
+
+	chunk3 := chunks[2]
+	require.Equal(t, "90", chunk3.Content)
+	require.Equal(t, 8, chunk3.StartByte)
+}
+
+func TestEmptyFile(t *testing.T) {
+	t.Parallel()
+
+	options := chunker.ChunkOptions{
+		ChunkSize: 200,
+	}
+
+	file := chunker.File{
+		FilePath: "empty-file.txt",
+		Content:  "",
+	}
+
+	sizeChunker, _ := New(options)
+	chunks := sizeChunker.ChunkFile(file)
+	require.Empty(t, chunks)
+}
+
+// Tests for ChunkFiles function
+
 func TestChunkFiles(t *testing.T) {
 	t.Parallel()
 
@@ -101,7 +181,7 @@ func TestChunkFiles(t *testing.T) {
 		},
 	}
 
-	sizeChunker := New(options)
+	sizeChunker, _ := New(options)
 	chunks := sizeChunker.ChunkFiles(files)
 
 	// First file should generate 1 chunk, second file should generate 3 chunks
@@ -124,24 +204,7 @@ func TestEmptyFiles(t *testing.T) {
 		ChunkSize: 200,
 	}
 
-	sizeChunker := New(options)
+	sizeChunker, _ := New(options)
 	chunks := sizeChunker.ChunkFiles([]chunker.File{})
-	require.Empty(t, chunks)
-}
-
-func TestEmptyFile(t *testing.T) {
-	t.Parallel()
-
-	options := chunker.ChunkOptions{
-		ChunkSize: 200,
-	}
-
-	file := chunker.File{
-		FilePath: "empty-file.txt",
-		Content:  "",
-	}
-
-	sizeChunker := New(options)
-	chunks := sizeChunker.ChunkFile(file)
 	require.Empty(t, chunks)
 }

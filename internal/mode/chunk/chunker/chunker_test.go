@@ -16,7 +16,7 @@ func TestChunkerInterface(t *testing.T) {
 	}
 
 	// Test that the size chunker correctly implements the Chunker interface
-	var sizeChunker chunker.Chunker = size.New(options)
+	sizeChunker, _ := size.New(options)
 	require.NotNil(t, sizeChunker)
 
 	// Test chunking a simple file

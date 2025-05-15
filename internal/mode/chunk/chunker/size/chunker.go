@@ -1,6 +1,7 @@
 package size
 
 import (
+	"fmt"
 	"strings"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
@@ -12,10 +13,23 @@ type Chunker struct {
 }
 
 // New creates a new size-based chunker with the provided options
-func New(options chunker.ChunkOptions) chunker.Chunker {
-	return &Chunker{
-		options: options,
+func New(options chunker.ChunkOptions) (chunker.Chunker, error) {
+	chunkSize := options.ChunkSize
+	if chunkSize <= 0 {
+		chunkSize = chunker.DefaultChunkSize
 	}
+
+	// If chunk overlap is greater than chunk size, return an error
+	if options.ChunkOverlap >= chunkSize {
+		return nil, fmt.Errorf("chunk overlap (%d) must be less than chunk size (%d)", options.ChunkOverlap, chunkSize)
+	}
+
+	return &Chunker{
+		options: chunker.ChunkOptions{
+			ChunkSize:    options.ChunkSize,
+			ChunkOverlap: options.ChunkOverlap,
+		},
+	}, nil
 }
 
 // ChunkFiles implements the chunker.Chunker interface
@@ -48,10 +62,6 @@ func (c *Chunker) chunkContent(content string, baseChunkInfo chunker.Chunk) []ch
 	var chunks []chunker.Chunk
 
 	chunkSize := int(c.options.ChunkSize)
-	if chunkSize <= 0 {
-		// Default to 1000 if not specified
-		chunkSize = 1000
-	}
 
 	remainingContent := content
 	startByte := 0
@@ -81,9 +91,17 @@ func (c *Chunker) chunkContent(content string, baseChunkInfo chunker.Chunk) []ch
 
 		chunks = append(chunks, c.buildChunk(baseChunkInfo, chunkText, startByte))
 
-		// move the startByte, and set the remainingContent
-		startByte = startByte + endIndex
-		remainingContent = remainingContent[endIndex:]
+		// Move the startByte, and set the remainingContent
+		if c.options.ChunkOverlap > 0 {
+			// If a ChunkOverlap is set, we make sure the start of the next chunk
+			// overlaps with the end of this current chunk
+			endIndexWithOverlap := endIndex - int(c.options.ChunkOverlap)
+			startByte = startByte + endIndexWithOverlap
+			remainingContent = remainingContent[endIndexWithOverlap:]
+		} else {
+			startByte = startByte + endIndex
+			remainingContent = remainingContent[endIndex:]
+		}
 	}
 
 	return chunks
