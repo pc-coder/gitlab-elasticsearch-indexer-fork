@@ -1,11 +1,13 @@
 package chunk
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
@@ -51,6 +53,7 @@ type Options struct {
 	ChunkSize     uint16       `json:"chunk_size"`
 	ChunkOverlap  uint16       `json:"chunk_overlap"`
 	GitalyConfig  GitalyConfig `json:"gitaly_config"`
+	Timeout       string       `json:"timeout"`
 }
 
 type PostgreSQLConnection struct {
@@ -188,6 +191,17 @@ func Run(buildOpts shared.BuildOpts) error {
 	if err := decoder.Decode(&options); err != nil {
 		return fmt.Errorf("failed to parse options: %w", err)
 	}
+
+	timeout, err := time.ParseDuration(options.Timeout)
+	if err != nil {
+		return fmt.Errorf("failed to parse Timeout: %v with error %w", options.Timeout, err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	slog.Debug("created ctx", "ctx", ctx)
+	// TODO: Use context for all indexing/parsing operations.
 
 	// Parse connection parameters
 	conn, err := parseConnection(cmdOpts.AdapterType, cmdOpts.ConnectionJSON)
