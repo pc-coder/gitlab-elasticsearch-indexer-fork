@@ -1,6 +1,7 @@
 package size
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -33,15 +34,23 @@ func New(options chunker.ChunkOptions) (chunker.Chunker, error) {
 }
 
 // ChunkFiles implements the chunker.Chunker interface
-func (c *Chunker) ChunkFiles(files []chunker.File) []chunker.Chunk {
+func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) []chunker.Chunk {
 	if len(files) == 0 {
 		return []chunker.Chunk{}
 	}
 
 	var chunks []chunker.Chunk
+
 	for _, file := range files {
-		fileChunks := c.chunkFile(file)
-		chunks = append(chunks, fileChunks...)
+		select {
+		case <-ctx.Done():
+			// If the context is done (e.g., it was cancelled due to timeout)
+			// Stop processing files but return the chunks we have so far
+			return chunks
+		default:
+			fileChunks := c.chunkFile(file)
+			chunks = append(chunks, fileChunks...)
+		}
 	}
 
 	return chunks

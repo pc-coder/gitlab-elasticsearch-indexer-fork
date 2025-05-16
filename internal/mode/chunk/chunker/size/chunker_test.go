@@ -1,7 +1,9 @@
 package size
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
@@ -58,7 +60,7 @@ func TestNewWithZeroChunkSize(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{
-		ChunkSize:    0,
+		ChunkSize: 0,
 	}
 
 	files := []chunker.File{
@@ -74,7 +76,7 @@ func TestNewWithZeroChunkSize(t *testing.T) {
 	sizeChunker, err := New(options)
 	require.NoError(t, err)
 
-	chunks := sizeChunker.ChunkFiles(files)
+	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
 	require.Len(t, chunks, 1)
 }
 
@@ -113,7 +115,7 @@ func TestChunkFiles(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(files)
+	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
 
 	// First file should generate 1 chunk, second file should generate 3 chunks
 	require.Len(t, chunks, 4)
@@ -174,7 +176,7 @@ func TestChunkFilesWithOverlap(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(files)
+	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
 	require.Len(t, chunks, 3)
 
 	chunk1 := chunks[0]
@@ -198,6 +200,32 @@ func TestChunkFilesEmpty(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles([]chunker.File{})
+	chunks := sizeChunker.ChunkFiles(context.TODO(), []chunker.File{})
+	require.Empty(t, chunks)
+}
+
+func TestChunkFilesWithTimeoutContext(t *testing.T) {
+	t.Parallel()
+
+	files := []chunker.File{
+		{
+			Path:    "file1.txt",
+			Content: "This is a short file",
+		},
+	}
+
+	options := chunker.ChunkOptions{
+		ChunkSize: 200,
+	}
+	sizeChunker, _ := New(options)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Microsecond)
+	defer cancel()
+
+	time.Sleep(1 * time.Millisecond)
+
+	// At this point, the context already timed out,
+	// so we are expecting this to return an empty chunk list
+	chunks := sizeChunker.ChunkFiles(ctx, files)
 	require.Empty(t, chunks)
 }

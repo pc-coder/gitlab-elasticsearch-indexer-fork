@@ -244,7 +244,7 @@ func Run(buildOpts shared.BuildOpts) error {
 		},
 	}
 
-	chunks := sizeChunker.ChunkFiles(files)
+	chunks := sizeChunker.ChunkFiles(ctx, files)
 	slog.Debug("chunked files", "count", len(chunks))
 
 	// For demonstration purposes, log the connection info
