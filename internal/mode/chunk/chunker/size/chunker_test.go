@@ -45,8 +45,12 @@ func TestNew(t *testing.T) {
 		ChunkOverlap: 0,
 	}
 
+	// Test that the size chunker correctly implements the Chunker interface
 	sizeChunker, err := New(options)
-	require.NotNil(t, sizeChunker)
+
+	assertions := require.New(t)
+	assertions.Implements((*chunker.Chunker)(nil), sizeChunker)
+
 	require.NoError(t, err)
 }
 
@@ -64,57 +68,73 @@ func TestNewWithTooLargeChunkOverlap(t *testing.T) {
 	require.Contains(t, err.Error(), "chunk overlap (10) must be less than chunk size (10)")
 }
 
-// Tests for ChunkFile function
+// Tests for ChunkFiles function
 
-func TestChunkFile(t *testing.T) {
+func TestChunkFiles(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{
 		ChunkSize: 200,
 	}
 
-	file := chunker.File{
-		FilePath: "test-file.txt",
-		Content:  simpleChunkerTestContent,
+	files := []chunker.File{
+		{
+			Path:    "file1.txt",
+			Content: "This is a short file",
+		},
+		{
+			Path:    "file2.txt",
+			Content: simpleChunkerTestContent,
+		},
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFile(file)
-	require.Len(t, chunks, 3)
+	chunks := sizeChunker.ChunkFiles(files)
 
-	// Test values that are the same in all chunks
-	for _, chunk := range chunks {
-		require.Equal(t, file.FilePath, chunk.FilePath)
-		require.Equal(t, chunker.FileContentType, chunk.ContentType)
-		require.Equal(t, file.FilePath, chunk.ContentName)
+	// First file should generate 1 chunk, second file should generate 3 chunks
+	require.Len(t, chunks, 4)
+
+	// Check first file's chunk
+	file1chunk := chunks[0]
+	require.Equal(t, "file1.txt", file1chunk.Path)
+	require.Equal(t, chunker.FileContentType, file1chunk.Type)
+	require.Equal(t, "file1.txt", file1chunk.Name)
+	require.Equal(t, "", file1chunk.Language)
+	require.Equal(t, "This is a short file", file1chunk.Content)
+	require.Equal(t, 0, file1chunk.StartByte)
+	require.Equal(t, len(files[0].Content), file1chunk.Length)
+
+	// Check that the second file's chunks are correct
+	for _, chunk := range chunks[1:3] {
+		require.Equal(t, "file2.txt", chunk.Path)
+		require.Equal(t, chunker.FileContentType, chunk.Type)
+		require.Equal(t, "file2.txt", chunk.Name)
 		require.Equal(t, "", chunk.Language)
 	}
 
-	// Test values related to the chunk
-
-	chunk1 := chunks[0]
+	file2chunk1 := chunks[1]
 	expectedChunk1StartByte := 0
 	expectedChunk1Length := len(simpleChunkerTestChunk1)
-	require.Equal(t, simpleChunkerTestChunk1, chunk1.Content)
-	require.Equal(t, expectedChunk1StartByte, chunk1.StartByte)
-	require.Equal(t, expectedChunk1Length, chunk1.Length)
+	require.Equal(t, simpleChunkerTestChunk1, file2chunk1.Content)
+	require.Equal(t, expectedChunk1StartByte, file2chunk1.StartByte)
+	require.Equal(t, expectedChunk1Length, file2chunk1.Length)
 
-	chunk2 := chunks[1]
+	file2chunk2 := chunks[2]
 	expectedChunk2StartByte := len(simpleChunkerTestChunk1)
 	expectedChunk2Length := len(simpleChunkerTestChunk2)
-	require.Equal(t, simpleChunkerTestChunk2, chunk2.Content)
-	require.Equal(t, expectedChunk2StartByte, chunk2.StartByte)
-	require.Equal(t, expectedChunk2Length, chunk2.Length)
+	require.Equal(t, simpleChunkerTestChunk2, file2chunk2.Content)
+	require.Equal(t, expectedChunk2StartByte, file2chunk2.StartByte)
+	require.Equal(t, expectedChunk2Length, file2chunk2.Length)
 
-	chunk3 := chunks[2]
+	file2chunk3 := chunks[3]
 	expectedChunk3StartByte := len(simpleChunkerTestChunk1) + len(simpleChunkerTestChunk2)
 	expectedChunk3Length := len(simpleChunkerTestChunk3)
-	require.Equal(t, simpleChunkerTestChunk3, chunk3.Content)
-	require.Equal(t, expectedChunk3StartByte, chunk3.StartByte)
-	require.Equal(t, expectedChunk3Length, chunk3.Length)
+	require.Equal(t, simpleChunkerTestChunk3, file2chunk3.Content)
+	require.Equal(t, expectedChunk3StartByte, file2chunk3.StartByte)
+	require.Equal(t, expectedChunk3Length, file2chunk3.Length)
 }
 
-func TestChunkFileWithOverlap(t *testing.T) {
+func TestChunkFilesWithOverlap(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{
@@ -122,13 +142,15 @@ func TestChunkFileWithOverlap(t *testing.T) {
 		ChunkOverlap: 1,
 	}
 
-	file := chunker.File{
-		FilePath: "test-file.txt",
-		Content:  "1234567890",
+	files := []chunker.File{
+		{
+			Path:    "test-file.txt",
+			Content: "1234567890",
+		},
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFile(file)
+	chunks := sizeChunker.ChunkFiles(files)
 	require.Len(t, chunks, 3)
 
 	chunk1 := chunks[0]
@@ -144,60 +166,7 @@ func TestChunkFileWithOverlap(t *testing.T) {
 	require.Equal(t, 8, chunk3.StartByte)
 }
 
-func TestEmptyFile(t *testing.T) {
-	t.Parallel()
-
-	options := chunker.ChunkOptions{
-		ChunkSize: 200,
-	}
-
-	file := chunker.File{
-		FilePath: "empty-file.txt",
-		Content:  "",
-	}
-
-	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFile(file)
-	require.Empty(t, chunks)
-}
-
-// Tests for ChunkFiles function
-
-func TestChunkFiles(t *testing.T) {
-	t.Parallel()
-
-	options := chunker.ChunkOptions{
-		ChunkSize: 200,
-	}
-
-	files := []chunker.File{
-		{
-			FilePath: "file1.txt",
-			Content:  "This is a short file",
-		},
-		{
-			FilePath: "file2.txt",
-			Content:  simpleChunkerTestContent,
-		},
-	}
-
-	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(files)
-
-	// First file should generate 1 chunk, second file should generate 3 chunks
-	require.Len(t, chunks, 4)
-
-	// Check first file's chunk
-	require.Equal(t, "file1.txt", chunks[0].FilePath)
-	require.Equal(t, "This is a short file", chunks[0].Content)
-
-	// Check that the second file's chunks are correct
-	require.Equal(t, "file2.txt", chunks[1].FilePath)
-	require.Equal(t, "file2.txt", chunks[2].FilePath)
-	require.Equal(t, "file2.txt", chunks[3].FilePath)
-}
-
-func TestEmptyFiles(t *testing.T) {
+func TestChunkFilesEmpty(t *testing.T) {
 	t.Parallel()
 
 	options := chunker.ChunkOptions{

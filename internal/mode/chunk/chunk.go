@@ -236,8 +236,8 @@ func Run(buildOpts shared.BuildOpts) error {
 	// In a real implementation, you would get files from Git/Gitaly
 	files := []chunker.File{
 		{
-			FilePath: "example.txt",
-			Content:  "This is an example file for demonstration",
+			Path:    "example.txt",
+			Content: "This is an example file for demonstration",
 		},
 	}
 

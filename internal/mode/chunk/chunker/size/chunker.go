@@ -40,20 +40,19 @@ func (c *Chunker) ChunkFiles(files []chunker.File) []chunker.Chunk {
 
 	var chunks []chunker.Chunk
 	for _, file := range files {
-		fileChunks := c.ChunkFile(file)
+		fileChunks := c.chunkFile(file)
 		chunks = append(chunks, fileChunks...)
 	}
 
 	return chunks
 }
 
-// ChunkFile implements the chunker.Chunker interface
-func (c *Chunker) ChunkFile(file chunker.File) []chunker.Chunk {
+func (c *Chunker) chunkFile(file chunker.File) []chunker.Chunk {
 	baseChunkInfo := chunker.Chunk{
-		FilePath:    file.FilePath,
-		ContentType: chunker.FileContentType,
-		ContentName: file.FilePath,
-		Language:    "",
+		Path:     file.Path,
+		Type:     chunker.FileContentType,
+		Name:     file.Path,
+		Language: "",
 	}
 	return c.chunkContent(file.Content, baseChunkInfo)
 }
@@ -109,12 +108,12 @@ func (c *Chunker) chunkContent(content string, baseChunkInfo chunker.Chunk) []ch
 
 func (c *Chunker) buildChunk(baseChunkInfo chunker.Chunk, chunkText string, startByte int) chunker.Chunk {
 	return chunker.Chunk{
-		FilePath:    baseChunkInfo.FilePath,
-		ContentType: baseChunkInfo.ContentType,
-		ContentName: baseChunkInfo.ContentName,
-		Language:    baseChunkInfo.Language,
-		Content:     chunkText,
-		StartByte:   startByte,
-		Length:      len(chunkText),
+		Path:      baseChunkInfo.Path,
+		Type:      baseChunkInfo.Type,
+		Name:      baseChunkInfo.Name,
+		Language:  baseChunkInfo.Language,
+		Content:   chunkText,
+		StartByte: startByte,
+		Length:    len(chunkText),
 	}
 }
