@@ -76,7 +76,8 @@ func TestNewWithZeroChunkSize(t *testing.T) {
 	sizeChunker, err := New(options)
 	require.NoError(t, err)
 
-	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
+	chunks, err := sizeChunker.ChunkFiles(context.TODO(), files)
+	require.NoError(t, err)
 	require.Len(t, chunks, 1)
 }
 
@@ -115,7 +116,8 @@ func TestChunkFiles(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
+	chunks, err := sizeChunker.ChunkFiles(context.TODO(), files)
+	require.NoError(t, err)
 
 	// First file should generate 1 chunk, second file should generate 3 chunks
 	require.Len(t, chunks, 4)
@@ -176,7 +178,8 @@ func TestChunkFilesWithOverlap(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(context.TODO(), files)
+	chunks, err := sizeChunker.ChunkFiles(context.TODO(), files)
+	require.NoError(t, err)
 	require.Len(t, chunks, 3)
 
 	chunk1 := chunks[0]
@@ -200,7 +203,8 @@ func TestChunkFilesEmpty(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks := sizeChunker.ChunkFiles(context.TODO(), []chunker.File{})
+	chunks, err := sizeChunker.ChunkFiles(context.TODO(), []chunker.File{})
+	require.NoError(t, err)
 	require.Empty(t, chunks)
 }
 
@@ -225,7 +229,8 @@ func TestChunkFilesWithTimeoutContext(t *testing.T) {
 	time.Sleep(1 * time.Millisecond)
 
 	// At this point, the context already timed out,
-	// so we are expecting this to return an empty chunk list
-	chunks := sizeChunker.ChunkFiles(ctx, files)
-	require.Empty(t, chunks)
+	// so we are expecting this to return an error
+	chunks, err := sizeChunker.ChunkFiles(ctx, files)
+	require.Error(t, err)
+	require.Nil(t, chunks)
 }

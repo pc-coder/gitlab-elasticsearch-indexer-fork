@@ -34,9 +34,9 @@ func New(options chunker.ChunkOptions) (chunker.Chunker, error) {
 }
 
 // ChunkFiles implements the chunker.Chunker interface
-func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) []chunker.Chunk {
+func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) ([]chunker.Chunk, error) {
 	if len(files) == 0 {
-		return []chunker.Chunk{}
+		return nil, nil
 	}
 
 	var chunks []chunker.Chunk
@@ -45,15 +45,14 @@ func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) []chunke
 		select {
 		case <-ctx.Done():
 			// If the context is done (e.g., it was cancelled due to timeout)
-			// Stop processing files but return the chunks we have so far
-			return chunks
+			return nil, ctx.Err()
 		default:
 			fileChunks := c.chunkFile(file)
 			chunks = append(chunks, fileChunks...)
 		}
 	}
 
-	return chunks
+	return chunks, nil
 }
 
 func (c *Chunker) chunkFile(file chunker.File) []chunker.Chunk {

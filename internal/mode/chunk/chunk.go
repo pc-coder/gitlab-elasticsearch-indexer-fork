@@ -244,8 +244,11 @@ func Run(buildOpts shared.BuildOpts) error {
 		},
 	}
 
-	chunks := sizeChunker.ChunkFiles(ctx, files)
-	slog.Debug("chunked files", "count", len(chunks))
+	chunks, err := sizeChunker.ChunkFiles(ctx, files)
+	if err != nil {
+		return fmt.Errorf("failed to chunk files: with error %w", err)
+	}
+	slog.Debug("chunked files", "count", len(chunks), "chunks", chunks)
 
 	// For demonstration purposes, log the connection info
 	switch conn.GetAdapterType() {
