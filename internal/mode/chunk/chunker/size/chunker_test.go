@@ -54,6 +54,30 @@ func TestNew(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestNewWithZeroChunkSize(t *testing.T) {
+	t.Parallel()
+
+	options := chunker.ChunkOptions{
+		ChunkSize:    0,
+	}
+
+	files := []chunker.File{
+		{
+			Path:    "file1.txt",
+			Content: "This is a short file",
+		},
+	}
+
+	// Test that this does not result in an infinite loop,
+	// since the chunk size will be overridden with the default chunk size value
+
+	sizeChunker, err := New(options)
+	require.NoError(t, err)
+
+	chunks := sizeChunker.ChunkFiles(files)
+	require.Len(t, chunks, 1)
+}
+
 func TestNewWithTooLargeChunkOverlap(t *testing.T) {
 	t.Parallel()
 

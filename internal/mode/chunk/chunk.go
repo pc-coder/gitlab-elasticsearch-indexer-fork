@@ -230,7 +230,10 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create a size chunker directly
-	sizeChunker, _ := size.New(chunkOpts)
+	sizeChunker, err := size.New(chunkOpts)
+	if err != nil {
+		return fmt.Errorf("failed to create SizeChunker: with error %w", err)
+	}
 
 	// Example of how to use the chunker
 	// In a real implementation, you would get files from Git/Gitaly

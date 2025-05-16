@@ -26,7 +26,7 @@ func New(options chunker.ChunkOptions) (chunker.Chunker, error) {
 
 	return &Chunker{
 		options: chunker.ChunkOptions{
-			ChunkSize:    options.ChunkSize,
+			ChunkSize:    chunkSize,
 			ChunkOverlap: options.ChunkOverlap,
 		},
 	}, nil
