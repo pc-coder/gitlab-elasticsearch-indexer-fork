@@ -1,10 +1,12 @@
 package chunker
 
 // ContentType represents the type of content in a chunk
-type ContentType string
+type ContentType int
 
+// Set file content type as 1 for now
+// Later on, we will get this value from a map coming from Ruby
 const (
-	FileContentType ContentType = "file"
+	FileContentType ContentType = 1
 )
 
 // Set the default chunk size to 1000
