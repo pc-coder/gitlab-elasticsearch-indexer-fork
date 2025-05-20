@@ -11,28 +11,16 @@ import (
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/size"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
 )
 
-// AdapterType represents the type of adapter to use
-type AdapterType string
-
-const (
-	PostgreSQLAdapter    AdapterType = "postgresql"
-	OpenSearchAdapter    AdapterType = "opensearch"
-	ElasticsearchAdapter AdapterType = "elasticsearch"
-)
-
-var validAdapters = [...]AdapterType{
-	PostgreSQLAdapter,
-	OpenSearchAdapter,
-	ElasticsearchAdapter,
-}
-
-// Connection is the base interface for all connection types
-type Connection interface {
-	GetAdapterType() AdapterType
+var validAdapters = [...]types.AdapterType{
+	types.PostgreSQLAdapter,
+	types.OpenSearchAdapter,
+	types.ElasticsearchAdapter,
 }
 
 type GitalyConfig struct {
@@ -58,36 +46,7 @@ type Options struct {
 	Timeout       string       `json:"timeout"`
 }
 
-type PostgreSQLConnection struct {
-	Host     string `json:"host"`
-	Port     uint16 `json:"port"`
-	User     string `json:"user"`
-	Password string `json:"password"`
-	Database string `json:"database"`
-	Table    string `json:"table"`
-}
-
-type OpenSearchConnection struct {
-	// OpenSearch-specific connection parameters
-}
-
-type ElasticsearchConnection struct {
-	// Elasticsearch-specific connection parameters
-}
-
-func (c PostgreSQLConnection) GetAdapterType() AdapterType {
-	return PostgreSQLAdapter
-}
-
-func (c OpenSearchConnection) GetAdapterType() AdapterType {
-	return OpenSearchAdapter
-}
-
-func (c ElasticsearchConnection) GetAdapterType() AdapterType {
-	return ElasticsearchAdapter
-}
-
-func decodeConnection[T any](connectionJSON string, adapterType AdapterType) (T, error) {
+func decodeConnection[T any](connectionJSON string, adapterType types.AdapterType) (T, error) {
 	var result T
 	decoder := json.NewDecoder(strings.NewReader(connectionJSON))
 	decoder.DisallowUnknownFields()
@@ -100,24 +59,24 @@ func decodeConnection[T any](connectionJSON string, adapterType AdapterType) (T,
 }
 
 // parseConnection parses the connection JSON string based on the adapter type
-func parseConnection(adapterType AdapterType, connectionJSON string) (Connection, error) {
+func parseConnection(adapterType types.AdapterType, connectionJSON string) (types.Connection, error) {
 	switch adapterType {
-	case PostgreSQLAdapter:
-		result, err := decodeConnection[PostgreSQLConnection](connectionJSON, adapterType)
+	case types.PostgreSQLAdapter:
+		result, err := decodeConnection[types.PostgreSQLConnection](connectionJSON, adapterType)
 		if err != nil {
 			return nil, err
 		}
 		return result, nil
 
-	case OpenSearchAdapter:
-		result, err := decodeConnection[OpenSearchConnection](connectionJSON, adapterType)
+	case types.OpenSearchAdapter:
+		result, err := decodeConnection[types.OpenSearchConnection](connectionJSON, adapterType)
 		if err != nil {
 			return nil, err
 		}
 		return result, nil
 
-	case ElasticsearchAdapter:
-		result, err := decodeConnection[ElasticsearchConnection](connectionJSON, adapterType)
+	case types.ElasticsearchAdapter:
+		result, err := decodeConnection[types.ElasticsearchConnection](connectionJSON, adapterType)
 		if err != nil {
 			return nil, err
 		}
@@ -128,7 +87,7 @@ func parseConnection(adapterType AdapterType, connectionJSON string) (Connection
 	}
 }
 
-func isValidAdapter(adapter AdapterType) bool {
+func isValidAdapter(adapter types.AdapterType) bool {
 	for _, validAdapter := range validAdapters {
 		if adapter == validAdapter {
 			return true
@@ -139,7 +98,7 @@ func isValidAdapter(adapter AdapterType) bool {
 
 // CommandOptions contains all the parsed command-line flags
 type CommandOptions struct {
-	AdapterType    AdapterType
+	AdapterType    types.AdapterType
 	OptionsJSON    string
 	ConnectionJSON string
 }
@@ -171,7 +130,7 @@ func parseFlags() (CommandOptions, error) {
 		return CommandOptions{}, fmt.Errorf("-connection flag is required")
 	}
 
-	opts.AdapterType = AdapterType(adapterStr)
+	opts.AdapterType = types.AdapterType(adapterStr)
 	if !isValidAdapter(opts.AdapterType) {
 		return CommandOptions{}, fmt.Errorf("invalid adapter: %s, must be one of: %s", opts.AdapterType, strings.Join(validAdaptersList, ", "))
 	}
@@ -209,6 +168,11 @@ func Run(buildOpts shared.BuildOpts) error {
 	conn, err := parseConnection(cmdOpts.AdapterType, cmdOpts.ConnectionJSON)
 	if err != nil {
 		return err
+	}
+
+	// Connect to the backend
+	if err := client.Connect(ctx, conn); err != nil {
+		return fmt.Errorf("failed to connect to %s: %w", cmdOpts.AdapterType, err)
 	}
 
 	s := streamer.NewStdout()
@@ -252,14 +216,14 @@ func Run(buildOpts shared.BuildOpts) error {
 
 	// For demonstration purposes, log the connection info
 	switch conn.GetAdapterType() {
-	case PostgreSQLAdapter:
-		pgConn := conn.(PostgreSQLConnection)
+	case types.PostgreSQLAdapter:
+		pgConn := conn.(types.PostgreSQLConnection)
 		slog.Debug("parsed postgresql connection", "connection", pgConn)
-	case OpenSearchAdapter:
-		osConn := conn.(OpenSearchConnection)
+	case types.OpenSearchAdapter:
+		osConn := conn.(types.OpenSearchConnection)
 		slog.Debug("parsed opensearch connection", "connection", osConn)
-	case ElasticsearchAdapter:
-		esConn := conn.(ElasticsearchConnection)
+	case types.ElasticsearchAdapter:
+		esConn := conn.(types.ElasticsearchConnection)
 		slog.Debug("parsed elasticsearch connection", "connection", esConn)
 	}
 
