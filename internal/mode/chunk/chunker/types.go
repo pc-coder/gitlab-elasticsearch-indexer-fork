@@ -1,5 +1,9 @@
 package chunker
 
+import (
+	"strings"
+)
+
 // ContentType represents the type of content in a chunk
 type ContentType int
 
@@ -22,6 +26,17 @@ type ChunkOptions struct {
 type File struct {
 	Path    string `json:"path"`
 	Content string `json:"content"`
+}
+
+func (f *File) GetFilename() string {
+	filename := f.Path
+	lastSlashIndex := strings.LastIndex(filename, "/")
+
+	if lastSlashIndex != -1 {
+		filename = filename[lastSlashIndex+1:]
+	}
+
+	return filename
 }
 
 // Chunk represents a chunk of content from a file

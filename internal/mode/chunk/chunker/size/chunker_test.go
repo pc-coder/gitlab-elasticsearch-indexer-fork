@@ -106,11 +106,11 @@ func TestChunkFiles(t *testing.T) {
 
 	files := []chunker.File{
 		{
-			Path:    "file1.txt",
+			Path:    "dir/file1.txt",
 			Content: "This is a short file",
 		},
 		{
-			Path:    "file2.txt",
+			Path:    "dir/file2.txt",
 			Content: simpleChunkerTestContent,
 		},
 	}
@@ -124,7 +124,7 @@ func TestChunkFiles(t *testing.T) {
 
 	// Check first file's chunk
 	file1chunk := chunks[0]
-	require.Equal(t, "file1.txt", file1chunk.Path)
+	require.Equal(t, "dir/file1.txt", file1chunk.Path)
 	require.Equal(t, chunker.FileContentType, file1chunk.Type)
 	require.Equal(t, "file1.txt", file1chunk.Name)
 	require.Equal(t, "", file1chunk.Language)
@@ -134,7 +134,7 @@ func TestChunkFiles(t *testing.T) {
 
 	// Check that the second file's chunks are correct
 	for _, chunk := range chunks[1:3] {
-		require.Equal(t, "file2.txt", chunk.Path)
+		require.Equal(t, "dir/file2.txt", chunk.Path)
 		require.Equal(t, chunker.FileContentType, chunk.Type)
 		require.Equal(t, "file2.txt", chunk.Name)
 		require.Equal(t, "", chunk.Language)

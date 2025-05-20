@@ -59,7 +59,7 @@ func (c *Chunker) chunkFile(file chunker.File) []chunker.Chunk {
 	baseChunkInfo := chunker.Chunk{
 		Path:     file.Path,
 		Type:     chunker.FileContentType,
-		Name:     file.Path,
+		Name:     file.GetFilename(),
 		Language: "",
 	}
 	return c.chunkContent(file.Content, baseChunkInfo)
