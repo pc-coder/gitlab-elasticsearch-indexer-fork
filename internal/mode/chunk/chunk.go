@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/size"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
 )
@@ -211,6 +213,7 @@ func Run(buildOpts shared.BuildOpts) error {
 
 	s := streamer.NewStdout()
 
+	// Stream version info
 	streamErr := s.StreamSingle(&streamer.IndexerVersionInfo{
 		Version:   buildOpts.Version,
 		BuildTime: buildOpts.BuildTime,
@@ -220,21 +223,47 @@ func Run(buildOpts shared.BuildOpts) error {
 		return nil
 	}
 
+	// Create a chunker with the provided options
+	chunkOpts := chunker.ChunkOptions{
+		ChunkSize:    options.ChunkSize,
+		ChunkOverlap: options.ChunkOverlap,
+	}
+
+	// Create a size chunker directly
+	sizeChunker, err := size.New(chunkOpts)
+	if err != nil {
+		return fmt.Errorf("failed to create SizeChunker: with error %w", err)
+	}
+
+	// Example of how to use the chunker
+	// In a real implementation, you would get files from Git/Gitaly
+	files := []chunker.File{
+		{
+			Path:    "example.txt",
+			Content: "This is an example file for demonstration",
+		},
+	}
+
+	chunks, err := sizeChunker.ChunkFiles(ctx, files)
+	if err != nil {
+		return fmt.Errorf("failed to chunk files: with error %w", err)
+	}
+	slog.Debug("chunked files", "count", len(chunks), "chunks", chunks)
+
+	// For demonstration purposes, log the connection info
 	switch conn.GetAdapterType() {
 	case PostgreSQLAdapter:
 		pgConn := conn.(PostgreSQLConnection)
-
 		slog.Debug("parsed postgresql connection", "connection", pgConn)
 	case OpenSearchAdapter:
 		osConn := conn.(OpenSearchConnection)
-
 		slog.Debug("parsed opensearch connection", "connection", osConn)
 	case ElasticsearchAdapter:
 		esConn := conn.(ElasticsearchConnection)
-
 		slog.Debug("parsed elasticsearch connection", "connection", esConn)
 	}
 
+	// For demonstration, stream some sample chunk info
 	streamErr = s.Stream([]streamer.Record{
 		&streamer.IndexedChunkInfo{
 			ID: "123",
