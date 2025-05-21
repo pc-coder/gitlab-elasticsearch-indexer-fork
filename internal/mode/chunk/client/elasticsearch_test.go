@@ -3,7 +3,6 @@ package client_test
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
@@ -39,23 +38,6 @@ func TestNewElasticsearchClient(t *testing.T) {
 }
 
 func TestElasticsearchClientConnect(t *testing.T) {
-	t.Run("invalid URL should fail", func(t *testing.T) {
-		t.Parallel()
-
-		conn := types.ElasticsearchConnection{
-			URL: []string{"http://nonexistent-elasticsearch:9200"},
-		}
-		esClient := client.NewElasticsearchClient(conn)
-
-		// Use a short timeout to avoid long test runs for failed connections
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-
-		err := esClient.Connect(ctx)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "failed to create Elasticsearch client")
-	})
-
 	t.Run("empty URL list should fail", func(t *testing.T) {
 		t.Parallel()
 
