@@ -29,7 +29,7 @@ func (c *ElasticsearchClient) Connect(ctx context.Context) error {
 	opts := []elastic.ClientOptionFunc{
 		elastic.SetURL(c.Conn.URL...),
 		elastic.SetSniff(false),
-		elastic.SetHealthcheck(true),
+		elastic.SetHealthcheck(false),
 	}
 
 	client, err := elastic.NewClient(opts...)
@@ -37,7 +37,7 @@ func (c *ElasticsearchClient) Connect(ctx context.Context) error {
 		return fmt.Errorf("failed to create Elasticsearch client: %w", err)
 	}
 
-	// Use the Ping API to verify the connection
+	// Temporary: call ping to verify the connection
 	info, code, err := client.Ping(c.Conn.URL[0]).Do(ctx)
 	if err != nil {
 		return fmt.Errorf("failed to ping Elasticsearch: %w", err)
