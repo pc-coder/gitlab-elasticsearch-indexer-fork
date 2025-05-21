@@ -22,6 +22,10 @@ func NewElasticsearchClient(conn types.ElasticsearchConnection) *ElasticsearchCl
 func (c *ElasticsearchClient) Connect(ctx context.Context) error {
 	slog.Debug("connecting to Elasticsearch", "urls", c.Conn.URL)
 
+	if len(c.Conn.URL) == 0 {
+		return fmt.Errorf("failed to create Elasticsearch client: no URLs provided")
+	}
+
 	opts := []elastic.ClientOptionFunc{
 		elastic.SetURL(c.Conn.URL...),
 		elastic.SetSniff(false),

@@ -1,12 +1,16 @@
 package chunk
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
 func TestIsValidAdapter(t *testing.T) {
@@ -14,22 +18,22 @@ func TestIsValidAdapter(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		adapter  AdapterType
+		adapter  types.AdapterType
 		expected bool
 	}{
 		{
 			name:     "valid adapter postgresql",
-			adapter:  PostgreSQLAdapter,
+			adapter:  types.PostgreSQLAdapter,
 			expected: true,
 		},
 		{
 			name:     "valid adapter opensearch",
-			adapter:  OpenSearchAdapter,
+			adapter:  types.OpenSearchAdapter,
 			expected: true,
 		},
 		{
 			name:     "valid adapter elasticsearch",
-			adapter:  ElasticsearchAdapter,
+			adapter:  types.ElasticsearchAdapter,
 			expected: true,
 		},
 		{
@@ -58,13 +62,13 @@ func TestParseConnection(t *testing.T) {
 
 	tests := []struct {
 		name           string
-		adapterType    AdapterType
+		adapterType    types.AdapterType
 		connectionJSON string
 		wantErr        bool
 	}{
 		{
 			name:        "postgresql with valid connection",
-			adapterType: PostgreSQLAdapter,
+			adapterType: types.PostgreSQLAdapter,
 			connectionJSON: `{
 				"host": "localhost",
 				"port": 5432,
@@ -77,7 +81,7 @@ func TestParseConnection(t *testing.T) {
 		},
 		{
 			name:        "postgresql with invalid connection",
-			adapterType: PostgreSQLAdapter,
+			adapterType: types.PostgreSQLAdapter,
 			connectionJSON: `{
 				"host": "localhost",
 				"invalid_field": "value"
@@ -86,7 +90,7 @@ func TestParseConnection(t *testing.T) {
 		},
 		{
 			name:        "postgresql with malformed JSON",
-			adapterType: PostgreSQLAdapter,
+			adapterType: types.PostgreSQLAdapter,
 			connectionJSON: `{
 				"host": "localhost",
 				"port": 5432,
@@ -95,13 +99,13 @@ func TestParseConnection(t *testing.T) {
 		},
 		{
 			name:           "opensearch with empty JSON",
-			adapterType:    OpenSearchAdapter,
+			adapterType:    types.OpenSearchAdapter,
 			connectionJSON: `{}`,
 			wantErr:        false,
 		},
 		{
 			name:           "elasticsearch with empty JSON",
-			adapterType:    ElasticsearchAdapter,
+			adapterType:    types.ElasticsearchAdapter,
 			connectionJSON: `{}`,
 			wantErr:        false,
 		},
@@ -129,18 +133,18 @@ func TestParseConnection(t *testing.T) {
 
 			// Test specific connection type
 			switch tt.adapterType {
-			case PostgreSQLAdapter:
-				pgConn, ok := conn.(PostgreSQLConnection)
+			case types.PostgreSQLAdapter:
+				pgConn, ok := conn.(types.PostgreSQLConnection)
 				require.True(t, ok)
 				require.Equal(t, "localhost", pgConn.Host)
 				if tt.connectionJSON != "{}" {
 					require.Equal(t, uint16(5432), pgConn.Port)
 				}
-			case OpenSearchAdapter:
-				_, ok := conn.(OpenSearchConnection)
+			case types.OpenSearchAdapter:
+				_, ok := conn.(types.OpenSearchConnection)
 				require.True(t, ok)
-			case ElasticsearchAdapter:
-				_, ok := conn.(ElasticsearchConnection)
+			case types.ElasticsearchAdapter:
+				_, ok := conn.(types.ElasticsearchConnection)
 				require.True(t, ok)
 			}
 		})
@@ -185,7 +189,7 @@ func TestParseFlags(t *testing.T) {
 				"-connection", "{}",
 			},
 			wantOpts: CommandOptions{
-				AdapterType:    PostgreSQLAdapter,
+				AdapterType:    types.PostgreSQLAdapter,
 				OptionsJSON:    "{}",
 				ConnectionJSON: "{}",
 			},
@@ -328,7 +332,7 @@ func TestDecodeConnection(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			result, err := decodeConnection[PostgreSQLConnection](tt.connectionJSON, PostgreSQLAdapter)
+			result, err := decodeConnection[types.PostgreSQLConnection](tt.connectionJSON, types.PostgreSQLAdapter)
 
 			if tt.wantErr {
 				require.Error(t, err)
@@ -338,11 +342,137 @@ func TestDecodeConnection(t *testing.T) {
 			require.NoError(t, err)
 
 			// Decode expected result for comparison
-			var expected PostgreSQLConnection
+			var expected types.PostgreSQLConnection
 			err = json.Unmarshal([]byte(tt.connectionJSON), &expected)
 			require.NoError(t, err)
 
 			require.Equal(t, expected, result)
 		})
 	}
+}
+
+func TestNewClient(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		connection    types.Connection
+		expectedType  string
+		expectedError bool
+	}{
+		{
+			name: "postgresql client",
+			connection: types.PostgreSQLConnection{
+				Host:     "localhost",
+				Port:     5432,
+				User:     "postgres",
+				Password: "password",
+				Database: "gitlab",
+				Table:    "embeddings",
+			},
+			expectedType:  "*client.PostgreSQLClient",
+			expectedError: false,
+		},
+		{
+			name: "opensearch client",
+			connection: types.OpenSearchConnection{
+				URL: []string{"http://localhost:9200"},
+			},
+			expectedType:  "*client.OpenSearchClient",
+			expectedError: false,
+		},
+		{
+			name: "elasticsearch client",
+			connection: types.ElasticsearchConnection{
+				URL: []string{"http://localhost:9200"},
+			},
+			expectedType:  "*client.ElasticsearchClient",
+			expectedError: false,
+		},
+		{
+			name:          "unknown adapter",
+			connection:    mockUnknownConnection{},
+			expectedType:  "",
+			expectedError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			c, err := client.NewClient(tt.connection)
+
+			if tt.expectedError {
+				require.Error(t, err)
+				require.Nil(t, c)
+				return
+			}
+
+			require.NoError(t, err)
+			require.NotNil(t, c)
+			require.Equal(t, tt.expectedType, typeOf(c))
+		})
+	}
+}
+
+func TestPostgreSQLClient(t *testing.T) {
+	t.Parallel()
+
+	conn := types.PostgreSQLConnection{
+		Host:     "localhost",
+		Port:     5432,
+		User:     "postgres",
+		Password: "password",
+		Database: "gitlab",
+		Table:    "embeddings",
+	}
+
+	pgClient := client.NewPostgreSQLClient(conn)
+	require.NotNil(t, pgClient)
+
+	ctx := context.Background()
+	err := pgClient.Connect(ctx)
+	require.NoError(t, err)
+}
+
+func TestOpenSearchClient(t *testing.T) {
+	t.Parallel()
+
+	conn := types.OpenSearchConnection{
+		URL: []string{"http://localhost:9200"},
+	}
+
+	osClient := client.NewOpenSearchClient(conn)
+	require.NotNil(t, osClient)
+
+	ctx := context.Background()
+	err := osClient.Connect(ctx)
+	require.NoError(t, err)
+}
+
+func TestElasticsearchClient(t *testing.T) {
+	t.Parallel()
+
+	conn := types.ElasticsearchConnection{
+		URL: []string{"http://localhost:9200"},
+	}
+
+	esClient := client.NewElasticsearchClient(conn)
+	require.NotNil(t, esClient)
+	require.Equal(t, conn, esClient.Conn)
+}
+
+// Mock connection for unknown adapter type
+type mockUnknownConnection struct{}
+
+func (c mockUnknownConnection) GetAdapterType() types.AdapterType {
+	return "unknown"
+}
+
+func typeOf(obj interface{}) string {
+	if obj == nil {
+		return "nil"
+	}
+	return fmt.Sprintf("%T", obj)
 }
