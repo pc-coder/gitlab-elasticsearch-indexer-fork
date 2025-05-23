@@ -11,7 +11,9 @@ import (
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/size"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
@@ -170,11 +172,6 @@ func Run(buildOpts shared.BuildOpts) error {
 		return err
 	}
 
-	// Connect to the backend
-	if err := client.Connect(ctx, conn); err != nil {
-		return fmt.Errorf("failed to connect to %s: %w", cmdOpts.AdapterType, err)
-	}
-
 	s := streamer.NewStdout()
 
 	// Stream version info
@@ -219,12 +216,36 @@ func Run(buildOpts shared.BuildOpts) error {
 	case types.PostgreSQLAdapter:
 		pgConn := conn.(types.PostgreSQLConnection)
 		slog.Debug("parsed postgresql connection", "connection", pgConn)
+
+		pgClient := postgresql.New(pgConn)
+		slog.Debug("new postgresql client", "client", pgClient)
+
+		// Connect to the backend
+		if err := pgClient.Connect(ctx); err != nil {
+			return fmt.Errorf("failed to connect to postgresql: %w", err)
+		}
 	case types.OpenSearchAdapter:
 		osConn := conn.(types.OpenSearchConnection)
 		slog.Debug("parsed opensearch connection", "connection", osConn)
+
+		osClient := opensearch.New(osConn)
+		slog.Debug("new opensearch client", "client", osClient)
+
+		// Connect to the backend
+		if err := osClient.Connect(ctx); err != nil {
+			return fmt.Errorf("failed to connect to opensearch: %w", err)
+		}
 	case types.ElasticsearchAdapter:
 		esConn := conn.(types.ElasticsearchConnection)
 		slog.Debug("parsed elasticsearch connection", "connection", esConn)
+
+		esClient := elasticsearch.New(esConn)
+		slog.Debug("new elasticsearch client", "client", esClient)
+
+		// Connect to the backend
+		if err := esClient.Connect(ctx); err != nil {
+			return fmt.Errorf("failed to connect to elasticsearch: %w", err)
+		}
 	}
 
 	// For demonstration, stream some sample chunk info

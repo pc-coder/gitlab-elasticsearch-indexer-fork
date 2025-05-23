@@ -1,4 +1,4 @@
-package client
+package opensearch
 
 import (
 	"context"
@@ -11,7 +11,7 @@ type OpenSearchClient struct {
 	Conn types.OpenSearchConnection
 }
 
-func NewOpenSearchClient(conn types.OpenSearchConnection) *OpenSearchClient {
+func New(conn types.OpenSearchConnection) *OpenSearchClient {
 	return &OpenSearchClient{
 		Conn: conn,
 	}

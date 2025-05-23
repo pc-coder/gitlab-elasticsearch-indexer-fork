@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
@@ -357,6 +359,7 @@ func TestNewClient(t *testing.T) {
 	tests := []struct {
 		name          string
 		connection    types.Connection
+		adapter       types.AdapterType
 		expectedType  string
 		expectedError bool
 	}{
@@ -370,7 +373,8 @@ func TestNewClient(t *testing.T) {
 				Database: "gitlab",
 				Table:    "embeddings",
 			},
-			expectedType:  "*client.PostgreSQLClient",
+			adapter:       types.PostgreSQLAdapter,
+			expectedType:  "*postgresql.PostgreSQLClient",
 			expectedError: false,
 		},
 		{
@@ -378,7 +382,8 @@ func TestNewClient(t *testing.T) {
 			connection: types.OpenSearchConnection{
 				URL: []string{"http://localhost:9200"},
 			},
-			expectedType:  "*client.OpenSearchClient",
+			adapter:       types.OpenSearchAdapter,
+			expectedType:  "*opensearch.OpenSearchClient",
 			expectedError: false,
 		},
 		{
@@ -386,12 +391,14 @@ func TestNewClient(t *testing.T) {
 			connection: types.ElasticsearchConnection{
 				URL: []string{"http://localhost:9200"},
 			},
-			expectedType:  "*client.ElasticsearchClient",
+			adapter:       types.ElasticsearchAdapter,
+			expectedType:  "*elasticsearch.ElasticsearchClient",
 			expectedError: false,
 		},
 		{
 			name:          "unknown adapter",
 			connection:    mockUnknownConnection{},
+			adapter:       "unknown",
 			expectedType:  "",
 			expectedError: true,
 		},
@@ -401,7 +408,7 @@ func TestNewClient(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			c, err := client.NewClient(tt.connection)
+			c, err := newClient(tt.adapter, tt.connection)
 
 			if tt.expectedError {
 				require.Error(t, err)
@@ -428,7 +435,7 @@ func TestPostgreSQLClient(t *testing.T) {
 		Table:    "embeddings",
 	}
 
-	pgClient := client.NewPostgreSQLClient(conn)
+	pgClient := postgresql.New(conn)
 	require.NotNil(t, pgClient)
 
 	ctx := context.Background()
@@ -443,7 +450,7 @@ func TestOpenSearchClient(t *testing.T) {
 		URL: []string{"http://localhost:9200"},
 	}
 
-	osClient := client.NewOpenSearchClient(conn)
+	osClient := opensearch.New(conn)
 	require.NotNil(t, osClient)
 
 	ctx := context.Background()
@@ -458,7 +465,7 @@ func TestElasticsearchClient(t *testing.T) {
 		URL: []string{"http://localhost:9200"},
 	}
 
-	esClient := client.NewElasticsearchClient(conn)
+	esClient := elasticsearch.New(conn)
 	require.NotNil(t, esClient)
 	require.Equal(t, conn, esClient.Conn)
 }
@@ -475,4 +482,21 @@ func typeOf(obj interface{}) string {
 		return "nil"
 	}
 	return fmt.Sprintf("%T", obj)
+}
+
+// newClient creates a new client based on the adapter type and connection
+func newClient(adapterType types.AdapterType, connection types.Connection) (interface{}, error) {
+	switch adapterType {
+	case types.PostgreSQLAdapter:
+		pgConn := connection.(types.PostgreSQLConnection)
+		return postgresql.New(pgConn), nil
+	case types.OpenSearchAdapter:
+		osConn := connection.(types.OpenSearchConnection)
+		return opensearch.New(osConn), nil
+	case types.ElasticsearchAdapter:
+		esConn := connection.(types.ElasticsearchConnection)
+		return elasticsearch.New(esConn), nil
+	default:
+		return nil, fmt.Errorf("unknown adapter type: %s", adapterType)
+	}
 }

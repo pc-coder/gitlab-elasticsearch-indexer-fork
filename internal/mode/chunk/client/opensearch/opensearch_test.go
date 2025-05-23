@@ -1,11 +1,11 @@
-package client_test
+package opensearch_test
 
 import (
 	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
@@ -16,7 +16,7 @@ func TestNewOpenSearchClient(t *testing.T) {
 	conn := types.OpenSearchConnection{
 		URL: []string{},
 	}
-	osClient := client.NewOpenSearchClient(conn)
+	osClient := opensearch.New(conn)
 	require.NotNil(t, osClient)
 	require.Equal(t, conn, osClient.Conn)
 
@@ -24,7 +24,7 @@ func TestNewOpenSearchClient(t *testing.T) {
 	conn = types.OpenSearchConnection{
 		URL: []string{"http://localhost:9200"},
 	}
-	osClient = client.NewOpenSearchClient(conn)
+	osClient = opensearch.New(conn)
 	require.NotNil(t, osClient)
 	require.Equal(t, conn, osClient.Conn)
 
@@ -32,7 +32,7 @@ func TestNewOpenSearchClient(t *testing.T) {
 	conn = types.OpenSearchConnection{
 		URL: []string{"http://os1:9200", "http://os2:9200", "http://os3:9200"},
 	}
-	osClient = client.NewOpenSearchClient(conn)
+	osClient = opensearch.New(conn)
 	require.NotNil(t, osClient)
 	require.Equal(t, conn, osClient.Conn)
 }
@@ -43,7 +43,7 @@ func TestOpenSearchClientConnect(t *testing.T) {
 	conn := types.OpenSearchConnection{
 		URL: []string{"http://localhost:9200"},
 	}
-	osClient := client.NewOpenSearchClient(conn)
+	osClient := opensearch.New(conn)
 	require.NotNil(t, osClient)
 
 	ctx := context.Background()

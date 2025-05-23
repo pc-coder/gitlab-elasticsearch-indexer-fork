@@ -1,4 +1,4 @@
-package client
+package elasticsearch
 
 import (
 	"context"
@@ -13,7 +13,7 @@ type ElasticsearchClient struct {
 	Conn types.ElasticsearchConnection
 }
 
-func NewElasticsearchClient(conn types.ElasticsearchConnection) *ElasticsearchClient {
+func New(conn types.ElasticsearchConnection) *ElasticsearchClient {
 	return &ElasticsearchClient{
 		Conn: conn,
 	}

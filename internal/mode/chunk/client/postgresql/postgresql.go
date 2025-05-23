@@ -1,4 +1,4 @@
-package client
+package postgresql
 
 import (
 	"context"
@@ -11,7 +11,7 @@ type PostgreSQLClient struct {
 	Conn types.PostgreSQLConnection
 }
 
-func NewPostgreSQLClient(conn types.PostgreSQLConnection) *PostgreSQLClient {
+func New(conn types.PostgreSQLConnection) *PostgreSQLClient {
 	return &PostgreSQLClient{
 		Conn: conn,
 	}

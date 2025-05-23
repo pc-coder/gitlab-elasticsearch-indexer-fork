@@ -1,11 +1,11 @@
-package client_test
+package elasticsearch_test
 
 import (
 	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
@@ -16,7 +16,7 @@ func TestNewElasticsearchClient(t *testing.T) {
 	conn := types.ElasticsearchConnection{
 		URL: []string{},
 	}
-	esClient := client.NewElasticsearchClient(conn)
+	esClient := elasticsearch.New(conn)
 	require.NotNil(t, esClient)
 	require.Equal(t, conn, esClient.Conn)
 
@@ -24,7 +24,7 @@ func TestNewElasticsearchClient(t *testing.T) {
 	conn = types.ElasticsearchConnection{
 		URL: []string{"http://localhost:9200"},
 	}
-	esClient = client.NewElasticsearchClient(conn)
+	esClient = elasticsearch.New(conn)
 	require.NotNil(t, esClient)
 	require.Equal(t, conn, esClient.Conn)
 
@@ -32,7 +32,7 @@ func TestNewElasticsearchClient(t *testing.T) {
 	conn = types.ElasticsearchConnection{
 		URL: []string{"http://es1:9200", "http://es2:9200", "http://es3:9200"},
 	}
-	esClient = client.NewElasticsearchClient(conn)
+	esClient = elasticsearch.New(conn)
 	require.NotNil(t, esClient)
 	require.Equal(t, conn, esClient.Conn)
 }
@@ -44,7 +44,7 @@ func TestElasticsearchClientConnect(t *testing.T) {
 		conn := types.ElasticsearchConnection{
 			URL: []string{},
 		}
-		esClient := client.NewElasticsearchClient(conn)
+		esClient := elasticsearch.New(conn)
 
 		ctx := context.Background()
 		err := esClient.Connect(ctx)

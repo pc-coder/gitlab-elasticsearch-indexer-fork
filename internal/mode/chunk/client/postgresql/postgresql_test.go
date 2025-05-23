@@ -1,11 +1,11 @@
-package client_test
+package postgresql_test
 
 import (
 	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
@@ -16,7 +16,7 @@ func TestNewPostgreSQLClient(t *testing.T) {
 	conn := types.PostgreSQLConnection{
 		Host: "localhost",
 	}
-	pgClient := client.NewPostgreSQLClient(conn)
+	pgClient := postgresql.New(conn)
 	require.NotNil(t, pgClient)
 	require.Equal(t, conn, pgClient.Conn)
 
@@ -29,7 +29,7 @@ func TestNewPostgreSQLClient(t *testing.T) {
 		Database: "gitlab",
 		Table:    "embeddings",
 	}
-	pgClient = client.NewPostgreSQLClient(conn)
+	pgClient = postgresql.New(conn)
 	require.NotNil(t, pgClient)
 	require.Equal(t, conn, pgClient.Conn)
 }
@@ -46,7 +46,7 @@ func TestPostgreSQLClientConnect(t *testing.T) {
 		Table:    "embeddings",
 	}
 
-	pgClient := client.NewPostgreSQLClient(conn)
+	pgClient := postgresql.New(conn)
 	require.NotNil(t, pgClient)
 
 	ctx := context.Background()
