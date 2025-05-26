@@ -30,7 +30,13 @@ type PostgreSQLConnection struct {
 
 // OpenSearchConnection holds connection details for OpenSearch
 type OpenSearchConnection struct {
-	URL []string `json:"url"`
+	URL            []string `json:"url"`
+	AWS            bool     `json:"aws"`
+	Region         string   `json:"aws_region"`
+	AccessKey      string   `json:"aws_access_key"`
+	SecretKey      string   `json:"aws_secret_access_key"`
+	RoleARN        string   `json:"aws_role_arn"`
+	RequestTimeout int      `json:"client_request_timeout"`
 }
 
 // ElasticsearchConnection holds connection details for Elasticsearch
