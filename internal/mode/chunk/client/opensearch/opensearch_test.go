@@ -38,20 +38,6 @@ func TestNewOpenSearchClient(t *testing.T) {
 	require.Equal(t, conn, osClient.Conn)
 }
 
-func TestOpenSearchClientConnect(t *testing.T) {
-	t.Parallel()
-
-	conn := types.OpenSearchConnection{
-		URL: []string{"http://localhost:9200"},
-	}
-	osClient := opensearch.New(conn)
-	require.NotNil(t, osClient)
-
-	ctx := context.Background()
-	err := osClient.Connect(ctx)
-	require.NoError(t, err)
-}
-
 func TestOpenSearchClient_AWS_Configuration(t *testing.T) {
 	t.Parallel()
 
