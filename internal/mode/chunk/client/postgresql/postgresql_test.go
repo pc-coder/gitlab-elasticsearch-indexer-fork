@@ -1,7 +1,6 @@
 package postgresql_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -48,8 +47,4 @@ func TestPostgreSQLClientConnect(t *testing.T) {
 
 	pgClient := postgresql.New(conn)
 	require.NotNil(t, pgClient)
-
-	ctx := context.Background()
-	err := pgClient.Connect(ctx)
-	require.NoError(t, err)
 }

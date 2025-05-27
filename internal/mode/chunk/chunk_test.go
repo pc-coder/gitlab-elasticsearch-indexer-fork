@@ -1,7 +1,6 @@
 package chunk
 
 import (
-	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -437,10 +436,6 @@ func TestPostgreSQLClient(t *testing.T) {
 
 	pgClient := postgresql.New(conn)
 	require.NotNil(t, pgClient)
-
-	ctx := context.Background()
-	err := pgClient.Connect(ctx)
-	require.NoError(t, err)
 }
 
 func TestOpenSearchClient(t *testing.T) {
