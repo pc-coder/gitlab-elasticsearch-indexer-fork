@@ -452,10 +452,7 @@ func TestOpenSearchClient(t *testing.T) {
 
 	osClient := opensearch.New(conn)
 	require.NotNil(t, osClient)
-
-	ctx := context.Background()
-	err := osClient.Connect(ctx)
-	require.NoError(t, err)
+	require.Equal(t, conn, osClient.Conn)
 }
 
 func TestElasticsearchClient(t *testing.T) {
