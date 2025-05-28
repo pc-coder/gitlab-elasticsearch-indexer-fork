@@ -22,7 +22,7 @@ import (
 
 type OpenSearchClient struct {
 	Conn   types.OpenSearchConnection
-	client *elastic.Client
+	Client *elastic.Client
 }
 
 func New(conn types.OpenSearchConnection) *OpenSearchClient {
@@ -34,10 +34,8 @@ func New(conn types.OpenSearchConnection) *OpenSearchClient {
 func (c *OpenSearchClient) Connect(ctx context.Context) error {
 	slog.Debug("connecting to OpenSearch", "aws", c.Conn.AWS, "urls", c.Conn.URL)
 
-	if c.Conn.AWS {
-		if c.Conn.Region == "" {
-			return fmt.Errorf("aws_region is required when aws is enabled")
-		}
+	if c.Conn.AWS && c.Conn.Region == "" {
+		return fmt.Errorf("aws_region is required when aws is enabled")
 	}
 
 	var opts []elastic.ClientOptionFunc
@@ -81,6 +79,8 @@ func (c *OpenSearchClient) Connect(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("failed to create OpenSearch client: %w", err)
 	}
+
+	c.Client = client
 
 	// Temporary: call ping to verify the connection
 	info, code, err := client.Ping(c.Conn.URL[0]).Do(ctx)
@@ -146,8 +146,4 @@ func (c *OpenSearchClient) createAssumeRoleCredentials(awsConfig *aws.Config) (*
 	assumeRoleCredentials := stscreds.NewCredentials(sess, c.Conn.RoleARN)
 
 	return assumeRoleCredentials, nil
-}
-
-func (c *OpenSearchClient) Client() *elastic.Client {
-	return c.client
 }
