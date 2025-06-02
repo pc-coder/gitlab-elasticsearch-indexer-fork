@@ -112,6 +112,11 @@ lint:tool-versions:
   script:
     - ./scripts/check-tool-versions.sh
 
+lint:go-build-versions:
+  extends: .lint-default
+  script:
+    - ./scripts/check-go-build-versions.sh
+
 lint:mr-title:
   image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
   stage: test
