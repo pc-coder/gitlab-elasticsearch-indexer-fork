@@ -7,7 +7,7 @@
 # options for analysis running
 run:
   # Select the Go version to target. The default is '1.13'.
-  go: "1.23"
+  go: "1.24.3"
 
   # default concurrency is a available CPU number
   # concurrency: 4
@@ -571,7 +571,7 @@ linters-settings:
 
   unused:
     # Select the Go version to target. The default is '1.13'.
-    go: "1.23"
+    go: "1.24.3"
 
   whitespace:
     multi-if: false   # Enforces newlines (or comments) after every multi-line if statement
