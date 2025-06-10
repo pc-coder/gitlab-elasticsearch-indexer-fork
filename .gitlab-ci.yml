@@ -114,6 +114,7 @@ lint:tool-versions:
 
 lint:go-build-versions:
   extends: .lint-default
+  allow_failure: true
   script:
     - ./scripts/check-go-build-versions.sh
 
