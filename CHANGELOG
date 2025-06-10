@@ -1,6 +1,79 @@
 # GitLab Elasticsearch Indexer
 
+## [5.6.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.5.1...v5.6.0) (2025-06-10)
+
+### Bug Fixes
+
+- Fix makefile & extract env var name to const ([15ee572](15ee572c17c4fd366ec32772ce65e94c4ea37ce1))
+- Linter failure ([ed34a06](ed34a06202b4f28a90fed6d127eb7212a00531a7))
+- Resolve infinite loop error ([982ac59](982ac5939e8490f4857c4bdfab2beb38b52276fa))
+
+### Dependencies
+
+- Update Gitaly client dependency ([48f93ef](48f93ef169c5109e1c74190583394f06e1aea5e5))
+- Update dependency golangci-lint to v2.1.5 ([776ab0d](776ab0d91332cc407a3dc1690df336c550f75059))
+- Update dependency golangci-lint to v1.64.8 ([d6f8918](d6f8918c7037497fcbfa367c0d02b7de9e909f0a))
+- Update module github.com/gin-gonic/gin to v1.10.0 ([1ebd133](1ebd13347f3277d564fa4133867eeb0d72c5ff42))
+- Update module golang.org/x/net to v0.40.0 ([077c952](077c95243000d15cd5a60309bdd0cd55f9320dfe))
+- Update module golang.org/x/tools to v0.33.0 ([c30fd16](c30fd1639817eed720bcbf80ddc3af13b2203b18))
+- Update module google.golang.org/grpc to v1.72.1 ([8d7acc7](8d7acc7f2434cd21301dd65a7f5980dfa5f72b6a))
+- Update dependency node to v22.15.1 ([f39c4ea](f39c4ea2223fb2cbdace26724ef74d8a5d6858d5))
+- Update dependency node to v22.16.0 ([70eb1b8](70eb1b88fbb1ac4089b08d2513fb9eb03b654971))
+- Update module google.golang.org/grpc to v1.72.2 ([f59e59e](f59e59e0249e556730fdcd504be7aa76d04ada96))
+- Update module google.golang.org/grpc to v1.73.0 ([d32fdc4](d32fdc4c314e5307744d6bd71dcac08b32833ccc))
+
+### Features
+
+- Add mode support to the project ([0c8b09f](0c8b09f2fc535405aa2ecda166202dcc7819e021))
+- Add initial chunker options ([0cc999a](0cc999a78523c17b45b6dd2508e9d525170836b8))
+- Add structured streaming to chunk mode ([13e8080](13e808023399c8e18e67f2695dbee5b2a00f4350))
+- Add timeout to chunk mode ([1b9eb33](1b9eb33a9f3aaf0adda2c250c59432d5d1ddf7cb))
+- Add size chunker ([d34788c](d34788c49b72ee8724e8e2701e51fc0487a0ac96)), chore:lint and format, test:test the chunker.ChunkBySize function
+- Add vector store clients ([0f08c78](0f08c78cefc2d22fff7e6c1dcacf9f69b6e32d53))
+- Add tests ([ac1017a](ac1017a77ba3306130a3269ebdd279aef81a676f))
+- Apply patch ([94074a4](94074a41c0950c317bd0b22541c8ab1a38fe6423))
+- Opensearch client ([e917259](e9172590ea1f3175625da9ca4637cd30b65b511a))
+- Add postgres client ([c16de63](c16de639a5da2130cc32505e7054da7613ad5139))
+
+### Miscellaneous Tasks
+
+- Use GITLAB_DEPENDENCY_PROXY except if author is project bot ([6b49f7b](6b49f7b42640e2f56061772a2588c4cc7af534ce))
+- Add watch-test ([2b0efb8](2b0efb89ada1a5d367f1d02a7e09e1e7b6185d15))
+- Add go-fmt linter ([feb84bc](feb84bc289cfb277ed02c21e4a3a1c2d7f111453))
+- Add golangci-lint to .tool-versions ([6a90c64](6a90c64f67ec8c03e8e886a1a2863caec4a83ceb))
+- Apply reviewer's suggestions ([63e26bf](63e26bf28979d5bdb3bead3e26ed4376ab273b9c))
+- Remove not needed build constraint ([30422d6](30422d67cf4837beac716d00399885ffd52384f6))
+- Add check tool versions job/lefthook ([5440bff](5440bff4ca4fdba48d5dd251eaf9928cae7ebd0d))
+- Add mr title lint ([5b23e27](5b23e27b54638c69cf8e7e6e1f4efff829adde34))
+- Update README ([e617af3](e617af39a819d77d42f8c6672c87e71c069b71e3))
+- Add tag CI job ([11afa41](11afa4151ee434f5aee117c1bb53a28165163cfd))
+- Upgrade go version to 1.24.2 ([e76b76b](e76b76b68353be302b718e35cbe315ec9ae233c0))
+- Make sure CNG build go version is compatible ([b6a5e0f](b6a5e0f520283058c7d1233b119fdac6220b55c9))
+- Allow failure in go version compatibility CI job ([eab01a9](eab01a9ee0ab3d512cf2d685e66498b0d76d78c1))
+
+### Refactor
+
+- Simplify & extract shared package ([fcf37e6](fcf37e660682eaab77d338e00d95c03aa32b3f63))
+- Move packages to internal/mode/advanced ([71a5409](71a54090964e4d563cc26e4ff4ccb93e7da8ac73))
+- Move shared package ([3b5d222](3b5d222ab0ac99311dcbb89ac22dc0b5fc7ab8dd))
+- Patch for Size chunker ([227fbfc](227fbfc7bb2e0895776aa73385035e7d596ed693))
+- Expose chunker.ChunkFile function instead of ChunkContent ([0901958](0901958f7221e276ee9d8819cb9306b1ed73e919))
+- Check options in New, consider ChunkOverlap ([a53967a](a53967a6810445afdd86511aa06e0f3cf1fb756d))
+- Make ChunkFiles private, rename fields, update tests ([534bcfc](534bcfceac130b5c807b0aa3d1ba64e128668d42))
+- Use context in the SizeChunker ([a586e01](a586e011840aa5d8fe642760215214dc68da1520))
+- Use int for the ContentType ([161b785](161b785a63f2c71339f8080bab0c118e67a02ec1))
+- Patch for feat: add size chunker ([fb68569](fb68569611e2e81cf55b055317d4dd87a7c6c37d))
+- Use only filename for content name ([7ccf3d6](7ccf3d6b27255d76756b1f179d65955470f08fb4))
+- Minor updates ([4ab61b1](4ab61b1ff480de46de8eb6a166b38c15ff28e192))
+- Fix spec ([9b0604d](9b0604d7dfe32579b4445308853c7cc4e30ba1fa))
+- Add more tests ([e5aac83](e5aac83fd52789a5d49d891bc36c6ed116e7442a))
+- Fix spec ([d51f24a](d51f24a7354e1090488940ff8063ba0487f844fa))
+- Fix test ([1b7194c](1b7194c3068279534da0f92ab336b3ced2384b09))
+- Apply reviewer feedback ([77d1177](77d1177f520afad7d4438189a3ffc941c4d497b2))
+
 ## [5.5.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.5.0...v5.5.1) (2025-04-24)
+
+[36f2208](36f2208a6013e21a9df09d83178763cef8f7f3ae)...[204aaa1](204aaa1f901131ddda0d967d7d94bea9d656eb29)
 
 ### Bug Fixes
 
@@ -27,6 +100,7 @@
 - Use dependency proxy in ci for images ([4c2ecfe](4c2ecfe6e2b37ea66a6951c3ff8743ed494f8ce9))
 - Automate release process ([dd804f5](dd804f5e0c96b83d5f6b4f77e7f1b0a646bcbcd5))
 - Fix release MR script, check if unshallow is needed ([6768722](67687222fec9643d8b6a981ad388de3bef1ea951))
+- Release v5.5.1 [skip ci] ([cf365bb](cf365bb31042891de2b6c25d7dee6aee4dc6cbd6))
 
 ### Refactor
 
