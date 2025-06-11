@@ -264,7 +264,7 @@ dry_run:
   script:
     - NEXT_VERSION=$(git cliff --bumped-version)
     - echo "Release (dry run) for version ${NEXT_VERSION}"
-    - git-cliff --latest
+    - git-cliff --unreleased
 
 release_create_mr:
   image: ${GITLAB_DEPENDENCY_PROXY}alpine:latest
