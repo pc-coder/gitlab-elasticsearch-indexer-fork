@@ -10,7 +10,8 @@ import (
 )
 
 type ElasticsearchClient struct {
-	Conn types.ElasticsearchConnection
+	Conn   types.ElasticsearchConnection
+	Client *elastic.Client
 }
 
 func New(conn types.ElasticsearchConnection) *ElasticsearchClient {
@@ -49,5 +50,13 @@ func (c *ElasticsearchClient) Connect(ctx context.Context) error {
 		"cluster_name", info.Name,
 	)
 
+	c.Client = client
+	return nil
+}
+
+func (c *ElasticsearchClient) Close() error {
+	if c.Client != nil {
+		c.Client.Stop()
+	}
 	return nil
 }

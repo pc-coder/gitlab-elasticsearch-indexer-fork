@@ -52,3 +52,16 @@ func TestElasticsearchClientConnect(t *testing.T) {
 		require.Contains(t, err.Error(), "failed to create Elasticsearch client: no URLs provided")
 	})
 }
+
+func TestElasticsearchClientClose(t *testing.T) {
+	t.Parallel()
+
+	conn := types.ElasticsearchConnection{
+		URL: []string{"http://localhost:9200"},
+	}
+	esClient := elasticsearch.New(conn)
+	require.NotNil(t, esClient)
+
+	err := esClient.Close()
+	require.NoError(t, err)
+}
