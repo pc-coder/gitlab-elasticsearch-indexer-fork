@@ -1,0 +1,45 @@
+package indexer
+
+import (
+	"crypto/sha256"
+	"fmt"
+
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
+)
+
+type IndexingStrategy interface {
+	Index(projectID uint64, chunks []chunker.Chunk) error
+	Flush() error
+	Close() error
+}
+
+type ChunkDocument struct {
+	ID        string              `json:"-"`
+	ProjectID uint64              `json:"project_id"`
+	Path      string              `json:"path"`
+	Type      chunker.ContentType `json:"type"`
+	Content   string              `json:"content"`
+	Name      string              `json:"name"`
+	Source    string              `json:"source"`
+	Language  string              `json:"language"`
+}
+
+func BuildChunkDocument(chunk chunker.Chunk, projectID uint64) ChunkDocument {
+	id := GenerateChunkID(projectID, chunk.Path, chunk.Content)
+
+	return ChunkDocument{
+		ID:        id,
+		ProjectID: projectID,
+		Path:      chunk.Path,
+		Type:      chunk.Type,
+		Content:   chunk.Content,
+		Name:      chunk.Name,
+		Source:    fmt.Sprintf("%s:%d:%d", id, chunk.StartByte, chunk.Length),
+		Language:  chunk.Language,
+	}
+}
+
+func GenerateChunkID(projectID uint64, path string, content string) string {
+	data := fmt.Sprintf("%d:%s:%s", projectID, path, content)
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
+}
