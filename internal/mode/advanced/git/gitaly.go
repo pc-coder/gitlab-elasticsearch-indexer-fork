@@ -170,7 +170,9 @@ func (gc *gitalyClient) EachFileChange(put PutFunc, del DelFunc) error {
 		ToRevision:   gc.ToHash,
 	}
 
-	stream, err := gc.repositoryServiceClient.GetRawChanges(gc.ctx, request)
+	ctx, cancel := context.WithCancel(gc.ctx)
+	defer cancel()
+	stream, err := gc.repositoryServiceClient.GetRawChanges(ctx, request)
 	if err != nil {
 		return fmt.Errorf("could not call rpc.GetRawChanges: %w", err)
 	}
