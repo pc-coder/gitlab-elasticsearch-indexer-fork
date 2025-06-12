@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
 // Chunker implements the chunker.Chunker interface using size-based chunking
@@ -34,7 +35,7 @@ func New(options chunker.ChunkOptions) (chunker.Chunker, error) {
 }
 
 // ChunkFiles implements the chunker.Chunker interface
-func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) ([]chunker.Chunk, error) {
+func (c *Chunker) ChunkFiles(ctx context.Context, files []types.File) ([]chunker.Chunk, error) {
 	if len(files) == 0 {
 		return nil, nil
 	}
@@ -55,7 +56,7 @@ func (c *Chunker) ChunkFiles(ctx context.Context, files []chunker.File) ([]chunk
 	return chunks, nil
 }
 
-func (c *Chunker) chunkFile(file chunker.File) []chunker.Chunk {
+func (c *Chunker) chunkFile(file types.File) []chunker.Chunk {
 	baseChunkInfo := chunker.Chunk{
 		Path:     file.Path,
 		Type:     chunker.FileContentType,

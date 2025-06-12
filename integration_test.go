@@ -93,26 +93,32 @@ func ensureGitalyRepository(t *testing.T) {
 	conn, err := gitalyClient.Dial(gitalyConnInfo.Address, gitalyClient.DefaultDialOpts)
 	require.NoError(t, err)
 
-	repository := pb.NewRepositoryServiceClient(conn)
-	// Remove repository for consistency
-	if _, err = repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
-		Repository: &pb.Repository{
-			StorageName:  gitalyConnInfo.Storage,
-			RelativePath: testRepo,
-		},
-	}); err != nil {
-		removeRepositoryStatus, ok := status.FromError(err)
-		if !ok || !(removeRepositoryStatus.Code() == codes.NotFound && removeRepositoryStatus.Message() == "repository does not exist") {
-			require.NoError(t, err)
-		}
+	repositoryClient := pb.NewRepositoryServiceClient(conn)
+	repository := &pb.Repository{
+		StorageName:  gitalyConnInfo.Storage,
+		RelativePath: testRepo,
+	}
 
-		// Repository didn't exist.
+	// Remove the repository if it already exists, for consistency
+	if repositoryExistsResponse, repositoryExistsErr := repositoryClient.RepositoryExists(context.Background(), &pb.RepositoryExistsRequest{
+		Repository: repository,
+	}); repositoryExistsErr != nil {
+		panic(repositoryExistsErr)
+	} else if repositoryExistsResponse.Exists {
+		if _, err = repositoryClient.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
+			Repository: repository,
+		}); err != nil {
+			removeRepositoryStatus, ok := status.FromError(err)
+			if !ok || removeRepositoryStatus.Code() != codes.NotFound || removeRepositoryStatus.Message() != "repository does not exist" {
+				panic(fmt.Errorf("remove repository: %w", err))
+			}
+		}
 	}
 
 	glRepository := &pb.Repository{StorageName: gitalyConnInfo.Storage, RelativePath: testRepo}
 	createReq := &pb.CreateRepositoryFromURLRequest{Repository: glRepository, Url: testRepoPath}
 
-	_, err = repository.CreateRepositoryFromURL(context.Background(), createReq)
+	_, err = repositoryClient.CreateRepositoryFromURL(context.Background(), createReq)
 	require.NoError(t, err)
 }
 
