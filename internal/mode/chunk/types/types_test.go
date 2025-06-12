@@ -1,4 +1,4 @@
-package chunker
+package types
 
 import (
 	"testing"

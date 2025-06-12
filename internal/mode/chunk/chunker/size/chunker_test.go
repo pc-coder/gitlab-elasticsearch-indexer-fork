@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 )
 
 const simpleChunkerTestContent = `This is a test content for chunking.
@@ -63,7 +64,7 @@ func TestNewWithZeroChunkSize(t *testing.T) {
 		ChunkSize: 0,
 	}
 
-	files := []chunker.File{
+	files := []types.File{
 		{
 			Path:    "file1.txt",
 			Content: "This is a short file",
@@ -104,7 +105,7 @@ func TestChunkFiles(t *testing.T) {
 		ChunkSize: 200,
 	}
 
-	files := []chunker.File{
+	files := []types.File{
 		{
 			Path:    "dir/file1.txt",
 			Content: "This is a short file",
@@ -170,7 +171,7 @@ func TestChunkFilesWithOverlap(t *testing.T) {
 		ChunkOverlap: 1,
 	}
 
-	files := []chunker.File{
+	files := []types.File{
 		{
 			Path:    "test-file.txt",
 			Content: "1234567890",
@@ -203,7 +204,7 @@ func TestChunkFilesEmpty(t *testing.T) {
 	}
 
 	sizeChunker, _ := New(options)
-	chunks, err := sizeChunker.ChunkFiles(context.TODO(), []chunker.File{})
+	chunks, err := sizeChunker.ChunkFiles(context.TODO(), []types.File{})
 	require.NoError(t, err)
 	require.Empty(t, chunks)
 }
@@ -211,7 +212,7 @@ func TestChunkFilesEmpty(t *testing.T) {
 func TestChunkFilesWithTimeoutContext(t *testing.T) {
 	t.Parallel()
 
-	files := []chunker.File{
+	files := []types.File{
 		{
 			Path:    "file1.txt",
 			Content: "This is a short file",

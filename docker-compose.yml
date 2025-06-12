@@ -2,7 +2,7 @@ services:
   gitaly:
     environment:
       - GITALY_TESTING_NO_GIT_HOOKS=1
-    image: registry.gitlab.com/gitlab-org/build/cng/gitaly:16-7-stable
+    image: registry.gitlab.com/gitlab-org/build/cng/gitaly:17-7-stable
     ports:
       - '8075:8075'
 

@@ -17,6 +17,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 var validAdapters = [...]types.AdapterType{
@@ -25,27 +26,18 @@ var validAdapters = [...]types.AdapterType{
 	types.ElasticsearchAdapter,
 }
 
-type GitalyConfig struct {
-	Address       string `json:"address"`
-	Token         string `json:"token"`
-	StorageName   string `json:"storage"`
-	RelativePath  string `json:"relative_path"`
-	ProjectPath   string `json:"project_path"`
-	LimitFileSize int64  `json:"limit_file_size"`
-	TokenVersion  int    `json:"token_version"`
-}
-
 type Options struct {
-	ProjectID     uint64       `json:"project_id"`
-	FromSHA       string       `json:"from_sha"`
-	ToSHA         string       `json:"to_sha"`
-	CorrelationID string       `json:"correlation_id"`
-	SchemaVersion uint16       `json:"schema_version"`
-	ForceReindex  bool         `json:"force_reindex"`
-	ChunkSize     uint16       `json:"chunk_size"`
-	ChunkOverlap  uint16       `json:"chunk_overlap"`
-	GitalyConfig  GitalyConfig `json:"gitaly_config"`
-	Timeout       string       `json:"timeout"`
+	ProjectID     uint64               `json:"project_id"`
+	FromSHA       string               `json:"from_sha"`
+	ToSHA         string               `json:"to_sha"`
+	CorrelationID string               `json:"correlation_id"`
+	SchemaVersion uint16               `json:"schema_version"`
+	ForceReindex  bool                 `json:"force_reindex"`
+	ChunkSize     uint16               `json:"chunk_size"`
+	ChunkOverlap  uint16               `json:"chunk_overlap"`
+	GitalyConfig  gitaly.StorageConfig `json:"gitaly_config"`
+	Timeout       string               `json:"timeout"`
+	BatchSize     uint16               `json:"batch_size"`
 }
 
 func decodeConnection[T any](connectionJSON string, adapterType types.AdapterType) (T, error) {
@@ -196,20 +188,52 @@ func Run(buildOpts shared.BuildOpts) error {
 		return fmt.Errorf("failed to create SizeChunker: with error %w", err)
 	}
 
-	// Example of how to use the chunker
-	// In a real implementation, you would get files from Git/Gitaly
-	files := []chunker.File{
-		{
-			Path:    "example.txt",
-			Content: "This is an example file for demonstration",
-		},
+	// Initiate classes for reading git files
+	limitFileSize := int64(1024 * 1024)
+	byteConverter, err := types.NewByteConverter(limitFileSize)
+	if err != nil {
+		return fmt.Errorf("NewByteConverter %w", err)
+	}
+	gitalyClient, err := gitaly.NewGitalyClient(ctx, &options.GitalyConfig, options.ProjectID, options.FromSHA, options.ToSHA, limitFileSize)
+	if err != nil {
+		return fmt.Errorf("NewGitalyClient %w", err)
 	}
 
-	chunks, err := sizeChunker.ChunkFiles(ctx, files)
-	if err != nil {
-		return fmt.Errorf("failed to chunk files: with error %w", err)
+	bulkDelFunc := func(paths []string) error {
+		slog.Debug("Paths for deletion", "count", len(paths))
+
+		return nil
 	}
-	slog.Debug("chunked files", "count", len(chunks), "chunks", chunks)
+
+	bulkPutFunc := func(gitFiles []gitaly.File) error {
+		slog.Debug("Updated files", "count", len(gitFiles))
+
+		// build files for chunking
+		files := []types.File{}
+		for _, file := range gitFiles {
+			files = append(files, types.File{
+				Path:    file.Path,
+				Content: byteConverter.TryConvertBytesToString(file.Content),
+				OID:     file.Oid,
+			})
+		}
+
+		// chunk files
+		chunks, err := sizeChunker.ChunkFiles(ctx, files)
+		if err != nil {
+			return fmt.Errorf("failed to chunk files: with error %w", err)
+		}
+		slog.Debug("chunked files", "count", len(chunks))
+
+		return nil
+	}
+
+	err = gitalyClient.EachFileChangeBatched(ctx, bulkPutFunc, bulkDelFunc, int(options.BatchSize))
+	if err != nil {
+		return fmt.Errorf("EachFileChangeBatched %w", err)
+	}
+
+	gitalyClient.Close()
 
 	// For demonstration purposes, log the connection info
 	switch conn.GetAdapterType() {

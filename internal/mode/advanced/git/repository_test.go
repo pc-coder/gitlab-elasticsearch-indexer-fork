@@ -27,8 +27,8 @@ const (
 	projectID       = 667
 	headSHA         = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
 	initialSHA      = "1a0b36b3cdad1d2ee32457c102a8c0b7056fa863"
-	testRepo        = "gitlab-org/gitlab-test.git"
-	testProjectPath = "gitlab-org/gitlab-test"
+	testRepo        = "test-gitlab-elasticsearch-indexer-advanced/gitlab-test.git"
+	testProjectPath = "test-gitlab-elasticsearch-indexer-advanced/gitlab-test"
 	testRepoPath    = "https://gitlab.com/gitlab-org/gitlab-test.git"
 )
 
@@ -53,21 +53,26 @@ func ensureGitalyRepository() error {
 		return fmt.Errorf("did not connect: %w", err)
 	}
 
-	repository := pb.NewRepositoryServiceClient(conn)
+	repositoryClient := pb.NewRepositoryServiceClient(conn)
+	repository := &pb.Repository{
+		StorageName:  gitalyConnInfo.Storage,
+		RelativePath: testRepo,
+	}
 
-	// Remove repository for consistency
-	if _, err = repository.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
-		Repository: &pb.Repository{
-			StorageName:  gitalyConnInfo.Storage,
-			RelativePath: testRepo,
-		},
-	}); err != nil {
-		removeRepositoryStatus, ok := status.FromError(err)
-		if !ok || !(removeRepositoryStatus.Code() == codes.NotFound && removeRepositoryStatus.Message() == "repository does not exist") {
-			return fmt.Errorf("remove repository: %w", err)
+	// Remove the repository if it already exists, for consistency
+	if repositoryExistsResponse, repositoryExistsErr := repositoryClient.RepositoryExists(context.Background(), &pb.RepositoryExistsRequest{
+		Repository: repository,
+	}); repositoryExistsErr != nil {
+		return repositoryExistsErr
+	} else if repositoryExistsResponse.Exists {
+		if _, err = repositoryClient.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
+			Repository: repository,
+		}); err != nil {
+			removeRepositoryStatus, ok := status.FromError(err)
+			if !ok || removeRepositoryStatus.Code() != codes.NotFound || removeRepositoryStatus.Message() != "repository does not exist" {
+				return fmt.Errorf("remove repository: %w", err)
+			}
 		}
-
-		// Repository didn't exist.
 	}
 
 	glRepository := &pb.Repository{
@@ -81,7 +86,7 @@ func ensureGitalyRepository() error {
 		Url:        testRepoPath,
 	}
 
-	_, err = repository.CreateRepositoryFromURL(context.Background(), createReq)
+	_, err = repositoryClient.CreateRepositoryFromURL(context.Background(), createReq)
 	if err != nil {
 		return err
 	}
@@ -92,7 +97,7 @@ func ensureGitalyRepository() error {
 		Revision:   []byte("b83d6e391c22777fca1ed3012fce84f633d7fed0"),
 	}
 
-	_, err = repository.WriteRef(context.Background(), writeHeadReq)
+	_, err = repositoryClient.WriteRef(context.Background(), writeHeadReq)
 	return err
 }
 
