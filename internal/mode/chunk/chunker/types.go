@@ -1,5 +1,9 @@
 package chunker
 
+import (
+	"fmt"
+)
+
 // ContentType represents the type of content in a chunk
 type ContentType int
 
@@ -25,6 +29,11 @@ type Chunk struct {
 	Name      string      `json:"name"`
 	Language  string      `json:"language"`
 	Content   string      `json:"content"`
+	OID       string      `json:"oid"`
 	StartByte int         `json:"start_byte"`
 	Length    int         `json:"length"`
+}
+
+func (c *Chunk) GetSource() string {
+	return fmt.Sprintf("%s:%d:%d", c.OID, c.StartByte, c.Length)
 }

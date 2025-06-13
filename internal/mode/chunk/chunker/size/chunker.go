@@ -62,6 +62,7 @@ func (c *Chunker) chunkFile(file types.File) []chunker.Chunk {
 		Type:     chunker.FileContentType,
 		Name:     file.GetFilename(),
 		Language: "",
+		OID:      file.OID,
 	}
 	return c.chunkContent(file.Content, baseChunkInfo)
 }
@@ -122,6 +123,7 @@ func (c *Chunker) buildChunk(baseChunkInfo chunker.Chunk, chunkText string, star
 		Name:      baseChunkInfo.Name,
 		Language:  baseChunkInfo.Language,
 		Content:   chunkText,
+		OID:       baseChunkInfo.OID,
 		StartByte: startByte,
 		Length:    len(chunkText),
 	}
