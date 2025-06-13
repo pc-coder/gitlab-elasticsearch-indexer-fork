@@ -109,10 +109,12 @@ func TestChunkFiles(t *testing.T) {
 		{
 			Path:    "dir/file1.txt",
 			Content: "This is a short file",
+			OID:     "abc123",
 		},
 		{
 			Path:    "dir/file2.txt",
 			Content: simpleChunkerTestContent,
+			OID:     "xyz789",
 		},
 	}
 
@@ -130,6 +132,7 @@ func TestChunkFiles(t *testing.T) {
 	require.Equal(t, "file1.txt", file1chunk.Name)
 	require.Equal(t, "", file1chunk.Language)
 	require.Equal(t, "This is a short file", file1chunk.Content)
+	require.Equal(t, "abc123", file1chunk.OID)
 	require.Equal(t, 0, file1chunk.StartByte)
 	require.Equal(t, len(files[0].Content), file1chunk.Length)
 
@@ -139,6 +142,7 @@ func TestChunkFiles(t *testing.T) {
 		require.Equal(t, chunker.FileContentType, chunk.Type)
 		require.Equal(t, "file2.txt", chunk.Name)
 		require.Equal(t, "", chunk.Language)
+		require.Equal(t, "xyz789", chunk.OID)
 	}
 
 	file2chunk1 := chunks[1]
@@ -175,6 +179,7 @@ func TestChunkFilesWithOverlap(t *testing.T) {
 		{
 			Path:    "test-file.txt",
 			Content: "1234567890",
+			OID:     "abc123",
 		},
 	}
 
@@ -216,6 +221,7 @@ func TestChunkFilesWithTimeoutContext(t *testing.T) {
 		{
 			Path:    "file1.txt",
 			Content: "This is a short file",
+			OID:     "abc123",
 		},
 	}
 

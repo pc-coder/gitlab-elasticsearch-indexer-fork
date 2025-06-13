@@ -34,7 +34,7 @@ func BuildChunkDocument(chunk chunker.Chunk, projectID uint64) ChunkDocument {
 		Type:      chunk.Type,
 		Content:   chunk.Content,
 		Name:      chunk.Name,
-		Source:    fmt.Sprintf("%s:%d:%d", id, chunk.StartByte, chunk.Length),
+		Source:    chunk.GetSource(),
 		Language:  chunk.Language,
 	}
 }
