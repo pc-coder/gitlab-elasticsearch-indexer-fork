@@ -56,10 +56,6 @@ func (i *Indexer) Index(projectID uint64, chunks []chunker.Chunk) error {
 
 		i.bulk.Add(req)
 
-		if err := i.streamer.StreamSingle(&streamer.IndexedChunkInfo{ID: doc.ID}); err != nil {
-			return fmt.Errorf("failed to stream chunk ID %s: %w", doc.ID, err)
-		}
-
 		if i.bulk.NumberOfActions() >= i.bulkSize {
 			if err := i.Flush(); err != nil {
 				return err
@@ -67,7 +63,8 @@ func (i *Indexer) Index(projectID uint64, chunks []chunker.Chunk) error {
 		}
 	}
 
-	return nil
+	// Flush remaining chunks
+	return i.Flush()
 }
 
 func (i *Indexer) Flush() error {
@@ -82,31 +79,24 @@ func (i *Indexer) Flush() error {
 		return fmt.Errorf("failed to execute bulk operation: %w", err)
 	}
 
+	// Collect and stream successful chunks
+	successRecords := make([]streamer.Record, 0, len(resp.Succeeded()))
+	for _, item := range resp.Succeeded() {
+		successRecords = append(successRecords, &streamer.IndexedChunkInfo{
+			ID: item.Id,
+		})
+	}
+
+	if err := i.streamer.Stream(successRecords); err != nil {
+		slog.Error("failed to stream successful chunks", "count", len(successRecords), "error", err)
+	}
+
+	// Manage failures. TODO: https://gitlab.com/gitlab-org/gitlab/-/issues/548766
 	if resp.Errors {
-		failedCount := 0
-
-		for _, item := range resp.Failed() {
-			failedCount++
-
-			slog.Error("bulk operation failed",
-				"id", item.Id,
-				"index", item.Index,
-				"status", item.Status,
-				"error", item.Error.Reason,
-			)
-
-			// Limit logging to prevent overwhelming logs
-			if failedCount >= 10 {
-				slog.Error("additional bulk errors omitted", "count", len(resp.Failed())-10)
-				break
-			}
-		}
 		return fmt.Errorf("bulk operation completed with %d errors", len(resp.Failed()))
 	}
 
-	slog.Debug("bulk operation successful", "indexed", len(resp.Succeeded()))
-
-	// Reset the bulk service for the next batch
+	// Reset bulk for next batch
 	i.bulk = i.esClient.Client.Bulk().Index(i.indexName)
 
 	return nil
@@ -114,7 +104,7 @@ func (i *Indexer) Flush() error {
 
 func (i *Indexer) Close() error {
 	if err := i.Flush(); err != nil {
-		return err
+		return fmt.Errorf("failed to flush on close: %w", err)
 	}
 
 	return nil
