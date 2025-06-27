@@ -9,22 +9,26 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 )
 
 const (
 	DefaultBulkSize = 1000
 )
 
+// OrphanData holds the data needed for orphan cleanup
+type OrphanData struct {
+	ChunkIDs []string
+	Paths    []string
+}
+
 type Indexer struct {
 	esClient  *elasticsearch.ElasticsearchClient
 	indexName string
 	bulkSize  int
 	bulk      *elastic.BulkService
-	streamer  *streamer.Streamer
 }
 
-func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize int, streamer *streamer.Streamer) (*Indexer, error) {
+func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize int) (*Indexer, error) {
 	if bulkSize <= 0 {
 		bulkSize = DefaultBulkSize
 	}
@@ -38,72 +42,166 @@ func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize
 		indexName: indexName,
 		bulkSize:  bulkSize,
 		bulk:      esClient.Client.Bulk().Index(indexName),
-		streamer:  streamer,
 	}, nil
 }
 
-func (i *Indexer) Index(projectID uint64, chunks []chunker.Chunk) error {
+// Index handles upserting chunks for modified/new files
+// Returns the IDs of successfully indexed chunks
+func (i *Indexer) Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error) {
 	slog.Debug("indexing chunks", "count", len(chunks), "projectID", projectID)
 
+	// Collect all indexed chunk IDs
+	var allIndexedChunkIDs []string
+
+	// Collect data for orphan cleanup
+	orphanData := OrphanData{
+		ChunkIDs: make([]string, 0, len(chunks)),
+		Paths:    make([]string, 0, len(chunks)),
+	}
+
+	// Index all new chunks
 	for _, chunk := range chunks {
 		doc := indexer.BuildChunkDocument(chunk, projectID)
+
+		// Note: Paths may contain duplicates, but Elasticsearch's terms query handles this efficiently
+		orphanData.Paths = append(orphanData.Paths, chunk.Path)
+		orphanData.ChunkIDs = append(orphanData.ChunkIDs, doc.ID)
 
 		req := elastic.NewBulkUpdateRequest().
 			Id(doc.ID).
 			Doc(doc).
 			DocAsUpsert(true).
-			DetectNoop(true)
+			DetectNoop(true).
+			Routing(fmt.Sprintf("%d", projectID))
 
 		i.bulk.Add(req)
 
 		if i.bulk.NumberOfActions() >= i.bulkSize {
-			if err := i.Flush(); err != nil {
-				return err
+			ids, err := i.Flush(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("failed to flush bulk operations: %w", err)
 			}
+			allIndexedChunkIDs = append(allIndexedChunkIDs, ids...)
 		}
 	}
 
 	// Flush remaining chunks
-	return i.Flush()
+	ids, err := i.Flush(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to flush chunks: %w", err)
+	}
+	allIndexedChunkIDs = append(allIndexedChunkIDs, ids...)
+
+	// Delete orphaned chunks
+	// For new files, this won't find anything to delete
+	// For modified files, this will delete chunks that no longer exist
+	if err := i.deleteOrphanedChunks(ctx, projectID, orphanData); err != nil {
+		return nil, fmt.Errorf("failed to delete orphaned chunks: %w", err)
+	}
+
+	return allIndexedChunkIDs, nil
 }
 
-func (i *Indexer) Flush() error {
-	if i.bulk.NumberOfActions() == 0 {
+// deleteOrphanedChunks deletes chunks that are no longer associated with the current state of the repository
+// This deletes chunks that no longer exist in still-existing files
+func (i *Indexer) deleteOrphanedChunks(ctx context.Context, projectID uint64, data OrphanData) error {
+	if len(data.ChunkIDs) == 0 {
 		return nil
+	}
+
+	// Convert paths to interface{} for the terms query
+	pathInterfaces := make([]interface{}, 0, len(data.Paths))
+	for _, path := range data.Paths {
+		pathInterfaces = append(pathInterfaces, path)
+	}
+
+	// Find orphaned chunks. We want: project = X, path IN (paths) AND id NOT IN (current IDs)
+	query := elastic.NewBoolQuery().
+		Filter(
+			elastic.NewTermQuery("project_id", projectID),
+			elastic.NewTermsQuery("path", pathInterfaces...),
+		).
+		MustNot(
+			elastic.NewIdsQuery().Ids(data.ChunkIDs...),
+		)
+
+	result, err := i.esClient.Client.DeleteByQuery().
+		Index(i.indexName).
+		Query(query).
+		Do(ctx)
+
+	if err != nil {
+		return fmt.Errorf("failed to delete orphaned chunks: %w", err)
+	}
+
+	slog.Debug("deleted orphaned chunks", "deleted", result.Deleted)
+	return nil
+}
+
+// DeletePaths handles complete file deletions
+func (i *Indexer) DeletePaths(ctx context.Context, projectID uint64, paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+
+	// Convert []string to []interface{} for the terms query
+	pathInterfaces := make([]interface{}, 0, len(paths))
+	for _, path := range paths {
+		pathInterfaces = append(pathInterfaces, path)
+	}
+
+	query := elastic.NewBoolQuery().
+		Must(
+			elastic.NewTermQuery("project_id", projectID),
+			elastic.NewTermsQuery("path", pathInterfaces...),
+		)
+
+	result, err := i.esClient.Client.DeleteByQuery().
+		Index(i.indexName).
+		Query(query).
+		Do(ctx)
+
+	if err != nil {
+		return fmt.Errorf("failed to delete paths: %w", err)
+	}
+
+	slog.Debug("deleted paths", "paths", paths, "deleted", result.Deleted)
+	return nil
+}
+
+// Flush executes bulk operations and returns the IDs of successfully indexed chunks
+func (i *Indexer) Flush(ctx context.Context) ([]string, error) {
+	if i.bulk.NumberOfActions() == 0 {
+		return nil, nil
 	}
 
 	slog.Debug("flushing bulk operations", "count", i.bulk.NumberOfActions(), "index", i.indexName)
 
-	resp, err := i.bulk.Do(context.TODO())
+	resp, err := i.bulk.Do(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to execute bulk operation: %w", err)
+		return nil, fmt.Errorf("failed to execute bulk operation: %w", err)
 	}
 
-	// Collect and stream successful chunks
-	successRecords := make([]streamer.Record, 0, len(resp.Succeeded()))
+	// Collect successful chunk IDs
+	successfulIDs := make([]string, 0, len(resp.Succeeded()))
 	for _, item := range resp.Succeeded() {
-		successRecords = append(successRecords, &streamer.IndexedChunkInfo{
-			ID: item.Id,
-		})
-	}
-
-	if err := i.streamer.Stream(successRecords); err != nil {
-		slog.Error("failed to stream successful chunks", "count", len(successRecords), "error", err)
+		successfulIDs = append(successfulIDs, item.Id)
 	}
 
 	// Manage failures. TODO: https://gitlab.com/gitlab-org/gitlab/-/issues/548766
 	if resp.Errors {
-		return fmt.Errorf("bulk operation completed with %d errors", len(resp.Failed()))
+		slog.Error("bulk operation completed with errors", "failed", len(resp.Failed()))
 	}
 
 	// Reset bulk for next batch
 	i.bulk = i.esClient.Client.Bulk().Index(i.indexName)
 
-	return nil
+	return successfulIDs, nil
 }
 
-func (i *Indexer) Close() error {
-	if err := i.Flush(); err != nil {
+func (i *Indexer) Close(ctx context.Context) error {
+	_, err := i.Flush(ctx)
+	if err != nil {
 		return fmt.Errorf("failed to flush on close: %w", err)
 	}
 

@@ -12,8 +12,8 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/size"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer"
+	elasticsearchIndexer "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer/elasticsearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
@@ -27,17 +27,20 @@ var validAdapters = [...]types.AdapterType{
 }
 
 type Options struct {
-	ProjectID     uint64               `json:"project_id"`
-	FromSHA       string               `json:"from_sha"`
-	ToSHA         string               `json:"to_sha"`
-	CorrelationID string               `json:"correlation_id"`
-	SchemaVersion uint16               `json:"schema_version"`
-	ForceReindex  bool                 `json:"force_reindex"`
-	ChunkSize     uint16               `json:"chunk_size"`
-	ChunkOverlap  uint16               `json:"chunk_overlap"`
-	GitalyConfig  gitaly.StorageConfig `json:"gitaly_config"`
-	Timeout       string               `json:"timeout"`
-	BatchSize     uint16               `json:"batch_size"`
+	ProjectID       uint64               `json:"project_id"`
+	FromSHA         string               `json:"from_sha"`
+	ToSHA           string               `json:"to_sha"`
+	CorrelationID   string               `json:"correlation_id"`
+	SchemaVersion   uint16               `json:"schema_version"`
+	ForceReindex    bool                 `json:"force_reindex"`
+	ChunkSize       uint16               `json:"chunk_size"`
+	ChunkOverlap    uint16               `json:"chunk_overlap"`
+	GitalyConfig    gitaly.StorageConfig `json:"gitaly_config"`
+	Timeout         string               `json:"timeout"`
+	GitalyBatchSize uint16               `json:"gitaly_batch_size"`
+	PartitionName   string               `json:"partition_name"`
+	PartitionNumber uint16               `json:"partition_number"`
+	ElasticBulkSize uint16               `json:"elastic_bulk_size"`
 }
 
 func decodeConnection[T any](connectionJSON string, adapterType types.AdapterType) (T, error) {
@@ -156,7 +159,6 @@ func Run(buildOpts shared.BuildOpts) error {
 	defer cancel()
 
 	slog.Debug("created ctx", "ctx", ctx)
-	// TODO: Use context for all indexing/parsing operations.
 
 	// Parse connection parameters
 	conn, err := parseConnection(cmdOpts.AdapterType, cmdOpts.ConnectionJSON)
@@ -199,17 +201,51 @@ func Run(buildOpts shared.BuildOpts) error {
 		return fmt.Errorf("NewGitalyClient %w", err)
 	}
 
-	bulkDelFunc := func(paths []string) error {
-		slog.Debug("Paths for deletion", "count", len(paths))
+	// Create the indexer based on adapter type
+	var indexingStrategy indexer.IndexingStrategy
 
-		return nil
+	switch conn.GetAdapterType() {
+	case types.ElasticsearchAdapter:
+		esConn := conn.(types.ElasticsearchConnection)
+		esClient := elasticsearch.New(esConn)
+
+		if err := esClient.Connect(ctx); err != nil {
+			return fmt.Errorf("failed to connect to elasticsearch: %w", err)
+		}
+
+		indexName := fmt.Sprintf("%s_%d", options.PartitionName, options.PartitionNumber)
+
+		indexingStrategy, err = elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
+		if err != nil {
+			return fmt.Errorf("failed to create elasticsearch indexer: %w", err)
+		}
+		defer func() {
+			if closeErr := indexingStrategy.Close(ctx); closeErr != nil {
+				slog.Error("failed to close indexing strategy", "error", closeErr)
+			}
+		}()
+
+	case types.PostgreSQLAdapter:
+		// TODO: Implement PostgreSQL indexing strategy https://gitlab.com/gitlab-org/gitlab/-/issues/545483
+		return fmt.Errorf("indexing not implemented for adapter: %s", conn.GetAdapterType())
+
+	case types.OpenSearchAdapter:
+		// TODO: Implement OpenSearch indexing strategy https://gitlab.com/gitlab-org/gitlab/-/issues/545483
+		return fmt.Errorf("indexing not implemented for adapter: %s", conn.GetAdapterType())
+
+	default:
+		return fmt.Errorf("unknown adapter: %s", conn.GetAdapterType())
+	}
+
+	bulkDelFunc := func(paths []string) error {
+		return indexingStrategy.DeletePaths(ctx, options.ProjectID, paths)
 	}
 
 	bulkPutFunc := func(gitFiles []gitaly.File) error {
 		slog.Debug("Updated files", "count", len(gitFiles))
 
 		// build files for chunking
-		files := []types.File{}
+		files := make([]types.File, 0, len(gitFiles))
 		for _, file := range gitFiles {
 			files = append(files, types.File{
 				Path:    file.Path,
@@ -221,69 +257,39 @@ func Run(buildOpts shared.BuildOpts) error {
 		// chunk files
 		chunks, err := sizeChunker.ChunkFiles(ctx, files)
 		if err != nil {
-			return fmt.Errorf("failed to chunk files: with error %w", err)
+			return fmt.Errorf("failed to chunk files: %w", err)
 		}
 		slog.Debug("chunked files", "count", len(chunks))
+
+		// Index chunks and get the IDs
+		chunkIDs, err := indexingStrategy.Index(ctx, options.ProjectID, chunks)
+		if err != nil {
+			return fmt.Errorf("failed to index chunks: %w", err)
+		}
+
+		// Stream indexed chunk IDs for this batch
+		if len(chunkIDs) > 0 {
+			records := make([]streamer.Record, 0, len(chunkIDs))
+			for _, id := range chunkIDs {
+				records = append(records, &streamer.IndexedChunkInfo{
+					ID: id,
+				})
+			}
+
+			if err := s.Stream(records); err != nil {
+				slog.Error("failed to stream indexed chunk info", "error", err)
+			}
+		}
 
 		return nil
 	}
 
-	err = gitalyClient.EachFileChangeBatched(ctx, bulkPutFunc, bulkDelFunc, int(options.BatchSize))
+	err = gitalyClient.EachFileChangeBatched(ctx, bulkPutFunc, bulkDelFunc, int(options.GitalyBatchSize))
 	if err != nil {
 		return fmt.Errorf("EachFileChangeBatched %w", err)
 	}
 
 	gitalyClient.Close()
-
-	// For demonstration purposes, log the connection info
-	switch conn.GetAdapterType() {
-	case types.PostgreSQLAdapter:
-		pgConn := conn.(types.PostgreSQLConnection)
-		slog.Debug("parsed postgresql connection", "connection", pgConn)
-
-		pgClient := postgresql.New(pgConn)
-		slog.Debug("new postgresql client", "client", pgClient)
-
-		// Connect to the backend
-		if err := pgClient.Connect(ctx); err != nil {
-			return fmt.Errorf("failed to connect to postgresql: %w", err)
-		}
-	case types.OpenSearchAdapter:
-		osConn := conn.(types.OpenSearchConnection)
-		slog.Debug("parsed opensearch connection", "connection", osConn)
-
-		osClient := opensearch.New(osConn)
-		slog.Debug("new opensearch client", "client", osClient)
-
-		// Connect to the backend
-		if err := osClient.Connect(ctx); err != nil {
-			return fmt.Errorf("failed to connect to opensearch: %w", err)
-		}
-	case types.ElasticsearchAdapter:
-		esConn := conn.(types.ElasticsearchConnection)
-		slog.Debug("parsed elasticsearch connection", "connection", esConn)
-
-		esClient := elasticsearch.New(esConn)
-		slog.Debug("new elasticsearch client", "client", esClient)
-
-		// Connect to the backend
-		if err := esClient.Connect(ctx); err != nil {
-			return fmt.Errorf("failed to connect to elasticsearch: %w", err)
-		}
-	}
-
-	// For demonstration, stream some sample chunk info
-	streamErr = s.Stream([]streamer.Record{
-		&streamer.IndexedChunkInfo{
-			ID: "123",
-		},
-		&streamer.IndexedChunkInfo{
-			ID: "567",
-		},
-	})
-	if streamErr != nil {
-		slog.Error("failed to stream indexed chunk info", "error", streamErr)
-	}
 
 	if err := s.Close(); err != nil {
 		slog.Error("failed to close streamer", "error", err)

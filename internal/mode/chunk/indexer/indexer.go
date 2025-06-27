@@ -1,6 +1,7 @@
 package indexer
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 
@@ -8,9 +9,10 @@ import (
 )
 
 type IndexingStrategy interface {
-	Index(projectID uint64, chunks []chunker.Chunk) error
-	Flush() error
-	Close() error
+	Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error)
+	DeletePaths(ctx context.Context, projectID uint64, paths []string) error
+	Flush(ctx context.Context) ([]string, error)
+	Close(ctx context.Context) error
 }
 
 type ChunkDocument struct {
