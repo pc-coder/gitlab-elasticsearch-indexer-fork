@@ -16,7 +16,7 @@ type IndexingStrategy interface {
 }
 
 type ChunkDocument struct {
-	ID        string              `json:"-"`
+	ID        string              `json:"id"`
 	ProjectID uint64              `json:"project_id"`
 	Path      string              `json:"path"`
 	Type      chunker.ContentType `json:"type"`
