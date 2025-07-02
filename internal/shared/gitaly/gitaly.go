@@ -62,8 +62,8 @@ type File struct {
 	TooLarge bool
 }
 
-type BulkPutFunc func(files []File) error
-type BulkDelFunc func(paths []string) error
+type BulkPutFunc func(ctx context.Context, files []File) error
+type BulkDelFunc func(ctx context.Context, paths []string) error
 
 func NewGitalyClient(ctx context.Context, config *StorageConfig, projectID uint64, fromSHA string, toSHA string, limitFileSize int64) (*GitalyClient, error) {
 	var RPCCred credentials.PerRPCCredentials
@@ -213,7 +213,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 	}
 
 	// Call the bulk deletion function
-	err = bulkDel(deletedPaths)
+	err = bulkDel(ctx, deletedPaths)
 	if err != nil {
 		return fmt.Errorf("bulkDel %w", err)
 	}
@@ -231,7 +231,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 				return fmt.Errorf("getFilesByPathAndBlobId: %w", err)
 			}
 
-			err = bulkPut(files)
+			err = bulkPut(ctx, files)
 			if err != nil {
 				return fmt.Errorf("bulkPut: %w", err)
 			}
@@ -247,7 +247,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 			return fmt.Errorf("getFilesByPathAndBlobId: %w", err)
 		}
 
-		err = bulkPut(files)
+		err = bulkPut(ctx, files)
 		if err != nil {
 			return fmt.Errorf("bulkPut: %w", err)
 		}

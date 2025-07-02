@@ -210,7 +210,7 @@ func runEachFileChangeBatched(t *testing.T, fromSHA string, toSHA string) ([]Fil
 
 	// setup bulk update function
 	updatedFiles := []File{}
-	bulkPutFunc := func(gitFiles []File) error {
+	bulkPutFunc := func(ctx context.Context, gitFiles []File) error {
 		updatedFiles = append(updatedFiles, gitFiles...)
 
 		return nil
@@ -218,7 +218,7 @@ func runEachFileChangeBatched(t *testing.T, fromSHA string, toSHA string) ([]Fil
 
 	// setup bulk delete function
 	deletedPaths := []string{}
-	bulkDelFunc := func(paths []string) error {
+	bulkDelFunc := func(ctx context.Context, paths []string) error {
 		deletedPaths = append(deletedPaths, paths...)
 
 		return nil
