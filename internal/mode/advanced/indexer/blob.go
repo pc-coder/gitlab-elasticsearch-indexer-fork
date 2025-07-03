@@ -1,7 +1,6 @@
 package indexer
 
 import (
-	"bytes"
 	"crypto/sha1" //nolint:gosec
 	"encoding/json"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/go-enry/go-enry/v2"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/binary"
 )
 
 var (
@@ -18,8 +18,7 @@ var (
 )
 
 const (
-	binarySearchLimit = 8 * 1024 // 8 KiB, Same as git
-	defaultLanguage   = "Text"
+	defaultLanguage = "Text"
 )
 
 type Blob struct {
@@ -110,7 +109,7 @@ func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string
 			return nil, err
 		}
 
-		if !DetectBinary(b) {
+		if !binary.DetectBinary(b) {
 			content = encoder.tryEncodeBytes(b)
 		}
 
@@ -156,16 +155,4 @@ func DetectLanguage(filename string, data []byte) string {
 	}
 
 	return defaultLanguage
-}
-
-// DetectBinary checks whether the passed-in data contains a NUL byte. Only scan
-// the start of large blobs. This is the same test performed by git to check
-// text/binary
-func DetectBinary(data []byte) bool {
-	searchLimit := binarySearchLimit
-	if len(data) < searchLimit {
-		searchLimit = len(data)
-	}
-
-	return bytes.Contains(data[:searchLimit], []byte{0})
 }
