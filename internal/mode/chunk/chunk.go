@@ -17,6 +17,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/binary"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
@@ -244,9 +245,14 @@ func Run(buildOpts shared.BuildOpts) error {
 	bulkPutFunc := func(gitFiles []gitaly.File) error {
 		slog.Debug("Updated files", "count", len(gitFiles))
 
-		// build files for chunking
-		files := make([]types.File, 0, len(gitFiles))
+		// build files for chunking, filtering out binary files as we only want to chunk text content
+		files := make([]types.File, 0)
 		for _, file := range gitFiles {
+			if binary.DetectBinary(file.Content) {
+				slog.Debug("Skipping binary file", "path", file.Path)
+				continue
+			}
+
 			files = append(files, types.File{
 				Path:    file.Path,
 				Content: byteConverter.TryConvertBytesToString(file.Content),
