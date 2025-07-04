@@ -273,7 +273,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	gitalyClient.Close()
 
 	// Close streamer
-	if err := s.Close(); err != nil {
+	if err = s.Close(); err != nil {
 		slog.Error("failed to close streamer", "error", err)
 	}
 
