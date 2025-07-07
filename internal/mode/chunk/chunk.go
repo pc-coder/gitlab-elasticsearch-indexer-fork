@@ -154,6 +154,8 @@ func createChunker(options Options) (chunker.Chunker, error) {
 
 // Create the vector store indexer based on the specified connection type
 func createVectorStoreIndexer(ctx context.Context, conn types.Connection, options Options) (indexer.IndexingStrategy, error) {
+	var indexingStrategy indexer.IndexingStrategy
+	var err error
 
 	switch conn.GetAdapterType() {
 	case types.ElasticsearchAdapter:
@@ -166,15 +168,10 @@ func createVectorStoreIndexer(ctx context.Context, conn types.Connection, option
 
 		indexName := fmt.Sprintf("%s_%d", options.PartitionName, options.PartitionNumber)
 
-		indexingStrategy, err := elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
+		indexingStrategy, err = elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
 		if err != nil {
 			return nil, fmt.Errorf("failed to create elasticsearch indexer: %w", err)
 		}
-		defer func() {
-			if closeErr := indexingStrategy.Close(ctx); closeErr != nil {
-				slog.Error("failed to close indexing strategy", "error", closeErr)
-			}
-		}()
 
 	case types.PostgreSQLAdapter:
 		// TODO: Implement PostgreSQL indexing strategy https://gitlab.com/gitlab-org/gitlab/-/issues/545483
@@ -223,15 +220,14 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the stdout streamer
-	s := streamer.NewStdout()
+	stdoutStreamer := streamer.NewStdout()
 
 	// Stream version info
-	streamErr := s.StreamSingle(&streamer.IndexerVersionInfo{
+	if err = stdoutStreamer.StreamSingle(&streamer.IndexerVersionInfo{
 		Version:   buildOpts.Version,
 		BuildTime: buildOpts.BuildTime,
-	})
-	if streamErr != nil {
-		slog.Error("failed to stream indexer version info", "error", streamErr)
+	}); err != nil {
+		slog.Error("failed to stream indexer version info", "error", err)
 		return nil
 	}
 
@@ -259,22 +255,28 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunk := New(options, s, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	chunkModeIndexer := New(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
-	err = chunk.PerformIndexing(ctx)
-	if err != nil {
+	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
 		return err
 	}
 
-	// Close gitalyClient
-	gitalyClient.Close()
+	// Once indexing is done, make sure to close I/O components
 
-	// Close streamer
-	if err = s.Close(); err != nil {
+	if err = gitalyClient.Close(); err != nil {
+		slog.Error("failed to close gitaly client", "error", err)
+	}
+
+	if err = vectorStoreIndexer.Close(ctx); err != nil {
+		slog.Error("failed to close vector store indexer", "error", err)
+	}
+
+	if err = stdoutStreamer.Close(); err != nil {
 		slog.Error("failed to close streamer", "error", err)
 	}
 
+	// Return no error
 	return nil
 }
 
@@ -302,14 +304,19 @@ func New(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteCon
 func (chunk *Chunk) PerformIndexing(ctx context.Context) error {
 	err := chunk.gitalyClient.EachFileChangeBatched(ctx, chunk.BulkIndex, chunk.BulkDelete, int(chunk.options.GitalyBatchSize))
 	if err != nil {
-		return fmt.Errorf("EachFileChangeBatched: %w", err)
+		return fmt.Errorf("chunk.gitalyClient.EachFileChangeBatched: %w", err)
 	}
 
 	return nil
 }
 
 func (chunk *Chunk) BulkDelete(ctx context.Context, paths []string) error {
-	return chunk.vectorStoreIndexer.DeletePaths(ctx, chunk.options.ProjectID, paths)
+	err := chunk.vectorStoreIndexer.DeletePaths(ctx, chunk.options.ProjectID, paths)
+	if err != nil {
+		return fmt.Errorf("chunk.vectorStoreIndexer.DeletePaths: %w", err)
+	}
+
+	return nil
 }
 
 func (chunk *Chunk) BulkIndex(ctx context.Context, gitFiles []gitaly.File) error {

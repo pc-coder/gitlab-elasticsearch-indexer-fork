@@ -198,8 +198,13 @@ func (gc *GitalyClient) findDefaultBranchName(ctx context.Context) ([]byte, erro
 	return response.Name, nil
 }
 
-func (gc *GitalyClient) Close() {
-	gc.conn.Close() //nolint:errcheck,gosec
+func (gc *GitalyClient) Close() error {
+	err := gc.conn.Close()
+	if err != nil {
+		return fmt.Errorf("Error closing gitaly client: %w", err)
+	}
+
+	return nil
 }
 
 // From the Zoekt Indexer, we originally had an EachFileChange function with `put` and `del` callback functions for a singular path or file.
