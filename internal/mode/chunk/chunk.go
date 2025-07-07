@@ -154,8 +154,6 @@ func createChunker(options Options) (chunker.Chunker, error) {
 
 // Create the vector store indexer based on the specified connection type
 func createVectorStoreIndexer(ctx context.Context, conn types.Connection, options Options) (indexer.IndexingStrategy, error) {
-	var indexingStrategy indexer.IndexingStrategy
-	var err error
 
 	switch conn.GetAdapterType() {
 	case types.ElasticsearchAdapter:
@@ -168,7 +166,7 @@ func createVectorStoreIndexer(ctx context.Context, conn types.Connection, option
 
 		indexName := fmt.Sprintf("%s_%d", options.PartitionName, options.PartitionNumber)
 
-		indexingStrategy, err = elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
+		indexingStrategy, err := elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
 		if err != nil {
 			return nil, fmt.Errorf("failed to create elasticsearch indexer: %w", err)
 		}
@@ -261,12 +259,12 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunk := New(ctx, options, s, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	chunk := New(options, s, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
 	err = chunk.PerformIndexing(ctx)
 	if err != nil {
-		return nil
+		return err
 	}
 
 	// Close gitalyClient
@@ -290,7 +288,7 @@ type Chunk struct {
 	vectorStoreIndexer indexer.IndexingStrategy
 }
 
-func New(ctx context.Context, options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *Chunk {
+func New(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *Chunk {
 	return &Chunk{
 		options:            options,
 		stdoutStreamer:     s,
@@ -304,7 +302,7 @@ func New(ctx context.Context, options Options, s *streamer.Streamer, chunker chu
 func (chunk *Chunk) PerformIndexing(ctx context.Context) error {
 	err := chunk.gitalyClient.EachFileChangeBatched(ctx, chunk.BulkIndex, chunk.BulkDelete, int(chunk.options.GitalyBatchSize))
 	if err != nil {
-		return fmt.Errorf("EachFileChangeBatched %w", err)
+		return fmt.Errorf("EachFileChangeBatched: %w", err)
 	}
 
 	return nil
