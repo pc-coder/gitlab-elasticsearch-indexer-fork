@@ -255,7 +255,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunkModeIndexer := NewChunk(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
 	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
@@ -281,7 +281,7 @@ func Run(buildOpts shared.BuildOpts) error {
 }
 
 // Chunk represents the chunk mode indexer
-type Chunk struct {
+type ChunkIndexer struct {
 	options            Options
 	chunker            chunker.Chunker
 	stdoutStreamer     *streamer.Streamer
@@ -290,8 +290,8 @@ type Chunk struct {
 	vectorStoreIndexer indexer.IndexingStrategy
 }
 
-func NewChunk(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *Chunk {
-	return &Chunk{
+func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *ChunkIndexer {
+	return &ChunkIndexer{
 		options:            options,
 		stdoutStreamer:     s,
 		chunker:            chunker,
@@ -301,7 +301,7 @@ func NewChunk(options Options, s *streamer.Streamer, chunker chunker.Chunker, by
 	}
 }
 
-func (chunk *Chunk) PerformIndexing(ctx context.Context) error {
+func (chunk *ChunkIndexer) PerformIndexing(ctx context.Context) error {
 	err := chunk.gitalyClient.EachFileChangeBatched(ctx, chunk.BulkIndex, chunk.BulkDelete, int(chunk.options.GitalyBatchSize))
 	if err != nil {
 		return fmt.Errorf("chunk.gitalyClient.EachFileChangeBatched: %w", err)
@@ -310,7 +310,7 @@ func (chunk *Chunk) PerformIndexing(ctx context.Context) error {
 	return nil
 }
 
-func (chunk *Chunk) BulkDelete(ctx context.Context, paths []string) error {
+func (chunk *ChunkIndexer) BulkDelete(ctx context.Context, paths []string) error {
 	err := chunk.vectorStoreIndexer.DeletePaths(ctx, chunk.options.ProjectID, paths)
 	if err != nil {
 		return fmt.Errorf("chunk.vectorStoreIndexer.DeletePaths: %w", err)
@@ -319,7 +319,7 @@ func (chunk *Chunk) BulkDelete(ctx context.Context, paths []string) error {
 	return nil
 }
 
-func (chunk *Chunk) BulkIndex(ctx context.Context, gitFiles []gitaly.File) error {
+func (chunk *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File) error {
 	slog.Debug("Updated files", "count", len(gitFiles))
 
 	// build files for chunking, filtering out binary files as we only want to chunk text content
