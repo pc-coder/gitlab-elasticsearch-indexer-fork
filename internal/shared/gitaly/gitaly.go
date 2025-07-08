@@ -62,8 +62,8 @@ type File struct {
 	TooLarge bool
 }
 
-type BulkPutFunc func(files []File) error
-type BulkDelFunc func(paths []string) error
+type BulkPutFunc func(ctx context.Context, files []File) error
+type BulkDelFunc func(ctx context.Context, paths []string) error
 
 func NewGitalyClient(ctx context.Context, config *StorageConfig, projectID uint64, fromSHA string, toSHA string, limitFileSize int64) (*GitalyClient, error) {
 	var RPCCred credentials.PerRPCCredentials
@@ -198,8 +198,13 @@ func (gc *GitalyClient) findDefaultBranchName(ctx context.Context) ([]byte, erro
 	return response.Name, nil
 }
 
-func (gc *GitalyClient) Close() {
-	gc.conn.Close() //nolint:errcheck,gosec
+func (gc *GitalyClient) Close() error {
+	err := gc.conn.Close()
+	if err != nil {
+		return fmt.Errorf("error closing gitaly client: %w", err)
+	}
+
+	return nil
 }
 
 // From the Zoekt Indexer, we originally had an EachFileChange function with `put` and `del` callback functions for a singular path or file.
@@ -213,7 +218,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 	}
 
 	// Call the bulk deletion function
-	err = bulkDel(deletedPaths)
+	err = bulkDel(ctx, deletedPaths)
 	if err != nil {
 		return fmt.Errorf("bulkDel %w", err)
 	}
@@ -231,7 +236,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 				return fmt.Errorf("getFilesByPathAndBlobId: %w", err)
 			}
 
-			err = bulkPut(files)
+			err = bulkPut(ctx, files)
 			if err != nil {
 				return fmt.Errorf("bulkPut: %w", err)
 			}
@@ -247,7 +252,7 @@ func (gc *GitalyClient) EachFileChangeBatched(ctx context.Context, bulkPut BulkP
 			return fmt.Errorf("getFilesByPathAndBlobId: %w", err)
 		}
 
-		err = bulkPut(files)
+		err = bulkPut(ctx, files)
 		if err != nil {
 			return fmt.Errorf("bulkPut: %w", err)
 		}
