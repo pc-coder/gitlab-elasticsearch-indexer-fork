@@ -146,7 +146,7 @@ func createChunker(options Options) (chunker.Chunker, error) {
 	// Create a size chunker directly
 	sizeChunker, err := size.New(chunkOpts)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create SizeChunker: with error %w", err)
+		return nil, fmt.Errorf("failed to create SizeChunker: %w", err)
 	}
 
 	return sizeChunker, nil
@@ -255,7 +255,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunkModeIndexer := New(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	chunkModeIndexer := NewChunk(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
 	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
@@ -290,7 +290,7 @@ type Chunk struct {
 	vectorStoreIndexer indexer.IndexingStrategy
 }
 
-func New(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *Chunk {
+func NewChunk(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *Chunk {
 	return &Chunk{
 		options:            options,
 		stdoutStreamer:     s,

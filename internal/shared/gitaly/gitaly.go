@@ -201,7 +201,7 @@ func (gc *GitalyClient) findDefaultBranchName(ctx context.Context) ([]byte, erro
 func (gc *GitalyClient) Close() error {
 	err := gc.conn.Close()
 	if err != nil {
-		return fmt.Errorf("Error closing gitaly client: %w", err)
+		return fmt.Errorf("error closing gitaly client: %w", err)
 	}
 
 	return nil
