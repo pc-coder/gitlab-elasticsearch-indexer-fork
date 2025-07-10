@@ -1,6 +1,45 @@
 # GitLab Elasticsearch Indexer
 
+## [5.7.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.6.0...v5.7.0) (2025-07-10)
+
+### Bug Fixes
+
+- Elasticsearch indexer streaming and flushing ([dfe0609](dfe06097b467a0db1ad2a3e1b8c99075840e84ef))
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/labkit to v1.24.1 ([211fce4](211fce44954251bf8e88210f1adca824e94b17d4))
+- Update dependency node to v22.17.0 ([6ce0fe2](6ce0fe2530456a5924c628b805f3318b22cdf54f))
+
+### Features
+
+- Add vector store indexer for Elasticsearch ([81dee24](81dee2413011131151fb10e8666c0766b16845bb))
+- Add gitaly files reader module ([24a9c93](24a9c93dcf28c4d63b82b5e9d36039043c1f5f9d))
+- Elasticsearch indexer handles orphaned data ([103d6be](103d6bef7788804f657a6535d340c5a763c8f476))
+- Elasticsearch indexer store id ([05964a3](05964a35145d73732374b6445db496c4a2fa9121))
+- Add binary file detection to chunk mode indexing ([026b40c](026b40c274d326bcda1d84b3a40331876257b4e7))
+- Add elasticsearch chunk indexer tests ([e01c3c7](e01c3c770e1ff7e89531fc87624e5358d925ac76))
+
+### Miscellaneous Tasks
+
+- Use --unreleased arg for dry_run ([0628a25](0628a253f32386988b645db388a7d935e168a3ee))
+- Update go version to 1.24.3 ([c71fa95](c71fa955d27a4baca645efb18d95f45bba77f73e))
+- Add OpenSearch 3 to CI matrix ([744d942](744d9420b8d3fd2d354b908f41bf4f73e14b54c9))
+
+### Refactor
+
+- Add context cancellation for GetRawChanges ([733c08e](733c08e397389322f179b15077a801ac5b57fb87))
+- Add GetSource function to Chunk type ([9deb0fd](9deb0fd76acdb26b4737e7b059bd0b822902f36c))
+- Update chunk.Run for better maintainability ([881dcfd](881dcfd3e2a10a07fa689f009cd56500d88c16af)), refactor:pass context to the bulkDel and bulkPut functions, refactor:refactor bulk indexing calls
+- Update streamer close ([234b5ae](234b5aeff9ffaac75a87c87a90eb8443ab302f9b))
+- Apply review suggestions ([8ed02d1](8ed02d16590dc41b3253cd158a58b0ec9a43247a))
+- Apply review suggestions, avoid lint errors ([a37ff3a](a37ff3ac8800001b17b9e69c6ef240dfa40252a0))
+- Update error messages, use NewChunk ([c5d552b](c5d552b4392e1b7f5acfe4b8892b5a0edd0c1527))
+- Use ChunkIndexer instead of Chunk ([e58a9b4](e58a9b45d7ba6ae9547ea391d697dcc0dd55f554))
+
 ## [5.6.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.5.1...v5.6.0) (2025-06-10)
+
+[204aaa1](204aaa1f901131ddda0d967d7d94bea9d656eb29)...[4e6fecc](4e6fecc4a6d259dd989c6a7eda1b7f56a9564b4e)
 
 ### Bug Fixes
 
@@ -50,6 +89,7 @@
 - Upgrade go version to 1.24.2 ([e76b76b](e76b76b68353be302b718e35cbe315ec9ae233c0))
 - Make sure CNG build go version is compatible ([b6a5e0f](b6a5e0f520283058c7d1233b119fdac6220b55c9))
 - Allow failure in go version compatibility CI job ([eab01a9](eab01a9ee0ab3d512cf2d685e66498b0d76d78c1))
+- Release v5.6.0 ([ad6855b](ad6855bdf1da4308ec2c48b20a83088193106972))
 
 ### Refactor
 
