@@ -27,7 +27,7 @@ const (
 	NullTreeSHA256        = "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321" // SHA256("tree 0\0")
 	ZeroSHA256            = "0000000000000000000000000000000000000000000000000000000000000000"
 	FormatSha256          = "OBJECT_FORMAT_SHA256"
-	ClientName            = "gitlab-zoekt-indexer"
+	ClientName            = "gitlab-elasticsearch-indexer"
 	SubmoduleFileMode     = 0160000
 	DefaultIndexBatchSize = 128 // With higher batch size beyond 10k you might get this type of error rpc error: code = Internal desc = processing blobs: rev-list: starting process argument list too long, stderr: \"\""
 )
