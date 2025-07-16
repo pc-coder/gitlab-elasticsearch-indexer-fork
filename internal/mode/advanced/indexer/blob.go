@@ -104,16 +104,16 @@ func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string
 
 		// FIXME(nick): This doesn't look cheap. Check the RAM & CPU pressure, esp.
 		// for large blobs
-		b, err := io.ReadAll(reader)
+		blobContent, err := io.ReadAll(reader)
 		if err != nil {
 			return nil, err
 		}
 
-		if !binary.DetectBinary(b) {
-			content = encoder.tryEncodeBytes(b)
+		if !binary.DetectBinary(filename, blobContent) {
+			content = encoder.tryEncodeBytes(blobContent)
 		}
 
-		language = DetectLanguage(filename, b)
+		language = DetectLanguage(filename, blobContent)
 	}
 	var id string
 	if blobType == "wiki_blob" {

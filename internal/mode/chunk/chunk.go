@@ -226,7 +226,7 @@ func (chunk *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File
 	// build files for chunking, filtering out binary files as we only want to chunk text content
 	files := make([]types.File, 0)
 	for _, file := range gitFiles {
-		if binary.DetectBinary(file.Content) {
+		if binary.DetectBinary(file.Path, file.Content) {
 			slog.Debug("Skipping binary file", "path", file.Path)
 			continue
 		}
