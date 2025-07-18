@@ -151,7 +151,7 @@ lint:golangci:
   stage: test
   script:
     - apt-get update && apt-get -yy install libicu-dev
-    - golangci-lint run -v
+    - make golangci-lint
 
 lint:commitlint:
   cache: {}

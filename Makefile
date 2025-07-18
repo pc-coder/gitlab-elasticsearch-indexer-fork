@@ -44,6 +44,9 @@ else ifneq ($(shell cat $(ICU_FLAGS_FILE)), $(shell $(call pkg_config_flags)))
     $(eval $(call generate_flags_file))
 endif
 
+export CGO_LDFLAGS = "-L$(shell pwd)/tmp/libparser/lib"
+export CGO_CFLAGS = "-I$(shell pwd)/tmp/libparser/include"
+
 # V := 1 # When V is set, print commands and build progress.
 
 help: ## Display available commands
@@ -64,7 +67,7 @@ help: ## Display available commands
 all: build
 
 .PHONY: build
-build:
+build: tmp/libparser
 	$(if ${FORCE_BUILD}, @echo "Forcing a rebuild since pkg-config flags changed since last run")
 	$Q PKG_CONFIG_PATH="${PKG_CONFIG_PATH}" $(GO) build $(if ${FORCE_BUILD},-a) $(if $V,-v) $(VERSION_FLAGS) -o bin/gitlab-elasticsearch-indexer .
 
@@ -77,18 +80,21 @@ install: build
 clean:
 	$Q rm -rf bin tmp $(ICU_FLAGS_FILE)
 
+tmp/libparser: tmp
+	$Q $(GO) run gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go/cmd/libparser-download tmp/libparser
+
 .PHONY: test-infra
 test-infra:
 	$Q docker-compose down
 	$Q docker-compose up -d
 
-test:
+test: tmp/libparser
 	$Q $(call run_go_tests) # install -race libs to speed up next run
 	$Q $(GO) vet $(GO_PACKAGES)
 	$Q $(GO) test $(if $V,-v) -race $(GO_PACKAGES)
 
 cover: TEST_OPTIONS  := ${TEST_OPTIONS} -cover -coverprofile=tmp/test.coverage
-cover: tmp
+cover: tmp/libparser
 	@echo "NOTE: make cover does not exit 1 on failure, don't use it to check for tests success!"
 	$Q $(call run_go_tests)
 	$Q $(GO) tool cover -html tmp/test.coverage -o tmp/test.coverage.html
@@ -98,6 +104,10 @@ cover: tmp
 	@echo "=====> Total test coverage: <====="
 	@echo ""
 	$Q $(GO) tool cover -func tmp/test.coverage
+
+.PHONY: golangci-lint
+golangci-lint: tmp/libparser
+	$Q golangci-lint run -v
 
 format: bin/goimports
 	$Q bin/goimports $(if $V,-v) -w $(LOCAL_GO_FILES)
