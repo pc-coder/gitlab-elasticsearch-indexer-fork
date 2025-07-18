@@ -38,65 +38,57 @@ func getConfig(address string) *StorageConfig {
 }
 
 func TestNewGitalyClientWithContextID(t *testing.T) {
-	r := require.New(t)
-
 	listener, err := startUnixSocketListener()
-	r.NoError(err)
+	require.NoError(t, err)
 	defer listener.Close()
 
 	testConfig := getConfig(listener.Addr().String())
 
 	client, err := NewGitalyClient(testConfig, testFromCommitSHA, testToCommitSHA, "the-correlation-id", 100)
-	r.NoError(err)
-	r.NotNil(client)
+	require.NoError(t, err)
+	require.NotNil(t, client)
 
-	r.Equal("the-correlation-id", correlation.ExtractFromContext(client.ctx))
+	require.Equal(t, "the-correlation-id", correlation.ExtractFromContext(client.ctx))
 }
 
 func TestNewGitalyClientWithNullSHA(t *testing.T) {
-	r := require.New(t)
-
 	listener, err := startUnixSocketListener()
-	r.NoError(err)
+	require.NoError(t, err)
 	defer listener.Close()
 
 	testConfig := getConfig(listener.Addr().String())
 
 	client, err := NewGitalyClient(testConfig, ZeroSHA, testToCommitSHA, "the-correlation-id", 100)
-	r.NoError(err)
-	r.NotNil(client)
+	require.NoError(t, err)
+	require.NotNil(t, client)
 
-	r.Equal(NullTreeSHA, client.FromHash)
+	require.Equal(t, NullTreeSHA, client.FromHash)
 }
 
 func TestNewGitalyClientWithNullSHA256(t *testing.T) {
-	r := require.New(t)
-
 	listener, err := startUnixSocketListener()
-	r.NoError(err)
+	require.NoError(t, err)
 	defer listener.Close()
 
 	testConfig := getConfig(listener.Addr().String())
 
 	client, err := NewGitalyClient(testConfig, ZeroSHA256, testToCommitSHA, "the-correlation-id", 100)
-	r.NoError(err)
-	r.NotNil(client)
+	require.NoError(t, err)
+	require.NotNil(t, client)
 
-	r.Equal(NullTreeSHA256, client.FromHash)
+	require.Equal(t, NullTreeSHA256, client.FromHash)
 }
 
 func TestNewGitalyClientWithEmptySHA(t *testing.T) {
-	r := require.New(t)
-
 	listener, err := startUnixSocketListener()
-	r.NoError(err)
+	require.NoError(t, err)
 	defer listener.Close()
 
 	testConfig := getConfig(listener.Addr().String())
 
 	client, err := NewGitalyClient(testConfig, "", testToCommitSHA, "the-correlation-id", 100)
-	r.NoError(err)
-	r.NotNil(client)
+	require.NoError(t, err)
+	require.NotNil(t, client)
 
-	r.Equal(NullTreeSHA, client.FromHash)
+	require.Equal(t, NullTreeSHA, client.FromHash)
 }

@@ -79,8 +79,6 @@ func initTestServer(expireOn string, failAssume bool, provideToken bool) *httpte
 }
 
 func TestResolveAWSCredentialsStatic(t *testing.T) {
-	require := require.New(t)
-
 	awsConfig := &aws.Config{}
 	config, err := elastic.ReadConfig(strings.NewReader(
 		`{
@@ -90,18 +88,16 @@ func TestResolveAWSCredentialsStatic(t *testing.T) {
 			"aws_secret_access_key": "static_secret_access_key"
 		}`,
 	))
-	require.NoError(err)
+	require.NoError(t, err)
 
 	creds := elastic.ResolveAWSCredentials(config, awsConfig)
 	credsValue, err := creds.Get()
-	require.NoError(err)
-	require.Equal("static_access_key", credsValue.AccessKeyID, "Expect access key ID to match")
-	require.Equal("static_secret_access_key", credsValue.SecretAccessKey, "Expect secret access key to match")
+	require.NoError(t, err)
+	require.Equal(t, "static_access_key", credsValue.AccessKeyID, "Expect access key ID to match")
+	require.Equal(t, "static_secret_access_key", credsValue.SecretAccessKey, "Expect secret access key to match")
 }
 
 func TestResolveAWSEnvCredentials(t *testing.T) {
-	require := require.New(t)
-
 	awsConfig := &aws.Config{}
 	config, err := elastic.ReadConfig(strings.NewReader(
 		`{
@@ -109,7 +105,7 @@ func TestResolveAWSEnvCredentials(t *testing.T) {
 			"aws":true
 		}`,
 	))
-	require.NoError(err)
+	require.NoError(t, err)
 
 	os.Setenv("AWS_ACCESS_KEY_ID", "id")
 	os.Setenv("AWS_SECRET_ACCESS_KEY", "secret")
@@ -122,15 +118,13 @@ func TestResolveAWSEnvCredentials(t *testing.T) {
 
 	creds := elastic.ResolveAWSCredentials(config, awsConfig)
 	credsValue, err := creds.Get()
-	require.NoError(err)
-	require.Equal("id", credsValue.AccessKeyID, "Expect access key ID to match")
-	require.Equal("secret", credsValue.SecretAccessKey, "Expect secret access key to match")
-	require.Equal("session-token", credsValue.SessionToken, "Expect session token to match")
+	require.NoError(t, err)
+	require.Equal(t, "id", credsValue.AccessKeyID, "Expect access key ID to match")
+	require.Equal(t, "secret", credsValue.SecretAccessKey, "Expect secret access key to match")
+	require.Equal(t, "session-token", credsValue.SessionToken, "Expect session token to match")
 }
 
 func TestResolveAWSCredentialsEc2RoleProfiles(t *testing.T) {
-	require := require.New(t)
-
 	servers := [...]*httptest.Server{
 		initTestServer("2014-12-16T01:51:37Z", false, false),
 		initTestServer("2014-12-16T01:51:37Z", false, true),
@@ -149,7 +143,7 @@ func TestResolveAWSCredentialsEc2RoleProfiles(t *testing.T) {
 				"aws_profile":"test_aws_will_not_find"
 			}`,
 		))
-		require.NoError(err)
+		require.NoError(t, err)
 
 		// Bypass shared aws credential config file
 		os.Setenv("AWS_SHARED_CREDENTIALS_FILE", "/tmp/notexist")
@@ -157,15 +151,13 @@ func TestResolveAWSCredentialsEc2RoleProfiles(t *testing.T) {
 
 		creds := elastic.ResolveAWSCredentials(config, awsConfig)
 		credsValue, err := creds.Get()
-		require.NoError(err)
-		require.Equal("accessKey", credsValue.AccessKeyID, "Expect access key ID to match")
-		require.Equal("secret", credsValue.SecretAccessKey, "Expect secret access key to match")
+		require.NoError(t, err)
+		require.Equal(t, "accessKey", credsValue.AccessKeyID, "Expect access key ID to match")
+		require.Equal(t, "secret", credsValue.SecretAccessKey, "Expect secret access key to match")
 	}
 }
 
 func TestResolveAWSCredentialsECSCredsProvider(t *testing.T) {
-	require := require.New(t)
-
 	server := initTestServer("2014-12-16T01:51:37Z", false, false)
 	defer server.Close()
 
@@ -181,7 +173,7 @@ func TestResolveAWSCredentialsECSCredsProvider(t *testing.T) {
 			"aws_profile":"test_aws_will_not_find"
 		}`,
 	))
-	require.NoError(err)
+	require.NoError(t, err)
 
 	// Bypass shared aws credential config file
 	os.Setenv("AWS_SHARED_CREDENTIALS_FILE", "/tmp/notexist")
@@ -193,9 +185,9 @@ func TestResolveAWSCredentialsECSCredsProvider(t *testing.T) {
 
 	creds := elastic.ResolveAWSCredentials(config, awsConfig)
 	credsValue, err := creds.Get()
-	require.NoError(err)
-	require.Equal("accessKey", credsValue.AccessKeyID, "Expect access key ID to match")
-	require.Equal("secret", credsValue.SecretAccessKey, "Expect secret access key to match")
+	require.NoError(t, err)
+	require.Equal(t, "accessKey", credsValue.AccessKeyID, "Expect access key ID to match")
+	require.Equal(t, "secret", credsValue.SecretAccessKey, "Expect secret access key to match")
 }
 
 func TestAWSConfiguration(t *testing.T) {
@@ -464,8 +456,6 @@ func TestCorrelationIdForwardedAsXOpaqueId(t *testing.T) {
 }
 
 func TestClientTimeout(t *testing.T) {
-	require := require.New(t)
-
 	server := initTestServer("2014-12-16T01:51:37Z", false, false)
 	defer server.Close()
 
@@ -482,10 +472,10 @@ func TestClientTimeout(t *testing.T) {
 	defer os.Setenv("ELASTIC_CONNECTION_INFO", config)
 
 	client := setupTestClient(t)
-	require.NotNil(client)
+	require.NotNil(t, client)
 
 	_, err := client.Get("blob", projectIDString)
-	require.Error(
+	require.Error(t,
 		err,
 		"context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
 	)
@@ -500,10 +490,10 @@ func TestClientTimeout(t *testing.T) {
 	)
 
 	client = setupTestClient(t)
-	require.NotNil(client)
+	require.NotNil(t, client)
 
 	_, err = client.Get("blob", projectIDString)
-	require.NoError(err)
+	require.NoError(t, err)
 }
 
 func TestHealthcheckIsDisabled(t *testing.T) {
