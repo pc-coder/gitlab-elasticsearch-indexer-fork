@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -65,7 +66,15 @@ func TestCreateVectorStoreIndexer(t *testing.T) {
 	options := Options{PartitionName: "test", PartitionNumber: 1, ElasticBulkSize: 100}
 
 	t.Run("elasticsearch connection", func(t *testing.T) {
-		esConn := types.ElasticsearchConnection{URL: []string{"http://localhost:9200"}}
+		connInfo := os.Getenv("ELASTIC_CONNECTION_INFO")
+		if connInfo == "" {
+			t.Skip("ELASTIC_CONNECTION_INFO not set")
+		}
+
+		var esConn types.ElasticsearchConnection
+		err := json.Unmarshal([]byte(connInfo), &esConn)
+		require.NoError(t, err, "failed to parse ELASTIC_CONNECTION_INFO")
+
 		indexer, err := createVectorStoreIndexer(ctx, esConn, options)
 		require.NoError(t, err)
 		require.NotNil(t, indexer)
