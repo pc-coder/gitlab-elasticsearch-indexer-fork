@@ -51,10 +51,8 @@ func TestNew(t *testing.T) {
 	// Test that the size chunker correctly implements the Chunker interface
 	sizeChunker, err := New(options)
 
-	assertions := require.New(t)
-	assertions.Implements((*chunker.Chunker)(nil), sizeChunker)
-
 	require.NoError(t, err)
+	require.Implements(t, (*chunker.Chunker)(nil), sizeChunker)
 }
 
 func TestNewWithZeroChunkSize(t *testing.T) {

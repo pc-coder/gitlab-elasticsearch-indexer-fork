@@ -1,494 +1,220 @@
 package chunk
 
 import (
+	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
-	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
-func TestIsValidAdapter(t *testing.T) {
+func TestCreateChunker(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name     string
-		adapter  types.AdapterType
-		expected bool
-	}{
-		{
-			name:     "valid adapter postgresql",
-			adapter:  types.PostgreSQLAdapter,
-			expected: true,
-		},
-		{
-			name:     "valid adapter opensearch",
-			adapter:  types.OpenSearchAdapter,
-			expected: true,
-		},
-		{
-			name:     "valid adapter elasticsearch",
-			adapter:  types.ElasticsearchAdapter,
-			expected: true,
-		},
-		{
-			name:     "invalid adapter",
-			adapter:  "invalid",
-			expected: false,
-		},
-		{
-			name:     "empty adapter",
-			adapter:  "",
-			expected: false,
-		},
-	}
+	// Valid options
+	chunker, err := createChunker(Options{ChunkSize: 1000, ChunkOverlap: 100})
+	require.NoError(t, err)
+	require.NotNil(t, chunker)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			result := isValidAdapter(tt.adapter)
-			require.Equal(t, tt.expected, result)
-		})
-	}
+	// Zero chunk size uses default
+	chunker, err = createChunker(Options{ChunkSize: 0, ChunkOverlap: 100})
+	require.NoError(t, err)
+	require.NotNil(t, chunker)
+
+	// Overlap >= size should fail
+	_, err = createChunker(Options{ChunkSize: 100, ChunkOverlap: 100})
+	require.Error(t, err)
+
+	_, err = createChunker(Options{ChunkSize: 100, ChunkOverlap: 200})
+	require.Error(t, err)
 }
 
-func TestParseConnection(t *testing.T) {
+func TestCreateVectorStoreIndexer(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name           string
-		adapterType    types.AdapterType
-		connectionJSON string
-		wantErr        bool
-	}{
-		{
-			name:        "postgresql with valid connection",
-			adapterType: types.PostgreSQLAdapter,
-			connectionJSON: `{
-				"host": "localhost",
-				"port": 5432,
-				"user": "postgres",
-				"password": "password",
-				"database": "gitlab",
-				"table": "embeddings"
-			}`,
-			wantErr: false,
-		},
-		{
-			name:        "postgresql with invalid connection",
-			adapterType: types.PostgreSQLAdapter,
-			connectionJSON: `{
-				"host": "localhost",
-				"invalid_field": "value"
-			}`,
-			wantErr: true,
-		},
-		{
-			name:        "postgresql with malformed JSON",
-			adapterType: types.PostgreSQLAdapter,
-			connectionJSON: `{
-				"host": "localhost",
-				"port": 5432,
-			}`,
-			wantErr: true,
-		},
-		{
-			name:           "opensearch with empty JSON",
-			adapterType:    types.OpenSearchAdapter,
-			connectionJSON: `{}`,
-			wantErr:        false,
-		},
-		{
-			name:           "elasticsearch with empty JSON",
-			adapterType:    types.ElasticsearchAdapter,
-			connectionJSON: `{}`,
-			wantErr:        false,
-		},
-		{
-			name:           "unknown adapter",
-			adapterType:    "unknown",
-			connectionJSON: `{}`,
-			wantErr:        true,
-		},
+	ctx := context.Background()
+	options := Options{PartitionName: "test", PartitionNumber: 1, ElasticBulkSize: 100}
+
+	// Elasticsearch - may succeed or fail depending on environment
+	esConn := types.ElasticsearchConnection{URL: []string{"http://localhost:9200"}}
+	indexer, err := createVectorStoreIndexer(ctx, esConn, options)
+	if err == nil {
+		require.NotNil(t, indexer)
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			conn, err := parseConnection(tt.adapterType, tt.connectionJSON)
+	// Unimplemented adapters should fail
+	pgConn := types.PostgreSQLConnection{Host: "localhost", Port: 5432}
+	_, err = createVectorStoreIndexer(ctx, pgConn, Options{})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "indexing not implemented for adapter: postgresql")
 
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
+	osConn := types.OpenSearchConnection{URL: []string{"http://localhost:9200"}}
+	_, err = createVectorStoreIndexer(ctx, osConn, Options{})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "indexing not implemented for adapter: opensearch")
 
-			require.NoError(t, err)
-			require.NotNil(t, conn)
-			require.Equal(t, tt.adapterType, conn.GetAdapterType())
-
-			// Test specific connection type
-			switch tt.adapterType {
-			case types.PostgreSQLAdapter:
-				pgConn, ok := conn.(types.PostgreSQLConnection)
-				require.True(t, ok)
-				require.Equal(t, "localhost", pgConn.Host)
-				if tt.connectionJSON != "{}" {
-					require.Equal(t, uint16(5432), pgConn.Port)
-				}
-			case types.OpenSearchAdapter:
-				_, ok := conn.(types.OpenSearchConnection)
-				require.True(t, ok)
-			case types.ElasticsearchAdapter:
-				_, ok := conn.(types.ElasticsearchConnection)
-				require.True(t, ok)
-			}
-		})
-	}
+	// Unknown adapter should fail
+	_, err = createVectorStoreIndexer(ctx, mockUnknownConnection{}, Options{})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unknown adapter: unknown")
 }
 
-// Helper function to temporarily set command line args and restore them after the test
-func withCommandLineArgs(args []string, testFunc func()) {
-	// Save original args
-	oldArgs := os.Args
-	oldFlagCommandLine := flag.CommandLine
-
-	// Set up new args
-	os.Args = args
-	flag.CommandLine = flag.NewFlagSet(args[0], flag.ExitOnError)
-
-	// Run the test function
-	testFunc()
-
-	// Restore original args
-	os.Args = oldArgs
-	flag.CommandLine = oldFlagCommandLine
-}
-
-func TestParseFlags(t *testing.T) {
-	// Cannot use t.Parallel() here because flag package has global state
-	// that would cause conflicts when manipulated in parallel
-
-	tests := []struct {
-		name       string
-		args       []string
-		wantOpts   CommandOptions
-		wantErr    bool
-		errMessage string
-	}{
-		{
-			name: "all required flags provided",
-			args: []string{
-				"program",
-				"-adapter", "postgresql",
-				"-options", "{}",
-				"-connection", "{}",
-			},
-			wantOpts: CommandOptions{
-				AdapterType:    types.PostgreSQLAdapter,
-				OptionsJSON:    "{}",
-				ConnectionJSON: "{}",
-			},
-			wantErr: false,
-		},
-		{
-			name: "missing adapter flag",
-			args: []string{
-				"program",
-				"-options", "{}",
-				"-connection", "{}",
-			},
-			wantErr:    true,
-			errMessage: "-adapter flag is required",
-		},
-		{
-			name: "missing options flag",
-			args: []string{
-				"program",
-				"-adapter", "postgresql",
-				"-connection", "{}",
-			},
-			wantErr:    true,
-			errMessage: "-options flag is required",
-		},
-		{
-			name: "missing connection flag",
-			args: []string{
-				"program",
-				"-adapter", "postgresql",
-				"-options", "{}",
-			},
-			wantErr:    true,
-			errMessage: "-connection flag is required",
-		},
-		{
-			name: "invalid adapter",
-			args: []string{
-				"program",
-				"-adapter", "invalid",
-				"-options", "{}",
-				"-connection", "{}",
-			},
-			wantErr:    true,
-			errMessage: "invalid adapter",
-		},
-	}
-
-	for _, tt := range tests {
-		// Cannot use parallel subtests here due to flag package global state
-		t.Run(tt.name, func(t *testing.T) {
-			withCommandLineArgs(tt.args, func() {
-				opts, err := parseFlags()
-
-				if tt.wantErr {
-					require.Error(t, err)
-					if tt.errMessage != "" {
-						require.Contains(t, err.Error(), tt.errMessage)
-					}
-					return
-				}
-
-				require.NoError(t, err)
-				require.Equal(t, tt.wantOpts.AdapterType, opts.AdapterType)
-				require.Equal(t, tt.wantOpts.OptionsJSON, opts.OptionsJSON)
-				require.Equal(t, tt.wantOpts.ConnectionJSON, opts.ConnectionJSON)
-			})
-		})
-	}
-}
-
-func TestRun(t *testing.T) {
-	// Do not use t.Parallel() here as this test manipulates global state (flags)
-
-	// Skip this test in normal test runs as it's difficult to test
-	// the Run function properly without mock objects
-	if testing.Short() {
-		t.Skip("skipping test in short mode")
-	}
-
-	// This is just a smoke test to ensure Run doesn't panic
-	// with properly formed arguments
-	withCommandLineArgs([]string{
-		"program",
-		"-adapter", "postgresql",
-		"-options", `{"project_id": 123, "from_sha": "abc", "to_sha": "def", "correlation_id": "123", "schema_version": 1, "gitaly_config": {}}`,
-		"-connection", `{"host": "localhost", "port": 5432, "user": "postgres", "password": "password", "database": "gitlab", "table": "embeddings"}`,
-	}, func() {
-		// This will call Run, which will parse the flags
-		// We can't actually test the full function without mock objects
-		// for the connections, but we can at least test that it doesn't panic
-		// up to the point of establishing connections
-	})
-}
-
-func TestDecodeConnection(t *testing.T) {
+func TestOptionsDecoding(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name           string
-		connectionJSON string
-		wantErr        bool
-	}{
-		{
-			name: "valid connection JSON",
-			connectionJSON: `{
-				"host": "localhost",
-				"port": 5432,
-				"user": "postgres",
-				"password": "password",
-				"database": "gitlab",
-				"table": "embeddings"
-			}`,
-			wantErr: false,
-		},
-		{
-			name: "missing required fields",
-			connectionJSON: `{
-				"host": "localhost",
-				"port": 5432
-			}`,
-			wantErr: false, // No validation yet
-		},
-		{
-			name: "unknown fields",
-			connectionJSON: `{
-				"host": "localhost",
-				"port": 5432,
-				"unknown_field": "value"
-			}`,
-			wantErr: true,
-		},
-		{
-			name:           "invalid JSON",
-			connectionJSON: `{"host": "localhost", "port": }`,
-			wantErr:        true,
-		},
-	}
+	// Valid JSON
+	validJSON := `{"project_id": 123, "from_sha": "abc", "to_sha": "def", "chunk_size": 1000, "gitaly_config": {}}`
+	var options Options
+	decoder := json.NewDecoder(strings.NewReader(validJSON))
+	decoder.DisallowUnknownFields()
+	err := decoder.Decode(&options)
+	require.NoError(t, err)
+	require.Equal(t, uint64(123), options.ProjectID)
+	require.Equal(t, uint16(1000), options.ChunkSize)
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			result, err := decodeConnection[types.PostgreSQLConnection](tt.connectionJSON, types.PostgreSQLAdapter)
+	// Invalid JSON should fail
+	invalidJSON := `{"project_id": 123, "invalid_json"`
+	decoder = json.NewDecoder(strings.NewReader(invalidJSON))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&options)
+	require.Error(t, err)
 
-			if tt.wantErr {
-				require.Error(t, err)
-				return
-			}
+	// Unknown fields should fail
+	unknownFieldJSON := `{"project_id": 123, "unknown_field": "value"}`
+	decoder = json.NewDecoder(strings.NewReader(unknownFieldJSON))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&options)
+	require.Error(t, err)
 
-			require.NoError(t, err)
-
-			// Decode expected result for comparison
-			var expected types.PostgreSQLConnection
-			err = json.Unmarshal([]byte(tt.connectionJSON), &expected)
-			require.NoError(t, err)
-
-			require.Equal(t, expected, result)
-		})
-	}
+	// Wrong type should fail
+	wrongTypeJSON := `{"project_id": "not-a-number"}`
+	decoder = json.NewDecoder(strings.NewReader(wrongTypeJSON))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(&options)
+	require.Error(t, err)
 }
 
-func TestNewClient(t *testing.T) {
+func TestChunkIndexerBulkDelete(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name          string
-		connection    types.Connection
-		adapter       types.AdapterType
-		expectedType  string
-		expectedError bool
-	}{
-		{
-			name: "postgresql client",
-			connection: types.PostgreSQLConnection{
-				Host:     "localhost",
-				Port:     5432,
-				User:     "postgres",
-				Password: "password",
-				Database: "gitlab",
-				Table:    "embeddings",
-			},
-			adapter:       types.PostgreSQLAdapter,
-			expectedType:  "*postgresql.PostgreSQLClient",
-			expectedError: false,
-		},
-		{
-			name: "opensearch client",
-			connection: types.OpenSearchConnection{
-				URL: []string{"http://localhost:9200"},
-			},
-			adapter:       types.OpenSearchAdapter,
-			expectedType:  "*opensearch.OpenSearchClient",
-			expectedError: false,
-		},
-		{
-			name: "elasticsearch client",
-			connection: types.ElasticsearchConnection{
-				URL: []string{"http://localhost:9200"},
-			},
-			adapter:       types.ElasticsearchAdapter,
-			expectedType:  "*elasticsearch.ElasticsearchClient",
-			expectedError: false,
-		},
-		{
-			name:          "unknown adapter",
-			connection:    mockUnknownConnection{},
-			adapter:       "unknown",
-			expectedType:  "",
-			expectedError: true,
-		},
+	ctx := context.Background()
+
+	// Successful deletion
+	mockIndexer := &mockIndexingStrategy{}
+	chunkIndexer := &ChunkIndexer{
+		options:            Options{ProjectID: 123},
+		vectorStoreIndexer: mockIndexer,
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
+	paths := []string{"file1.go", "file2.go"}
+	err := chunkIndexer.BulkDelete(ctx, paths)
+	require.NoError(t, err)
+	require.Equal(t, paths, mockIndexer.deletedPaths)
 
-			c, err := newClient(tt.adapter, tt.connection)
-
-			if tt.expectedError {
-				require.Error(t, err)
-				require.Nil(t, c)
-				return
-			}
-
-			require.NoError(t, err)
-			require.NotNil(t, c)
-			require.Equal(t, tt.expectedType, typeOf(c))
-		})
-	}
+	// Indexer error
+	mockIndexer = &mockIndexingStrategy{deleteError: fmt.Errorf("deletion failed")}
+	chunkIndexer.vectorStoreIndexer = mockIndexer
+	err = chunkIndexer.BulkDelete(ctx, []string{"file.go"})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "chunk.vectorStoreIndexer.DeletePaths")
 }
 
-func TestPostgreSQLClient(t *testing.T) {
+func TestChunkIndexerBulkIndex(t *testing.T) {
 	t.Parallel()
 
-	conn := types.PostgreSQLConnection{
-		Host:     "localhost",
-		Port:     5432,
-		User:     "postgres",
-		Password: "password",
-		Database: "gitlab",
-		Table:    "embeddings",
+	ctx := context.Background()
+	byteConverter, _ := types.NewByteConverter(1024 * 1024)
+
+	// Successful indexing
+	mockChunker := &mockChunker{}
+	mockIndexer := &mockIndexingStrategy{chunkIDs: []string{"chunk1"}}
+	mockStreamer := streamer.NewStdout()
+
+	chunkIndexer := &ChunkIndexer{
+		options:            Options{ProjectID: 123},
+		chunker:            mockChunker,
+		vectorStoreIndexer: mockIndexer,
+		stdoutStreamer:     mockStreamer,
+		byteConverter:      byteConverter,
 	}
 
-	pgClient := postgresql.New(conn)
-	require.NotNil(t, pgClient)
+	gitFiles := []gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}}
+	err := chunkIndexer.BulkIndex(ctx, gitFiles)
+	require.NoError(t, err)
+
+	// Binary file should be skipped
+	binaryFile := []gitaly.File{{Path: "image.png", Content: []byte{0x89, 0x50, 0x4E, 0x47}, Oid: "def456"}}
+	err = chunkIndexer.BulkIndex(ctx, binaryFile)
+	require.NoError(t, err)
+
+	// Chunker error
+	mockChunker.err = fmt.Errorf("chunking failed")
+	err = chunkIndexer.BulkIndex(ctx, gitFiles)
+	require.Error(t, err)
+
+	// Indexer error
+	mockChunker.err = nil
+	mockIndexer.indexError = fmt.Errorf("indexing failed")
+	err = chunkIndexer.BulkIndex(ctx, gitFiles)
+	require.Error(t, err)
 }
 
-func TestOpenSearchClient(t *testing.T) {
-	t.Parallel()
-
-	conn := types.OpenSearchConnection{
-		URL: []string{"http://localhost:9200"},
-	}
-
-	osClient := opensearch.New(conn)
-	require.NotNil(t, osClient)
-	require.Equal(t, conn, osClient.Conn)
-}
-
-func TestElasticsearchClient(t *testing.T) {
-	t.Parallel()
-
-	conn := types.ElasticsearchConnection{
-		URL: []string{"http://localhost:9200"},
-	}
-
-	esClient := elasticsearch.New(conn)
-	require.NotNil(t, esClient)
-	require.Equal(t, conn, esClient.Conn)
-}
-
-// Mock connection for unknown adapter type
+// Mock implementations
 type mockUnknownConnection struct{}
 
-func (c mockUnknownConnection) GetAdapterType() types.AdapterType {
+func (m mockUnknownConnection) GetAdapterType() types.AdapterType {
 	return "unknown"
 }
 
-func typeOf(obj interface{}) string {
-	if obj == nil {
-		return "nil"
-	}
-	return fmt.Sprintf("%T", obj)
+type mockIndexingStrategy struct {
+	deleteError  error
+	indexError   error
+	deletedPaths []string
+	chunkIDs     []string
 }
 
-// newClient creates a new client based on the adapter type and connection
-func newClient(adapterType types.AdapterType, connection types.Connection) (interface{}, error) {
-	switch adapterType {
-	case types.PostgreSQLAdapter:
-		pgConn := connection.(types.PostgreSQLConnection)
-		return postgresql.New(pgConn), nil
-	case types.OpenSearchAdapter:
-		osConn := connection.(types.OpenSearchConnection)
-		return opensearch.New(osConn), nil
-	case types.ElasticsearchAdapter:
-		esConn := connection.(types.ElasticsearchConnection)
-		return elasticsearch.New(esConn), nil
-	default:
-		return nil, fmt.Errorf("unknown adapter type: %s", adapterType)
+func (m *mockIndexingStrategy) DeletePaths(ctx context.Context, projectID uint64, paths []string) error {
+	m.deletedPaths = paths
+	return m.deleteError
+}
+
+func (m *mockIndexingStrategy) Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error) {
+	if m.indexError != nil {
+		return nil, m.indexError
 	}
+	return m.chunkIDs, nil
+}
+
+func (m *mockIndexingStrategy) Flush(ctx context.Context) ([]string, error) {
+	return nil, nil
+}
+
+func (m *mockIndexingStrategy) Close(ctx context.Context) error {
+	return nil
+}
+
+type mockChunker struct {
+	err error
+}
+
+func (m *mockChunker) ChunkFiles(ctx context.Context, files []types.File) ([]chunker.Chunk, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+
+	chunks := make([]chunker.Chunk, 0)
+	for _, file := range files {
+		chunks = append(chunks, chunker.Chunk{
+			Path:    file.Path,
+			Content: file.Content,
+			OID:     file.OID,
+		})
+	}
+	return chunks, nil
 }
