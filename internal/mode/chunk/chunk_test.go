@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -17,22 +18,45 @@ import (
 func TestCreateChunker(t *testing.T) {
 	t.Parallel()
 
-	// Valid options
-	chunker, err := createChunker(Options{ChunkSize: 1000, ChunkOverlap: 100})
-	require.NoError(t, err)
-	require.NotNil(t, chunker)
+	tests := []struct {
+		name        string
+		options     Options
+		expectError bool
+	}{
+		{
+			name:        "valid options",
+			options:     Options{ChunkSize: 1000, ChunkOverlap: 100},
+			expectError: false,
+		},
+		{
+			name:        "zero chunk size uses default",
+			options:     Options{ChunkSize: 0, ChunkOverlap: 100},
+			expectError: false,
+		},
+		{
+			name:        "overlap equal to size should fail",
+			options:     Options{ChunkSize: 100, ChunkOverlap: 100},
+			expectError: true,
+		},
+		{
+			name:        "overlap greater than size should fail",
+			options:     Options{ChunkSize: 100, ChunkOverlap: 200},
+			expectError: true,
+		},
+	}
 
-	// Zero chunk size uses default
-	chunker, err = createChunker(Options{ChunkSize: 0, ChunkOverlap: 100})
-	require.NoError(t, err)
-	require.NotNil(t, chunker)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testChunker, err := createChunker(tt.options)
 
-	// Overlap >= size should fail
-	_, err = createChunker(Options{ChunkSize: 100, ChunkOverlap: 100})
-	require.Error(t, err)
-
-	_, err = createChunker(Options{ChunkSize: 100, ChunkOverlap: 200})
-	require.Error(t, err)
+			if tt.expectError {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, testChunker)
+			}
+		})
+	}
 }
 
 func TestCreateVectorStoreIndexer(t *testing.T) {
@@ -41,63 +65,97 @@ func TestCreateVectorStoreIndexer(t *testing.T) {
 	ctx := context.Background()
 	options := Options{PartitionName: "test", PartitionNumber: 1, ElasticBulkSize: 100}
 
-	// Elasticsearch - may succeed or fail depending on environment
-	esConn := types.ElasticsearchConnection{URL: []string{"http://localhost:9200"}}
-	indexer, err := createVectorStoreIndexer(ctx, esConn, options)
-	if err == nil {
+	t.Run("elasticsearch connection", func(t *testing.T) {
+		connInfo := os.Getenv("ELASTIC_CONNECTION_INFO")
+		if connInfo == "" {
+			t.Skip("ELASTIC_CONNECTION_INFO not set")
+		}
+
+		var esConn types.ElasticsearchConnection
+		err := json.Unmarshal([]byte(connInfo), &esConn)
+		require.NoError(t, err, "failed to parse ELASTIC_CONNECTION_INFO")
+
+		indexer, err := createVectorStoreIndexer(ctx, esConn, options)
+		require.NoError(t, err)
 		require.NotNil(t, indexer)
-	}
+	})
 
-	// Unimplemented adapters should fail
-	pgConn := types.PostgreSQLConnection{Host: "localhost", Port: 5432}
-	_, err = createVectorStoreIndexer(ctx, pgConn, Options{})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "indexing not implemented for adapter: postgresql")
+	t.Run("postgresql adapter not implemented", func(t *testing.T) {
+		pgConn := types.PostgreSQLConnection{Host: "localhost", Port: 5432}
+		_, err := createVectorStoreIndexer(ctx, pgConn, options)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "indexing not implemented for adapter: postgresql")
+	})
 
-	osConn := types.OpenSearchConnection{URL: []string{"http://localhost:9200"}}
-	_, err = createVectorStoreIndexer(ctx, osConn, Options{})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "indexing not implemented for adapter: opensearch")
+	t.Run("opensearch adapter not implemented", func(t *testing.T) {
+		osConn := types.OpenSearchConnection{URL: []string{"http://localhost:9200"}}
+		_, err := createVectorStoreIndexer(ctx, osConn, options)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "indexing not implemented for adapter: opensearch")
+	})
 
-	// Unknown adapter should fail
-	_, err = createVectorStoreIndexer(ctx, mockUnknownConnection{}, Options{})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "unknown adapter: unknown")
+	t.Run("unknown adapter type", func(t *testing.T) {
+		_, err := createVectorStoreIndexer(ctx, mockUnknownConnection{}, options)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "unknown adapter: unknown")
+	})
 }
 
 func TestOptionsDecoding(t *testing.T) {
 	t.Parallel()
 
-	// Valid JSON
-	validJSON := `{"project_id": 123, "from_sha": "abc", "to_sha": "def", "chunk_size": 1000, "gitaly_config": {}}`
-	var options Options
-	decoder := json.NewDecoder(strings.NewReader(validJSON))
-	decoder.DisallowUnknownFields()
-	err := decoder.Decode(&options)
-	require.NoError(t, err)
-	require.Equal(t, uint64(123), options.ProjectID)
-	require.Equal(t, uint16(1000), options.ChunkSize)
+	tests := []struct {
+		name        string
+		jsonInput   string
+		expectError bool
+		validate    func(t *testing.T, options Options)
+	}{
+		{
+			name:        "valid JSON",
+			jsonInput:   `{"project_id": 123, "from_sha": "abc", "to_sha": "def", "chunk_size": 1000, "gitaly_config": {}}`,
+			expectError: false,
+			validate: func(t *testing.T, options Options) {
+				require.Equal(t, uint64(123), options.ProjectID)
+				require.Equal(t, uint16(1000), options.ChunkSize)
+			},
+		},
+		{
+			name:        "invalid JSON syntax",
+			jsonInput:   `{"project_id": 123, "invalid_json"`,
+			expectError: true,
+			validate:    nil,
+		},
+		{
+			name:        "unknown fields",
+			jsonInput:   `{"project_id": 123, "unknown_field": "value"}`,
+			expectError: true,
+			validate:    nil,
+		},
+		{
+			name:        "wrong type for project_id",
+			jsonInput:   `{"project_id": "not-a-number"}`,
+			expectError: true,
+			validate:    nil,
+		},
+	}
 
-	// Invalid JSON should fail
-	invalidJSON := `{"project_id": 123, "invalid_json"`
-	decoder = json.NewDecoder(strings.NewReader(invalidJSON))
-	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&options)
-	require.Error(t, err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var options Options
+			decoder := json.NewDecoder(strings.NewReader(tt.jsonInput))
+			decoder.DisallowUnknownFields()
+			err := decoder.Decode(&options)
 
-	// Unknown fields should fail
-	unknownFieldJSON := `{"project_id": 123, "unknown_field": "value"}`
-	decoder = json.NewDecoder(strings.NewReader(unknownFieldJSON))
-	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&options)
-	require.Error(t, err)
-
-	// Wrong type should fail
-	wrongTypeJSON := `{"project_id": "not-a-number"}`
-	decoder = json.NewDecoder(strings.NewReader(wrongTypeJSON))
-	decoder.DisallowUnknownFields()
-	err = decoder.Decode(&options)
-	require.Error(t, err)
+			if tt.expectError {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				if tt.validate != nil {
+					tt.validate(t, options)
+				}
+			}
+		})
+	}
 }
 
 func TestChunkIndexerBulkDelete(t *testing.T) {
@@ -105,24 +163,30 @@ func TestChunkIndexerBulkDelete(t *testing.T) {
 
 	ctx := context.Background()
 
-	// Successful deletion
-	mockIndexer := &mockIndexingStrategy{}
-	chunkIndexer := &ChunkIndexer{
-		options:            Options{ProjectID: 123},
-		vectorStoreIndexer: mockIndexer,
-	}
+	t.Run("successful deletion", func(t *testing.T) {
+		mockIndexer := &mockIndexingStrategy{}
+		chunkIndexer := &ChunkIndexer{
+			options:            Options{ProjectID: 123},
+			vectorStoreIndexer: mockIndexer,
+		}
 
-	paths := []string{"file1.go", "file2.go"}
-	err := chunkIndexer.BulkDelete(ctx, paths)
-	require.NoError(t, err)
-	require.Equal(t, paths, mockIndexer.deletedPaths)
+		paths := []string{"file1.go", "file2.go"}
+		err := chunkIndexer.BulkDelete(ctx, paths)
+		require.NoError(t, err)
+		require.Equal(t, paths, mockIndexer.deletedPaths)
+	})
 
-	// Indexer error
-	mockIndexer = &mockIndexingStrategy{deleteError: fmt.Errorf("deletion failed")}
-	chunkIndexer.vectorStoreIndexer = mockIndexer
-	err = chunkIndexer.BulkDelete(ctx, []string{"file.go"})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "chunk.vectorStoreIndexer.DeletePaths")
+	t.Run("deletion error", func(t *testing.T) {
+		mockIndexer := &mockIndexingStrategy{deleteError: fmt.Errorf("deletion failed")}
+		chunkIndexer := &ChunkIndexer{
+			options:            Options{ProjectID: 123},
+			vectorStoreIndexer: mockIndexer,
+		}
+
+		err := chunkIndexer.BulkDelete(ctx, []string{"file.go"})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "chunk.vectorStoreIndexer.DeletePaths")
+	})
 }
 
 func TestChunkIndexerBulkIndex(t *testing.T) {
@@ -131,38 +195,74 @@ func TestChunkIndexerBulkIndex(t *testing.T) {
 	ctx := context.Background()
 	byteConverter, _ := types.NewByteConverter(1024 * 1024)
 
-	// Successful indexing
-	mockChunker := &mockChunker{}
-	mockIndexer := &mockIndexingStrategy{chunkIDs: []string{"chunk1"}}
-	mockStreamer := streamer.NewStdout()
-
-	chunkIndexer := &ChunkIndexer{
-		options:            Options{ProjectID: 123},
-		chunker:            mockChunker,
-		vectorStoreIndexer: mockIndexer,
-		stdoutStreamer:     mockStreamer,
-		byteConverter:      byteConverter,
+	tests := []struct {
+		name         string
+		files        []gitaly.File
+		chunkerError error
+		indexerError error
+		chunkIDs     []string
+		expectError  bool
+	}{
+		{
+			name:         "successful indexing",
+			files:        []gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}},
+			chunkerError: nil,
+			indexerError: nil,
+			chunkIDs:     []string{"chunk1"},
+			expectError:  false,
+		},
+		{
+			name:         "binary file should be skipped",
+			files:        []gitaly.File{{Path: "image.png", Content: []byte{0x89, 0x50, 0x4E, 0x47}, Oid: "def456"}},
+			chunkerError: nil,
+			indexerError: nil,
+			chunkIDs:     []string{},
+			expectError:  false,
+		},
+		{
+			name:         "chunker error",
+			files:        []gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}},
+			chunkerError: fmt.Errorf("chunking failed"),
+			indexerError: nil,
+			chunkIDs:     nil,
+			expectError:  true,
+		},
+		{
+			name:         "indexer error",
+			files:        []gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}},
+			chunkerError: nil,
+			indexerError: fmt.Errorf("indexing failed"),
+			chunkIDs:     nil,
+			expectError:  true,
+		},
 	}
 
-	gitFiles := []gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}}
-	err := chunkIndexer.BulkIndex(ctx, gitFiles)
-	require.NoError(t, err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockChunker := &mockChunker{err: tt.chunkerError}
+			mockIndexer := &mockIndexingStrategy{
+				indexError: tt.indexerError,
+				chunkIDs:   tt.chunkIDs,
+			}
+			mockStreamer := streamer.NewStdout()
 
-	// Binary file should be skipped
-	binaryFile := []gitaly.File{{Path: "image.png", Content: []byte{0x89, 0x50, 0x4E, 0x47}, Oid: "def456"}}
-	err = chunkIndexer.BulkIndex(ctx, binaryFile)
-	require.NoError(t, err)
+			chunkIndexer := &ChunkIndexer{
+				options:            Options{ProjectID: 123},
+				chunker:            mockChunker,
+				vectorStoreIndexer: mockIndexer,
+				stdoutStreamer:     mockStreamer,
+				byteConverter:      byteConverter,
+			}
 
-	// Chunker error
-	mockChunker.err = fmt.Errorf("chunking failed")
-	err = chunkIndexer.BulkIndex(ctx, gitFiles)
-	require.Error(t, err)
+			err := chunkIndexer.BulkIndex(ctx, tt.files)
 
-	// Indexer error
-	mockChunker.err = nil
-	mockIndexer.indexError = fmt.Errorf("indexing failed")
-	err = chunkIndexer.BulkIndex(ctx, gitFiles)
-	require.Error(t, err)
+			if tt.expectError {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
 }
 
 // Mock implementations
