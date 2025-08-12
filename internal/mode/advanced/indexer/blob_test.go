@@ -37,7 +37,7 @@ func TestBuildBlob(t *testing.T) {
 
 func TestBuildBlobSkipsIndexingContentForLargeBlobs(t *testing.T) {
 	file := gitFile("foo/bar", "foo")
-	file.SkipTooLarge = true
+	file.TooLarge = true
 	expected := validBlob(file, "")
 
 	actual, err := indexer.BuildBlob(file, parentID, sha, "blob", setupEncoder(), false)

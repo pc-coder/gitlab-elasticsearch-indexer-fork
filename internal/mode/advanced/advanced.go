@@ -1,11 +1,14 @@
 package advanced
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/indexer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 	"gitlab.com/gitlab-org/labkit/correlation"
 	logkit "gitlab.com/gitlab-org/labkit/log"
 )
@@ -40,6 +44,10 @@ var (
 
 	envCorrelationIDKey = "CORRELATION_ID"
 	Permissions         *indexer.ProjectPermissions
+)
+
+const (
+	defaultLimitFileSize int64 = 1024 * 1024
 )
 
 func Run(buildOpts shared.BuildOpts) error {
@@ -87,11 +95,25 @@ func Run(buildOpts shared.BuildOpts) error {
 	schemaVersionCommit := uint16(*schemaVersionCommitFlag) //nolint:gosec
 	schemaVersionWiki := uint16(*schemaVersionWikiFlag)     //nolint:gosec
 
+	ctx := context.Background()
+
 	if traversalIds == "" {
 		logkit.WithField("traversalIds", traversalIds).Fatal("Error: traversalIds is empty")
 	}
 
-	repo, err := git.NewGitalyClientFromEnv(repoPath, fromSHA, toSHA, correlationID, projectID, fullPath)
+	gitalyConnectionInfo, err := readConfig(repoPath, fullPath)
+	if err != nil {
+		logkit.WithFields(
+			logkit.Fields{
+				"repoPath": repoPath,
+				"fullPath": fullPath,
+			},
+		).WithError(err).Fatal("Error reading Gitaly config")
+	}
+
+	gitalyConfig, limitFileSize := gitalyConnectionInfo.ToGitalyConfig()
+	client, err := gitaly.NewGitalyClient(ctx, gitalyConfig, uint64(projectID), fromSHA, toSHA, limitFileSize)
+
 	if err != nil {
 		logkit.WithFields(
 			logkit.Fields{
@@ -152,7 +174,7 @@ func Run(buildOpts shared.BuildOpts) error {
 		}
 	}
 
-	idx := indexer.NewIndexer(repo, esClient)
+	idx := indexer.NewIndexer(client, esClient)
 
 	logkit.WithFields(
 		logkit.Fields{
@@ -172,9 +194,9 @@ func Run(buildOpts shared.BuildOpts) error {
 			"schemaVersionCommit":   schemaVersionCommit,
 			"schemaVersionWiki":     schemaVersionWiki,
 		},
-	).Debugf("Indexing from %s to %s", repo.FromHash, repo.ToHash)
+	).Debugf("Indexing from %s to %s", client.FromHash, client.ToHash)
 
-	if err := idx.IndexBlobs(blobType); err != nil {
+	if err := idx.IndexBlobs(ctx, blobType); err != nil {
 		logkit.WithError(err).Fatalln("Indexing error")
 	}
 
@@ -189,6 +211,20 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	return nil
+}
+
+func readConfig(repoPath, projectPath string) (*git.GitalyConnectionInfo, error) {
+	data := strings.NewReader(os.Getenv("GITALY_CONNECTION_INFO"))
+
+	config := git.GitalyConnectionInfo{
+		RelativePath:  repoPath,
+		ProjectPath:   projectPath,
+		LimitFileSize: defaultLimitFileSize, // Set default
+	}
+
+	err := json.NewDecoder(data).Decode(&config)
+
+	return &config, err
 }
 
 func configureLogger() (io.Closer, error) {
@@ -208,6 +244,10 @@ func configureLogger() (io.Closer, error) {
 
 func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, archived string, schemaVersionBlob uint16, schemaVersionCommit uint16, schemaVersionWiki uint16) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
+	if err != nil {
+		return nil, err
+	}
+
 	config.Permissions = generateProjectPermissions()
 	config.PermissionsWiki = generateWikiPermissions()
 	config.ProjectID = projectID
@@ -220,7 +260,7 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.SchemaVersionCommit = schemaVersionCommit
 	config.SchemaVersionWiki = schemaVersionWiki
 
-	return config, err
+	return config, nil
 }
 
 func generateCorrelationID() string {

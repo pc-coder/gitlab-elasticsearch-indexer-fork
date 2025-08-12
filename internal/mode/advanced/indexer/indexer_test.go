@@ -1,18 +1,16 @@
 package indexer_test
 
 import (
-	"fmt"
-	"io"
+	"context"
 	"path"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/indexer"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 const (
@@ -50,11 +48,11 @@ type fakeSubmitter struct {
 }
 
 type fakeRepository struct {
-	commits []*git.Commit
+	commits []*gitaly.Commit
 
-	added    []*git.File
-	modified []*git.File
-	removed  []*git.File
+	added    []*gitaly.File
+	modified []*gitaly.File
+	removed  []*gitaly.File
 }
 
 func (f *fakeSubmitter) ParentID() int64 {
@@ -124,21 +122,30 @@ func (f *fakeSubmitter) Flush() error {
 	return nil
 }
 
-func (r *fakeRepository) EachFileChange(put git.PutFunc, del git.DelFunc) error {
+func (r *fakeRepository) EachFileChangeBatched(ctx context.Context, bulkPut gitaly.BulkPutFunc, bulkDel gitaly.BulkDelFunc, indexBatchSize int) error {
+	// Combine added and modified files
+	files := make([]gitaly.File, 0, len(r.added)+len(r.modified))
 	for _, file := range r.added {
-		if err := put(file, sha, sha); err != nil {
-			return err
-		}
+		files = append(files, *file)
 	}
-
 	for _, file := range r.modified {
-		if err := put(file, sha, sha); err != nil {
+		files = append(files, *file)
+	}
+
+	if len(files) > 0 {
+		if err := bulkPut(ctx, files); err != nil {
 			return err
 		}
 	}
 
+	// Handle removed files
+	deletedPaths := make([]string, 0, len(r.removed))
 	for _, file := range r.removed {
-		if err := del(file.Path); err != nil {
+		deletedPaths = append(deletedPaths, file.Path)
+	}
+
+	if len(deletedPaths) > 0 {
+		if err := bulkDel(ctx, deletedPaths); err != nil {
 			return err
 		}
 	}
@@ -146,7 +153,7 @@ func (r *fakeRepository) EachFileChange(put git.PutFunc, del git.DelFunc) error 
 	return nil
 }
 
-func (r *fakeRepository) EachCommit(f git.CommitFunc) error {
+func (r *fakeRepository) EachCommit(f gitaly.CommitFunc) error {
 	for _, commit := range r.commits {
 		if err := f(commit); err != nil {
 			return err
@@ -157,6 +164,14 @@ func (r *fakeRepository) EachCommit(f git.CommitFunc) error {
 }
 func (r *fakeRepository) GetLimitFileSize() int64 {
 	return 1024 * 1024
+}
+
+func (r *fakeRepository) GetFromHash() string {
+	return sha
+}
+
+func (r *fakeRepository) GetToHash() string {
+	return sha
 }
 
 func setupIndexer(groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmitter) {
@@ -176,29 +191,23 @@ func setupIndexer(groupWiki bool) (*indexer.Indexer, *fakeRepository, *fakeSubmi
 	return indexer.NewIndexer(repo, submitter), repo, submitter
 }
 
-func readerFunc(data string, err error) func() (io.ReadCloser, error) {
-	return func() (io.ReadCloser, error) {
-		return io.NopCloser(strings.NewReader(data)), err
+func gitFile(path, content string) *gitaly.File {
+	return &gitaly.File{
+		Path:     path,
+		Content:  []byte(content),
+		TooLarge: false,
+		Oid:      oid,
 	}
 }
 
-func gitFile(path, content string) *git.File {
-	return &git.File{
-		Path:         path,
-		Blob:         readerFunc(content, nil),
-		SkipTooLarge: false,
-		Oid:          oid,
-	}
-}
-
-func gitCommit(message string) *git.Commit {
-	return &git.Commit{
-		Author: git.Signature{
+func gitCommit(message string) *gitaly.Commit {
+	return &gitaly.Commit{
+		Author: gitaly.Signature{
 			Email: "job@gitlab.com",
 			Name:  "Job van der Voort",
 			When:  time.Date(2016, time.September, 27, 14, 37, 46, 0, time.UTC),
 		},
-		Committer: git.Signature{
+		Committer: gitaly.Signature{
 			Email: "nick@gitlab.com",
 			Name:  "Nick Thomas",
 			When:  time.Date(2017, time.October, 28, 15, 38, 47, 1, time.UTC),
@@ -208,7 +217,7 @@ func gitCommit(message string) *git.Commit {
 	}
 }
 
-func validBlob(file *git.File, content string) *indexer.Blob {
+func validBlob(file *gitaly.File, content string) *indexer.Blob {
 	return &indexer.Blob{
 		Type:      "blob",
 		ID:        indexer.GenerateBlobID(parentID, file.Path),
@@ -222,7 +231,7 @@ func validBlob(file *git.File, content string) *indexer.Blob {
 	}
 }
 
-func validCommit(gitCommit *git.Commit) *indexer.Commit {
+func validCommit(gitCommit *gitaly.Commit) *indexer.Commit {
 	return &indexer.Commit{
 		Type:      "commit",
 		ID:        indexer.GenerateCommitID(parentID, gitCommit.Hash),
@@ -249,7 +258,7 @@ func validWikiPermissions() indexer.WikiPermissions {
 }
 
 func index(idx *indexer.Indexer, blobType string) error {
-	if err := idx.IndexBlobs(blobType); err != nil {
+	if err := idx.IndexBlobs(context.Background(), blobType); err != nil {
 		return err
 	}
 
@@ -273,7 +282,7 @@ func TestIndex(t *testing.T) {
 	gitRemoved := gitFile("foo/qux", "removed file")
 
 	gitTooBig := gitFile("invalid/too-big", "")
-	gitTooBig.SkipTooLarge = true
+	gitTooBig.TooLarge = true
 
 	gitBinary := gitFile("nodisplay/binary.ninja", "foo\x00")
 
@@ -426,20 +435,19 @@ func TestIndexingGroupWiki(t *testing.T) {
 	require.Equal(t, 1, submit.flushed)
 }
 
-func TestErrorIndexingSkipsRemainder(t *testing.T) {
+func TestIndexingMultipleFiles(t *testing.T) {
 	idx, repo, submit := setupIndexer(false)
 
 	gitOKFile := gitFile("ok", "")
 
 	gitBreakingFile := gitFile("broken", "")
-	gitBreakingFile.Blob = readerFunc("", fmt.Errorf("error"))
 
 	repo.added = append(repo.added, gitBreakingFile, gitOKFile)
 
 	err := index(idx, "blob")
 
-	require.Error(t, err)
-	require.Equal(t, 0, submit.indexed)
+	require.NoError(t, err)
+	require.Equal(t, 2, submit.indexed) // Both files should be indexed
 	require.Equal(t, 0, submit.removed)
-	require.Equal(t, 0, submit.flushed)
+	require.Equal(t, 1, submit.flushed)
 }

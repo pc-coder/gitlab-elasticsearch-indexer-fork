@@ -4,13 +4,12 @@ import (
 	"crypto/sha1" //nolint:gosec
 	"encoding/json"
 	"fmt"
-	"io"
 	"path"
 	"strconv"
 
 	"github.com/go-enry/go-enry/v2"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/binary"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 var (
@@ -88,26 +87,14 @@ func hashStr(s string) string {
 	return fmt.Sprintf("%x", sha1.Sum(sBytes)) //nolint:gosec
 }
 
-func BuildBlob(file *git.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, isProjectDocument bool) (*Blob, error) {
+func BuildBlob(file *gitaly.File, parentID int64, commitSHA string, blobType string, encoder *Encoder, isProjectDocument bool) (*Blob, error) {
 	content := NoCodeContentMsgHolder
 	language := defaultLanguage
 	filename := file.Path
 
 	// Do not read files that are too large
-	if !file.SkipTooLarge {
-		reader, err := file.Blob()
-		if err != nil {
-			return nil, err
-		}
-
-		defer reader.Close() //nolint:errcheck
-
-		// FIXME(nick): This doesn't look cheap. Check the RAM & CPU pressure, esp.
-		// for large blobs
-		blobContent, err := io.ReadAll(reader)
-		if err != nil {
-			return nil, err
-		}
+	if !file.TooLarge {
+		blobContent := file.Content
 
 		if !binary.DetectBinary(filename, blobContent) {
 			content = encoder.tryEncodeBytes(blobContent)

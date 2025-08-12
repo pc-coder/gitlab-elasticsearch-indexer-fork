@@ -3,7 +3,7 @@ package indexer
 import (
 	"time"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 const (
@@ -20,7 +20,7 @@ func GenerateDate(t time.Time) string {
 	return t.Format(elasticTimeFormat)
 }
 
-func BuildPerson(p git.Signature, encoder *Encoder) *Person {
+func BuildPerson(p gitaly.Signature, encoder *Encoder) *Person {
 	return &Person{
 		Name:  encoder.tryEncodeString(p.Name),
 		Email: encoder.tryEncodeString(p.Email),
