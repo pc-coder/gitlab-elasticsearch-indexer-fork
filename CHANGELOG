@@ -1,6 +1,41 @@
 # GitLab Elasticsearch Indexer
 
+## [5.8.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.7.0...v5.8.0) (2025-08-14)
+
+### Bug Fixes
+
+- Update client name ([4d2940f](4d2940fabed9119b2a6a9c0cfccbc77e23f0a2ab))
+
+### Dependencies
+
+- Update dependency node to v22.17.1 ([440db82](440db823bab42e3c23228373e3491c6e72effcfd))
+- Update module google.golang.org/grpc to v1.74.0 ([6b2dc20](6b2dc2037d96c0698cbd7a905eaef3f625e67e82))
+- Update module google.golang.org/grpc to v1.74.1 ([05c909d](05c909d818aab9d6b65b54d90404a9d3a8c875ad))
+- Update module golang.org/x/net to v0.42.0 ([345cb55](345cb55664e06541527176e14a0d75e3f72e0c1a))
+- Update module golang.org/x/tools to v0.35.0 ([95c3e4e](95c3e4ec071594f330d83ddb59c85e7549eeb45c))
+- Update dependency node to v22.18.0 ([0ef4ada](0ef4adab775b4808319ffb3bade36cc873aae83f))
+- Update module golang.org/x/tools to v0.36.0 ([c9865a3](c9865a3aecf313a855abfdb1d677815f6c99f9d4))
+- Update module gitlab.com/gitlab-org/labkit to v1.25.0 ([4c1fd2b](4c1fd2b2ea88456edda19504e06162006c4b9700))
+
+### Features
+
+- Detect svg as binary files ([442639f](442639f0f32d49d850e12045c576238d67440176))
+- Switch to using shared gitaly package ([39b2b11](39b2b11e12eb2a5d1e8af45ca97472a467131110))
+
+### Miscellaneous Tasks
+
+- Update golang version to 1.24.5 ([607f1a9](607f1a9c5174c3bf8cf7dca99a36e408c2964c3e))
+
+### Refactor
+
+- Move cli chunk configuration ([afdeb31](afdeb31b3658d72ecd9df04309cdfb9e365a4824))
+- Improve indexer test coverage ([d67c54b](d67c54b3ea819f7a2e92a94b5f8b301a4c345edf))
+- Improve chunk tests with tables ([ebdf2d4](ebdf2d48f59920db882ea2e32244cb8baf53b4a8))
+- Fix chunk test when elastic is not available ([19ca729](19ca729b382c16458ca15a5b743958f174b1418f))
+
 ## [5.7.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.6.0...v5.7.0) (2025-07-10)
+
+[4e6fecc](4e6fecc4a6d259dd989c6a7eda1b7f56a9564b4e)...[740bfe1](740bfe1be1e406362a9b01c20a61e07fb266225f)
 
 ### Bug Fixes
 
@@ -25,6 +60,7 @@
 - Use --unreleased arg for dry_run ([0628a25](0628a253f32386988b645db388a7d935e168a3ee))
 - Update go version to 1.24.3 ([c71fa95](c71fa955d27a4baca645efb18d95f45bba77f73e))
 - Add OpenSearch 3 to CI matrix ([744d942](744d9420b8d3fd2d354b908f41bf4f73e14b54c9))
+- Release v5.7.0 ([cca15d1](cca15d1a1c7dfca6a05452c048ffe453a9a2deff))
 
 ### Refactor
 
