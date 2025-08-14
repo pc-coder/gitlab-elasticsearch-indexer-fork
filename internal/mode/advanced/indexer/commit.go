@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 type Commit struct {
@@ -33,7 +33,7 @@ func GenerateCommitID(parentID int64, commitSHA string) string {
 	return fmt.Sprintf("%v_%s", parentID, commitSHA)
 }
 
-func (i *Indexer) BuildCommit(c *git.Commit) *Commit {
+func (i *Indexer) BuildCommit(c *gitaly.Commit) *Commit {
 	sha := c.Hash
 
 	return &Commit{

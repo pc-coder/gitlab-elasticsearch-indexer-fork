@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"time"
 
 	gitalyauth "gitlab.com/gitlab-org/gitaly/v16/auth"
 	gitalyclient "gitlab.com/gitlab-org/gitaly/v16/client"
@@ -64,6 +65,21 @@ type File struct {
 
 type BulkPutFunc func(ctx context.Context, files []File) error
 type BulkDelFunc func(ctx context.Context, paths []string) error
+
+type Signature struct {
+	Name  string
+	Email string
+	When  time.Time
+}
+
+type Commit struct {
+	Author    Signature
+	Committer Signature
+	Message   string
+	Hash      string
+}
+
+type CommitFunc func(commit *Commit) error
 
 func NewGitalyClient(ctx context.Context, config *StorageConfig, projectID uint64, fromSHA string, toSHA string, limitFileSize int64) (*GitalyClient, error) {
 	var RPCCred credentials.PerRPCCredentials
@@ -384,4 +400,68 @@ func (gc *GitalyClient) buildFilesForOid(paths []string, oid string, data []byte
 	}
 
 	return files
+}
+
+func (gc *GitalyClient) EachCommit(f CommitFunc) error {
+	ctx := context.Background()
+	request := &pb.ListCommitsRequest{
+		Repository: gc.repository,
+		Revisions: []string{
+			"^" + gc.FromHash,
+			gc.ToHash,
+		},
+		Reverse: true,
+	}
+
+	ctxWithCancel, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stream, err := gc.commitServiceClient.ListCommits(ctxWithCancel, request)
+	if err != nil {
+		return fmt.Errorf("could not call rpc.ListCommits: %w", err)
+	}
+
+	for {
+		c, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return fmt.Errorf("error calling rpc.ListCommits: %w", err)
+		}
+		for _, cmt := range c.Commits {
+			commit := &Commit{
+				Message:   string(cmt.Body),
+				Hash:      cmt.Id,
+				Author:    buildSignature(cmt.Author),
+				Committer: buildSignature(cmt.Committer),
+			}
+
+			slog.Debug("Indexing commit", "commitID", cmt.Id)
+
+			if err := f(commit); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (gc *GitalyClient) GetLimitFileSize() int64 {
+	return gc.limitFileSize
+}
+
+func (gc *GitalyClient) GetFromHash() string {
+	return gc.FromHash
+}
+
+func (gc *GitalyClient) GetToHash() string {
+	return gc.ToHash
+}
+
+func buildSignature(ca *pb.CommitAuthor) Signature {
+	return Signature{
+		Name:  string(ca.Name),
+		Email: string(ca.Email),
+		When:  time.Unix(ca.Date.GetSeconds(), 0),
+	}
 }

@@ -1,15 +1,15 @@
 package indexer
 
 import (
+	"context"
 	"fmt"
+	"strconv"
+	"strings"
 
 	logkit "gitlab.com/gitlab-org/labkit/log"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/advanced/git"
-
-	"strings"
-
-	"strconv"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
 type Submitter interface {
@@ -65,7 +65,7 @@ func extractArchivedFlag(archived string) (bool, error) {
 	return archivedBool, nil
 }
 
-func (i *Indexer) submitCommit(c *git.Commit) error {
+func (i *Indexer) submitCommit(c *gitaly.Commit) error {
 	commit := i.BuildCommit(c)
 	var commitBody map[string]interface{}
 	var err error
@@ -97,101 +97,6 @@ func (i *Indexer) submitCommit(c *git.Commit) error {
 	return nil
 }
 
-func (i *Indexer) submitRepoBlob(f *git.File, _, toCommit string) error {
-	blob, err := BuildBlob(f, i.Submitter.ParentID(), toCommit, "blob", i.Encoder, i.Submitter.IsProjectDocument())
-	if err != nil {
-		return fmt.Errorf("Blob %s: %w", f.Path, err)
-	}
-
-	joinData := map[string]string{
-		"name":   "blob",
-		"parent": fmt.Sprintf("project_%v", i.Submitter.ParentID()),
-	}
-	indexJsonData := map[string]interface{}{"project_id": i.Submitter.ParentID(), "blob": blob, "type": "blob", "join_field": joinData}
-
-	if i.Submitter.TraversalIDs() != "" {
-		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
-	}
-
-	if i.Submitter.Archived() != "" {
-		archived, err := extractArchivedFlag(i.Submitter.Archived())
-		if err != nil {
-			return err
-		}
-		indexJsonData["archived"] = archived
-	}
-
-	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
-		indexJsonData["visibility_level"] = permissions.VisibilityLevel
-		indexJsonData["repository_access_level"] = permissions.RepositoryAccessLevel
-	}
-
-	indexJsonData["schema_version"] = i.Submitter.SchemaVersionBlob()
-
-	i.Submitter.Index("blob", blob.ID, indexJsonData)
-	return nil
-}
-
-func (i *Indexer) submitWikiBlob(f *git.File, _, toCommit string) error {
-	wikiBlob, err := BuildBlob(f, i.wikiSourceId(), toCommit, "wiki_blob", i.Encoder, i.Submitter.IsProjectDocument())
-	if err != nil {
-		return fmt.Errorf("WikiBlob %s: %w", f.Path, err)
-	}
-
-	indexJsonData, err := wikiBlob.ToMap()
-	if err != nil {
-		return fmt.Errorf("WikiBlob %w", err)
-	}
-
-	if i.Submitter.IsProjectDocument() {
-		indexJsonData["project_id"] = i.Submitter.ParentID()
-		indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
-		if i.Submitter.Archived() != "" {
-			archived, err := extractArchivedFlag(i.Submitter.Archived())
-			if err != nil {
-				return err
-			}
-			indexJsonData["archived"] = archived
-		}
-	}
-
-	if i.Submitter.ParentGroupID() > 0 {
-		indexJsonData["group_id"] = i.Submitter.ParentGroupID()
-		// Group wiki
-		if i.Submitter.IsGroupDocument() {
-			indexJsonData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
-		}
-	}
-
-	indexJsonData["schema_version"] = i.Submitter.SchemaVersionWiki()
-
-	if i.Submitter.TraversalIDs() != "" {
-		indexJsonData["traversal_ids"] = i.Submitter.TraversalIDs()
-	}
-
-	if permissions := i.Submitter.WikiPermissions(); permissions != nil {
-		indexJsonData["visibility_level"] = permissions.VisibilityLevel
-		indexJsonData["wiki_access_level"] = permissions.WikiAccessLevel
-	}
-
-	i.Submitter.Index("wiki_blob", wikiBlob.ID, indexJsonData)
-	return nil
-}
-
-func (i *Indexer) removeWikiBlob(path string) error {
-	blobID := GenerateWikiBlobId(i.wikiSourceId(), path, i.Submitter.IsProjectDocument())
-
-	i.Submitter.Remove("wiki_blob", blobID)
-	return nil
-}
-
-func (i *Indexer) removeRepoBlob(path string) error {
-	blobID := GenerateBlobID(i.Submitter.ParentID(), path)
-
-	i.Submitter.Remove("blob", blobID)
-	return nil
-}
-
 func (i *Indexer) wikiSourceId() int64 {
 	if i.Submitter.IsGroupDocument() {
 		return i.Submitter.ParentGroupID()
@@ -204,24 +109,24 @@ func (i *Indexer) indexCommits() error {
 	return i.Repository.EachCommit(i.submitCommit)
 }
 
-func (i *Indexer) indexRepoBlobs() error {
-	return i.Repository.EachFileChange(i.submitRepoBlob, i.removeRepoBlob)
+func (i *Indexer) indexRepoBlobs(ctx context.Context) error {
+	return i.Repository.EachFileChangeBatched(ctx, i.submitRepoBlobsBatch, i.removeRepoBlobsBatch, 0)
 }
 
-func (i *Indexer) indexWikiBlobs() error {
-	return i.Repository.EachFileChange(i.submitWikiBlob, i.removeWikiBlob)
+func (i *Indexer) indexWikiBlobs(ctx context.Context) error {
+	return i.Repository.EachFileChangeBatched(ctx, i.submitWikiBlobsBatch, i.removeWikiBlobsBatch, 0)
 }
 
 func (i *Indexer) Flush() error {
 	return i.Submitter.Flush()
 }
 
-func (i *Indexer) IndexBlobs(blobType string) error {
+func (i *Indexer) IndexBlobs(ctx context.Context, blobType string) error {
 	switch blobType {
 	case "blob":
-		return i.indexRepoBlobs()
+		return i.indexRepoBlobs(ctx)
 	case "wiki_blob":
-		return i.indexWikiBlobs()
+		return i.indexWikiBlobs(ctx)
 	}
 
 	return fmt.Errorf("unknown blob type: %v", blobType)
@@ -233,5 +138,164 @@ func (i *Indexer) IndexCommits() error {
 		return err
 	}
 
+	return nil
+}
+
+// Batched adapter functions
+
+func (i *Indexer) submitRepoBlobsBatch(ctx context.Context, files []gitaly.File) error {
+	if len(files) == 0 {
+		return nil
+	}
+
+	// Pre-calculate common values once
+	toHash := i.Repository.GetToHash()
+	parentID := i.Submitter.ParentID()
+	traversalIDs := i.Submitter.TraversalIDs()
+	archived := i.Submitter.Archived()
+	permissions := i.Submitter.ProjectPermissions()
+	schemaVersion := i.Submitter.SchemaVersionBlob()
+	isProjectDoc := i.Submitter.IsProjectDocument()
+
+	// Pre-build common index data
+	joinData := map[string]string{
+		"name":   "blob",
+		"parent": fmt.Sprintf("project_%v", parentID),
+	}
+
+	baseIndexData := map[string]interface{}{
+		"project_id":     parentID,
+		"type":           "blob",
+		"join_field":     joinData,
+		"schema_version": schemaVersion,
+	}
+
+	// Add optional fields once
+	if traversalIDs != "" {
+		baseIndexData["traversal_ids"] = traversalIDs
+	}
+
+	if archived != "" {
+		if archivedFlag, err := extractArchivedFlag(archived); err == nil {
+			baseIndexData["archived"] = archivedFlag
+		}
+	}
+
+	if permissions != nil {
+		baseIndexData["visibility_level"] = permissions.VisibilityLevel
+		baseIndexData["repository_access_level"] = permissions.RepositoryAccessLevel
+	}
+
+	// Process all files in batch
+	for _, file := range files {
+		blob, err := BuildBlob(&file, parentID, toHash, "blob", i.Encoder, isProjectDoc)
+		if err != nil {
+			return fmt.Errorf("Blob %s: %w", file.Path, err)
+		}
+
+		// Clone base data and add blob-specific data
+		indexData := make(map[string]interface{})
+		for k, v := range baseIndexData {
+			indexData[k] = v
+		}
+		indexData["blob"] = blob
+
+		i.Submitter.Index("blob", blob.ID, indexData)
+	}
+
+	return nil
+}
+
+func (i *Indexer) removeRepoBlobsBatch(ctx context.Context, paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+
+	// Pre-calculate parentID once
+	parentID := i.Submitter.ParentID()
+
+	// Process all removals in batch
+	for _, path := range paths {
+		blobID := GenerateBlobID(parentID, path)
+		i.Submitter.Remove("blob", blobID)
+	}
+	return nil
+}
+
+func (i *Indexer) submitWikiBlobsBatch(ctx context.Context, files []gitaly.File) error {
+	if len(files) == 0 {
+		return nil
+	}
+
+	// Pre-calculate common values once
+	toHash := i.Repository.GetToHash()
+	wikiSourceID := i.wikiSourceId()
+	isProjectDoc := i.Submitter.IsProjectDocument()
+	archived := i.Submitter.Archived()
+	parentGroupID := i.Submitter.ParentGroupID()
+	schemaVersion := i.Submitter.SchemaVersionWiki()
+	traversalIDs := i.Submitter.TraversalIDs()
+
+	// Process all files in batch
+	for _, file := range files {
+		wikiBlob, err := BuildBlob(&file, wikiSourceID, toHash, "wiki_blob", i.Encoder, isProjectDoc)
+		if err != nil {
+			return fmt.Errorf("WikiBlob %s: %w", file.Path, err)
+		}
+
+		indexData, err := wikiBlob.ToMap()
+		if err != nil {
+			return fmt.Errorf("WikiBlob %w", err)
+		}
+
+		if isProjectDoc {
+			indexData["project_id"] = i.Submitter.ParentID()
+			indexData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
+			if archived != "" {
+				if archivedFlag, err := extractArchivedFlag(archived); err == nil {
+					indexData["archived"] = archivedFlag
+				}
+			}
+		}
+
+		if parentGroupID > 0 {
+			indexData["group_id"] = parentGroupID
+			// Group wiki
+			if i.Submitter.IsGroupDocument() {
+				indexData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
+			}
+		}
+
+		indexData["schema_version"] = schemaVersion
+
+		if traversalIDs != "" {
+			indexData["traversal_ids"] = traversalIDs
+		}
+
+		if permissions := i.Submitter.WikiPermissions(); permissions != nil {
+			indexData["visibility_level"] = permissions.VisibilityLevel
+			indexData["wiki_access_level"] = permissions.WikiAccessLevel
+		}
+
+		i.Submitter.Index("wiki_blob", wikiBlob.ID, indexData)
+	}
+
+	return nil
+}
+
+func (i *Indexer) removeWikiBlobsBatch(ctx context.Context, paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+
+	// Pre-calculate common values once
+	wikiSourceID := i.wikiSourceId()
+	isProjectDoc := i.Submitter.IsProjectDocument()
+
+	// Process all removals in batch
+	for _, path := range paths {
+		blobID := GenerateWikiBlobId(wikiSourceID, path, isProjectDoc)
+		i.Submitter.Remove("wiki_blob", blobID)
+	}
 	return nil
 }
