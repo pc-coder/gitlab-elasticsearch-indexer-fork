@@ -32,8 +32,9 @@ type Chunk struct {
 	OID       string      `json:"oid"`
 	StartByte int         `json:"start_byte"`
 	Length    int         `json:"length"`
+	StartLine int         `json:"start_line"`
 }
 
 func (c *Chunk) GetSource() string {
-	return fmt.Sprintf("%s:%d:%d", c.OID, c.StartByte, c.Length)
+	return fmt.Sprintf("%s::%d:%d::%d", c.OID, c.StartByte, c.Length, c.StartLine)
 }

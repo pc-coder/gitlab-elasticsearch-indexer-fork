@@ -18,7 +18,8 @@ func TestGetSource(t *testing.T) {
 		OID:       "abc123",
 		StartByte: 100,
 		Length:    1234,
+		StartLine: 56,
 	}
 
-	require.Equal(t, "abc123:100:1234", chunk.GetSource())
+	require.Equal(t, "abc123::100:1234::56", chunk.GetSource())
 }

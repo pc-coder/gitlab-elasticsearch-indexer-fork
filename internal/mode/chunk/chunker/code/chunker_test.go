@@ -75,6 +75,6 @@ end
 		require.NoError(t, err)
 		require.Len(t, chunks, 1)
 		require.Equal(t, "ruby", chunks[0].Language)
-
+		require.Equal(t, 1, chunks[0].StartLine)
 	})
 }

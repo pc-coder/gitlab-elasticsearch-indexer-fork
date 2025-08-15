@@ -75,6 +75,7 @@ func (c *Chunker) ChunkFiles(ctx context.Context, files []types.File) ([]chunker
 			OID:       fileInfoMap[codeChunk.FilePath].OID,
 			StartByte: codeChunk.StartByte,
 			Length:    codeChunk.Length,
+			StartLine: codeChunk.StartLine,
 		})
 	}
 
