@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker"
-	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/size"
+	codeChunker "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/code"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer"
 	elasticsearchIndexer "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer/elasticsearch"
@@ -44,13 +44,13 @@ func createChunker(options Options) (chunker.Chunker, error) {
 		ChunkOverlap: options.ChunkOverlap,
 	}
 
-	// Create a size chunker directly
-	sizeChunker, err := size.New(chunkOpts)
+	// Create a code chunker
+	codeChunker, err := codeChunker.New(chunkOpts)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create SizeChunker: %w", err)
+		return nil, fmt.Errorf("failed to create CodeChunker: %w", err)
 	}
 
-	return sizeChunker, nil
+	return codeChunker, nil
 }
 
 // Create the vector store indexer based on the specified connection type
