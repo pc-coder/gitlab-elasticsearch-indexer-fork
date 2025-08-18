@@ -40,5 +40,6 @@ func TestBuildChunkDocument(t *testing.T) {
 	require.Equal(t, chunk.Name, doc.Name)
 	require.Equal(t, chunk.Language, doc.Language)
 	require.Equal(t, chunk.GetSource(), doc.Source)
+	require.False(t, doc.Reindexing)
 	require.NotEmpty(t, doc.ID)
 }

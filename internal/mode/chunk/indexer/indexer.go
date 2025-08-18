@@ -16,28 +16,30 @@ type IndexingStrategy interface {
 }
 
 type ChunkDocument struct {
-	ID        string              `json:"id"`
-	ProjectID uint64              `json:"project_id"`
-	Path      string              `json:"path"`
-	Type      chunker.ContentType `json:"type"`
-	Content   string              `json:"content"`
-	Name      string              `json:"name"`
-	Source    string              `json:"source"`
-	Language  string              `json:"language"`
+	ID         string              `json:"id"`
+	ProjectID  uint64              `json:"project_id"`
+	Path       string              `json:"path"`
+	Type       chunker.ContentType `json:"type"`
+	Content    string              `json:"content"`
+	Name       string              `json:"name"`
+	Source     string              `json:"source"`
+	Language   string              `json:"language"`
+	Reindexing bool                `json:"reindexing"`
 }
 
 func BuildChunkDocument(chunk chunker.Chunk, projectID uint64) ChunkDocument {
 	id := GenerateChunkID(projectID, chunk.Path, chunk.Content)
 
 	return ChunkDocument{
-		ID:        id,
-		ProjectID: projectID,
-		Path:      chunk.Path,
-		Type:      chunk.Type,
-		Content:   chunk.Content,
-		Name:      chunk.Name,
-		Source:    chunk.GetSource(),
-		Language:  chunk.Language,
+		ID:         id,
+		ProjectID:  projectID,
+		Path:       chunk.Path,
+		Type:       chunk.Type,
+		Content:    chunk.Content,
+		Name:       chunk.Name,
+		Source:     chunk.GetSource(),
+		Language:   chunk.Language,
+		Reindexing: false,
 	}
 }
 
