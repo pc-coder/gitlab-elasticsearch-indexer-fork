@@ -500,7 +500,7 @@ func (c *Client) createIndex(indexName, mapping string) error {
 	}
 
 	if !createIndex.Acknowledged {
-		return timeoutError
+		return errTimeout
 	}
 
 	return nil
@@ -508,26 +508,26 @@ func (c *Client) createIndex(indexName, mapping string) error {
 
 // CreateIndex creates an index matching that created by gitlab-rails.
 func (c *Client) CreateDefaultWorkingIndex() error {
-	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", defaultIndexProperties, -1)
+	mapping := strings.ReplaceAll(defaultIndexMapping, "__PROPERTIES__", defaultIndexProperties)
 
 	return c.createIndex(c.IndexNameDefault, mapping)
 }
 
 func (c *Client) CreateWikisWorkingIndex() error {
-	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", wikisIndexProperties, -1)
+	mapping := strings.ReplaceAll(defaultIndexMapping, "__PROPERTIES__", wikisIndexProperties)
 
 	return c.createIndex(c.IndexNameWikis, mapping)
 }
 
 func (c *Client) CreateCommitsWorkingIndex() error {
-	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", commitsIndexProperties, -1)
+	mapping := strings.ReplaceAll(defaultIndexMapping, "__PROPERTIES__", commitsIndexProperties)
 
 	return c.createIndex(c.IndexNameCommits, mapping)
 }
 
 // For testing
 func (c *Client) CreateDefaultBrokenIndex() error {
-	mapping := strings.Replace(defaultIndexMapping, "__PROPERTIES__", "{}", -1)
+	mapping := strings.ReplaceAll(defaultIndexMapping, "__PROPERTIES__", "{}")
 
 	return c.createIndex(c.IndexNameDefault, mapping)
 }
@@ -539,7 +539,7 @@ func (c *Client) DeleteIndex(indexName string) error {
 	}
 
 	if !deleteIndex.Acknowledged {
-		return timeoutError
+		return errTimeout
 	}
 
 	return nil

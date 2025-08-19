@@ -40,9 +40,9 @@ func (i *Indexer) BuildCommit(c *gitaly.Commit) *Commit {
 		Type:      "commit",
 		Author:    BuildPerson(c.Author, i.Encoder),
 		Committer: BuildPerson(c.Committer, i.Encoder),
-		ID:        GenerateCommitID(i.Submitter.ParentID(), sha),
-		RepoID:    strconv.FormatInt(i.Submitter.ParentID(), 10),
-		Message:   i.Encoder.tryEncodeString(c.Message),
+		ID:        GenerateCommitID(i.ParentID(), sha),
+		RepoID:    strconv.FormatInt(i.ParentID(), 10),
+		Message:   i.tryEncodeString(c.Message),
 		SHA:       sha,
 	}
 }

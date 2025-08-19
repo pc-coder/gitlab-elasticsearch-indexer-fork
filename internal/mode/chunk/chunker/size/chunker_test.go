@@ -128,7 +128,7 @@ func TestChunkFiles(t *testing.T) {
 	require.Equal(t, "dir/file1.txt", file1chunk.Path)
 	require.Equal(t, chunker.FileContentType, file1chunk.Type)
 	require.Equal(t, "file1.txt", file1chunk.Name)
-	require.Equal(t, "", file1chunk.Language)
+	require.Empty(t, file1chunk.Language)
 	require.Equal(t, "This is a short file", file1chunk.Content)
 	require.Equal(t, "abc123", file1chunk.OID)
 	require.Equal(t, 0, file1chunk.StartByte)
@@ -139,7 +139,7 @@ func TestChunkFiles(t *testing.T) {
 		require.Equal(t, "dir/file2.txt", chunk.Path)
 		require.Equal(t, chunker.FileContentType, chunk.Type)
 		require.Equal(t, "file2.txt", chunk.Name)
-		require.Equal(t, "", chunk.Language)
+		require.Empty(t, chunk.Language)
 		require.Equal(t, "xyz789", chunk.OID)
 	}
 

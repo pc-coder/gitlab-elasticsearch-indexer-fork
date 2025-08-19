@@ -140,17 +140,18 @@ func NewGitalyClient(ctx context.Context, config *StorageConfig, projectID uint6
 }
 
 func (gc *GitalyClient) setFromHash(ctx context.Context, fromSHA string) error {
-	if fromSHA == "" {
+	switch fromSHA {
+	case "":
 		nullSha, err := gc.getDefaultSHAFromHash(ctx)
 		if err != nil {
 			return fmt.Errorf("getDefaultSHAFromHash: %w", err)
 		}
 		gc.FromHash = nullSha
-	} else if fromSHA == ZeroSHA {
+	case ZeroSHA:
 		gc.FromHash = NullTreeSHA
-	} else if fromSHA == ZeroSHA256 {
+	case ZeroSHA256:
 		gc.FromHash = NullTreeSHA256
-	} else {
+	default:
 		gc.FromHash = fromSHA
 	}
 
@@ -197,7 +198,7 @@ func (gc *GitalyClient) getLatestSHA(ctx context.Context) (string, error) {
 
 	response, err := gc.commitServiceClient.FindCommit(ctx, request)
 	if err != nil {
-		return "", fmt.Errorf("Cannot look up HEAD: %w", err)
+		return "", fmt.Errorf("cannot look up HEAD: %w", err)
 	}
 	return response.Commit.Id, nil
 }
@@ -209,7 +210,7 @@ func (gc *GitalyClient) findDefaultBranchName(ctx context.Context) ([]byte, erro
 
 	response, err := gc.refServiceClient.FindDefaultBranchName(ctx, request)
 	if err != nil {
-		return nil, fmt.Errorf("Cannot find a default branch: %w", err)
+		return nil, fmt.Errorf("cannot find a default branch: %w", err)
 	}
 	return response.Name, nil
 }

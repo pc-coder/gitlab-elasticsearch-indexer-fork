@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	timeoutError = fmt.Errorf("Timeout")
+	errTimeout = fmt.Errorf("timeout")
 )
 
 type Client struct {
@@ -61,7 +61,7 @@ func ConfigFromEnv() (*Config, error) {
 
 	config, err := ReadConfig(data)
 	if err != nil {
-		return nil, fmt.Errorf("Couldn't parse ELASTIC_CONNECTION_INFO: %w", err)
+		return nil, fmt.Errorf("couldn't parse ELASTIC_CONNECTION_INFO: %w", err)
 	}
 
 	if config.IndexNameCommits == "" {
@@ -232,7 +232,7 @@ func (c *Client) Flush() error {
 	err := c.bulk.Flush()
 
 	if err == nil && c.bulkFailed {
-		err = fmt.Errorf("Failed to perform all operations")
+		err = fmt.Errorf("failed to perform all operations")
 	}
 
 	return err
