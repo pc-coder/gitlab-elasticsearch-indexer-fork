@@ -235,7 +235,7 @@ func TestAWSConfiguration(t *testing.T) {
 	require.NotNil(t, req)
 	authRE := regexp.MustCompile(`\AAWS4-HMAC-SHA256 Credential=0/\d{8}/us-east-1/es/aws4_request, SignedHeaders=accept;content-type;date;host;x-amz-date;x-opaque-id, Signature=[a-f0-9]{64}\z`)
 	require.Regexp(t, authRE, req.Header.Get("Authorization"))
-	require.NotEqual(t, "", req.Header.Get("X-Amz-Date"))
+	require.NotEmpty(t, req.Header.Get("X-Amz-Date"))
 }
 
 func setupTestClient(t *testing.T) *elastic.Client {

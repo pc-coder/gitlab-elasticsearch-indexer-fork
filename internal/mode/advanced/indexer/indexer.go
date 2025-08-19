@@ -60,7 +60,7 @@ func NewIndexer(repository git.Repository, submitter Submitter) *Indexer {
 func extractArchivedFlag(archived string) (bool, error) {
 	archivedBool, err := strconv.ParseBool(archived)
 	if err != nil {
-		return false, fmt.Errorf("Unable to parse boolean value %w", err)
+		return false, fmt.Errorf("unable to parse boolean value %w", err)
 	}
 	return archivedBool, nil
 }
@@ -74,47 +74,47 @@ func (i *Indexer) submitCommit(c *gitaly.Commit) error {
 		return fmt.Errorf("Commit %s, %w", c.Hash, err)
 	}
 
-	if i.Submitter.Archived() != "" {
-		archived, err := extractArchivedFlag(i.Submitter.Archived())
+	if i.Archived() != "" {
+		archived, err := extractArchivedFlag(i.Archived())
 		if err != nil {
 			return err
 		}
 		commitBody["archived"] = archived
 	}
 
-	if permissions := i.Submitter.ProjectPermissions(); permissions != nil {
+	if permissions := i.ProjectPermissions(); permissions != nil {
 		commitBody["visibility_level"] = permissions.VisibilityLevel
 		commitBody["repository_access_level"] = permissions.RepositoryAccessLevel
 	}
 
-	if i.Submitter.HashedRootNamespaceId() > 0 {
-		commitBody["hashed_root_namespace_id"] = i.Submitter.HashedRootNamespaceId()
+	if i.HashedRootNamespaceId() > 0 {
+		commitBody["hashed_root_namespace_id"] = i.HashedRootNamespaceId()
 	}
 
-	commitBody["schema_version"] = i.Submitter.SchemaVersionCommit()
+	commitBody["schema_version"] = i.SchemaVersionCommit()
 
-	i.Submitter.Index("commit", commit.ID, commitBody)
+	i.Index("commit", commit.ID, commitBody)
 	return nil
 }
 
 func (i *Indexer) wikiSourceId() int64 {
-	if i.Submitter.IsGroupDocument() {
-		return i.Submitter.ParentGroupID()
+	if i.IsGroupDocument() {
+		return i.ParentGroupID()
 	} else {
-		return i.Submitter.ParentID()
+		return i.ParentID()
 	}
 }
 
 func (i *Indexer) indexCommits() error {
-	return i.Repository.EachCommit(i.submitCommit)
+	return i.EachCommit(i.submitCommit)
 }
 
 func (i *Indexer) indexRepoBlobs(ctx context.Context) error {
-	return i.Repository.EachFileChangeBatched(ctx, i.submitRepoBlobsBatch, i.removeRepoBlobsBatch, 0)
+	return i.EachFileChangeBatched(ctx, i.submitRepoBlobsBatch, i.removeRepoBlobsBatch, 0)
 }
 
 func (i *Indexer) indexWikiBlobs(ctx context.Context) error {
-	return i.Repository.EachFileChangeBatched(ctx, i.submitWikiBlobsBatch, i.removeWikiBlobsBatch, 0)
+	return i.EachFileChangeBatched(ctx, i.submitWikiBlobsBatch, i.removeWikiBlobsBatch, 0)
 }
 
 func (i *Indexer) Flush() error {
@@ -149,13 +149,13 @@ func (i *Indexer) submitRepoBlobsBatch(ctx context.Context, files []gitaly.File)
 	}
 
 	// Pre-calculate common values once
-	toHash := i.Repository.GetToHash()
-	parentID := i.Submitter.ParentID()
-	traversalIDs := i.Submitter.TraversalIDs()
-	archived := i.Submitter.Archived()
-	permissions := i.Submitter.ProjectPermissions()
-	schemaVersion := i.Submitter.SchemaVersionBlob()
-	isProjectDoc := i.Submitter.IsProjectDocument()
+	toHash := i.GetToHash()
+	parentID := i.ParentID()
+	traversalIDs := i.TraversalIDs()
+	archived := i.Archived()
+	permissions := i.ProjectPermissions()
+	schemaVersion := i.SchemaVersionBlob()
+	isProjectDoc := i.IsProjectDocument()
 
 	// Pre-build common index data
 	joinData := map[string]string{
@@ -200,7 +200,7 @@ func (i *Indexer) submitRepoBlobsBatch(ctx context.Context, files []gitaly.File)
 		}
 		indexData["blob"] = blob
 
-		i.Submitter.Index("blob", blob.ID, indexData)
+		i.Index("blob", blob.ID, indexData)
 	}
 
 	return nil
@@ -212,12 +212,12 @@ func (i *Indexer) removeRepoBlobsBatch(ctx context.Context, paths []string) erro
 	}
 
 	// Pre-calculate parentID once
-	parentID := i.Submitter.ParentID()
+	parentID := i.ParentID()
 
 	// Process all removals in batch
 	for _, path := range paths {
 		blobID := GenerateBlobID(parentID, path)
-		i.Submitter.Remove("blob", blobID)
+		i.Remove("blob", blobID)
 	}
 	return nil
 }
@@ -228,13 +228,13 @@ func (i *Indexer) submitWikiBlobsBatch(ctx context.Context, files []gitaly.File)
 	}
 
 	// Pre-calculate common values once
-	toHash := i.Repository.GetToHash()
+	toHash := i.GetToHash()
 	wikiSourceID := i.wikiSourceId()
-	isProjectDoc := i.Submitter.IsProjectDocument()
-	archived := i.Submitter.Archived()
-	parentGroupID := i.Submitter.ParentGroupID()
-	schemaVersion := i.Submitter.SchemaVersionWiki()
-	traversalIDs := i.Submitter.TraversalIDs()
+	isProjectDoc := i.IsProjectDocument()
+	archived := i.Archived()
+	parentGroupID := i.ParentGroupID()
+	schemaVersion := i.SchemaVersionWiki()
+	traversalIDs := i.TraversalIDs()
 
 	// Process all files in batch
 	for _, file := range files {
@@ -249,7 +249,7 @@ func (i *Indexer) submitWikiBlobsBatch(ctx context.Context, files []gitaly.File)
 		}
 
 		if isProjectDoc {
-			indexData["project_id"] = i.Submitter.ParentID()
+			indexData["project_id"] = i.ParentID()
 			indexData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_project", 1)
 			if archived != "" {
 				if archivedFlag, err := extractArchivedFlag(archived); err == nil {
@@ -261,7 +261,7 @@ func (i *Indexer) submitWikiBlobsBatch(ctx context.Context, files []gitaly.File)
 		if parentGroupID > 0 {
 			indexData["group_id"] = parentGroupID
 			// Group wiki
-			if i.Submitter.IsGroupDocument() {
+			if i.IsGroupDocument() {
 				indexData["rid"] = strings.Replace(wikiBlob.RepoID, "wiki", "wiki_group", 1)
 			}
 		}
@@ -272,12 +272,12 @@ func (i *Indexer) submitWikiBlobsBatch(ctx context.Context, files []gitaly.File)
 			indexData["traversal_ids"] = traversalIDs
 		}
 
-		if permissions := i.Submitter.WikiPermissions(); permissions != nil {
+		if permissions := i.WikiPermissions(); permissions != nil {
 			indexData["visibility_level"] = permissions.VisibilityLevel
 			indexData["wiki_access_level"] = permissions.WikiAccessLevel
 		}
 
-		i.Submitter.Index("wiki_blob", wikiBlob.ID, indexData)
+		i.Index("wiki_blob", wikiBlob.ID, indexData)
 	}
 
 	return nil
@@ -290,12 +290,12 @@ func (i *Indexer) removeWikiBlobsBatch(ctx context.Context, paths []string) erro
 
 	// Pre-calculate common values once
 	wikiSourceID := i.wikiSourceId()
-	isProjectDoc := i.Submitter.IsProjectDocument()
+	isProjectDoc := i.IsProjectDocument()
 
 	// Process all removals in batch
 	for _, path := range paths {
 		blobID := GenerateWikiBlobId(wikiSourceID, path, isProjectDoc)
-		i.Submitter.Remove("wiki_blob", blobID)
+		i.Remove("wiki_blob", blobID)
 	}
 	return nil
 }
