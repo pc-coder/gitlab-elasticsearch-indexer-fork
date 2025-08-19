@@ -1,6 +1,6 @@
 # GitLab Elasticsearch Indexer
 
-## [5.8.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.7.0...v5.8.0) (2025-08-14)
+## [5.8.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.7.0...v5.8.0) (2025-08-19)
 
 ### Bug Fixes
 
@@ -21,10 +21,15 @@
 
 - Detect svg as binary files ([442639f](442639f0f32d49d850e12045c576238d67440176))
 - Switch to using shared gitaly package ([39b2b11](39b2b11e12eb2a5d1e8af45ca97472a467131110))
+- Add code parsing chunker ([25d9bf6](25d9bf646368252d434cd6f408f54c47519aaf79))
+- Add start line to chunk source ([614f1b7](614f1b70c95a942a7eec2fb852ca1527a3c1205a))
+- Add default reindexing value ([107d1a5](107d1a517175e41f727b6991a8a1c5c79a16c7ae))
 
 ### Miscellaneous Tasks
 
 - Update golang version to 1.24.5 ([607f1a9](607f1a9c5174c3bf8cf7dca99a36e408c2964c3e))
+- Release v5.8.0 ([3a49832](3a4983254942ddbeb34f4bf7dd302554e5023484))
+- Add Go 1.25 to tests-elasticsearch matrix ([c156f14](c156f14f3d3134776affdf574237d26841d96e96))
 
 ### Refactor
 
