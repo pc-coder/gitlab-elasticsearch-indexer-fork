@@ -11,6 +11,7 @@ import (
 type IndexingStrategy interface {
 	Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error)
 	DeletePaths(ctx context.Context, projectID uint64, paths []string) error
+	ResolveReindexing(ctx context.Context, projectID uint64) error
 	Flush(ctx context.Context) ([]string, error)
 	Close(ctx context.Context) error
 }
@@ -27,7 +28,7 @@ type ChunkDocument struct {
 	Reindexing bool                `json:"reindexing"`
 }
 
-func BuildChunkDocument(chunk chunker.Chunk, projectID uint64) ChunkDocument {
+func BuildChunkDocument(chunk chunker.Chunk, projectID uint64, reindexing bool) ChunkDocument {
 	id := GenerateChunkID(projectID, chunk.Path, chunk.Content)
 
 	return ChunkDocument{
@@ -39,7 +40,7 @@ func BuildChunkDocument(chunk chunker.Chunk, projectID uint64) ChunkDocument {
 		Name:       chunk.Name,
 		Source:     chunk.GetSource(),
 		Language:   chunk.Language,
-		Reindexing: false,
+		Reindexing: reindexing,
 	}
 }
 

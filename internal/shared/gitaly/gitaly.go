@@ -33,6 +33,14 @@ const (
 	DefaultIndexBatchSize = 128 // With higher batch size beyond 10k you might get this type of error rpc error: code = Internal desc = processing blobs: rev-list: starting process argument list too long, stderr: \"\""
 )
 
+func IsBlankSHA(fromSHA string) bool {
+	return fromSHA == "" ||
+		fromSHA == ZeroSHA ||
+		fromSHA == ZeroSHA256 ||
+		fromSHA == NullTreeSHA ||
+		fromSHA == NullTreeSHA256
+}
+
 type StorageConfig struct {
 	Address      string `json:"address"`
 	Token        string `json:"token"`
@@ -40,6 +48,11 @@ type StorageConfig struct {
 	RelativePath string `json:"relative_path"`
 	ProjectPath  string `json:"project_path"`
 	TokenVersion int    `json:"token_version"`
+}
+
+type GitalyReader interface {
+	EachFileChangeBatched(ctx context.Context, bulkPut BulkPutFunc, bulkDel BulkDelFunc, indexBatchSize int) error
+	Close() error
 }
 
 type GitalyClient struct {
