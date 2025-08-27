@@ -8,7 +8,7 @@ require (
 	github.com/go-enry/go-enry/v2 v2.9.2
 	github.com/jackc/pgx/v5 v5.7.5
 	github.com/olivere/elastic/v7 v7.0.32
-	github.com/stretchr/testify v1.10.0
+	github.com/stretchr/testify v1.11.1
 	gitlab.com/gitlab-org/gitaly/v16 v16.11.0-rc1.0.20250408053233-c6d43513e93c
 	gitlab.com/gitlab-org/go/icu v1.0.2
 	gitlab.com/gitlab-org/labkit v1.25.0
