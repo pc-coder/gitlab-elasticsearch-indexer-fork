@@ -22,13 +22,14 @@ type OrphanData struct {
 }
 
 type Indexer struct {
-	esClient  *elasticsearch.ElasticsearchClient
-	indexName string
-	bulkSize  int
-	bulk      *elastic.BulkService
+	esClient   *elasticsearch.ElasticsearchClient
+	indexName  string
+	bulkSize   int
+	bulk       *elastic.BulkService
+	reindexing bool
 }
 
-func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize int) (*Indexer, error) {
+func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize int, reindexing bool) (*Indexer, error) {
 	if bulkSize <= 0 {
 		bulkSize = DefaultBulkSize
 	}
@@ -38,14 +39,16 @@ func New(esClient *elasticsearch.ElasticsearchClient, indexName string, bulkSize
 	}
 
 	return &Indexer{
-		esClient:  esClient,
-		indexName: indexName,
-		bulkSize:  bulkSize,
-		bulk:      esClient.Client.Bulk().Index(indexName),
+		esClient:   esClient,
+		indexName:  indexName,
+		bulkSize:   bulkSize,
+		bulk:       esClient.Client.Bulk().Index(indexName),
+		reindexing: reindexing,
 	}, nil
 }
 
 // Index handles upserting chunks for modified/new files
+// If in reindexing mode (i.reindexing=true), the documents' reindexing fields are set to `true`
 // Returns the IDs of successfully indexed chunks
 func (i *Indexer) Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error) {
 	slog.Debug("indexing chunks", "count", len(chunks), "projectID", projectID)
@@ -61,7 +64,7 @@ func (i *Indexer) Index(ctx context.Context, projectID uint64, chunks []chunker.
 
 	// Index all new chunks
 	for _, chunk := range chunks {
-		doc := indexer.BuildChunkDocument(chunk, projectID)
+		doc := indexer.BuildChunkDocument(chunk, projectID, i.reindexing)
 
 		// Note: Paths may contain duplicates, but Elasticsearch's terms query handles this efficiently
 		orphanData.Paths = append(orphanData.Paths, chunk.Path)
@@ -166,6 +169,64 @@ func (i *Indexer) DeletePaths(ctx context.Context, projectID uint64, paths []str
 	}
 
 	slog.Debug("deleted paths", "paths", paths, "deleted", result.Deleted)
+	return nil
+}
+
+// ResolveReindexing performs remaining tasks done when in reindexing mode (i.reindexing=true)
+// During reindexing, we set all documents with found file paths as doc.reindexing=true to indicate it is being reindexed
+// In this function, we delete the documents with file paths that were not found during reindexing (doc.reindexing=false)
+// After the deletion, we ensure all remaining documents in the project have doc.reindexing=false to set them back to "normal" mode
+func (i *Indexer) ResolveReindexing(ctx context.Context, projectID uint64) error {
+	// Do not proceed if not in reindexing mode
+	if !i.reindexing {
+		return nil
+	}
+
+	// Refresh the index to make sure we have the latest values
+
+	slog.Debug("refreshing index")
+
+	_, err := i.esClient.Client.Refresh(i.indexName).Do(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to refresh index: %w", err)
+	}
+
+	// Delete files that were not reindexed
+
+	slog.Debug("purging files not in reindex")
+
+	deleteQuery := elastic.NewBoolQuery().
+		Must(
+			elastic.NewTermQuery("project_id", projectID),
+			elastic.NewTermsQuery("reindexing", false),
+		)
+
+	_, err = i.esClient.Client.DeleteByQuery().
+		Index(i.indexName).
+		Query(deleteQuery).
+		Do(ctx)
+
+	if err != nil {
+		return fmt.Errorf("failed to purge files: %w", err)
+	}
+
+	// Set `reindexing` back to false for all files with the given `projectId`
+
+	slog.Debug("set all documents back to reindexing=false")
+
+	updateQuery := elastic.NewTermQuery("project_id", projectID)
+	updateScript := elastic.NewScript("ctx._source.reindexing = false;").Lang("painless")
+
+	_, err = i.esClient.Client.UpdateByQuery().
+		Index(i.indexName).
+		Query(updateQuery).
+		Script(updateScript).
+		Do(ctx)
+
+	if err != nil {
+		return fmt.Errorf("failed to update reindexing to false: %w", err)
+	}
+
 	return nil
 }
 

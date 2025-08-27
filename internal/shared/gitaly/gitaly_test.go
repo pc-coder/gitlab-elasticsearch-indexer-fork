@@ -130,6 +130,17 @@ func createGitalyClient(fromSHA string, toSHA string) *GitalyClient {
 	return client
 }
 
+// helper function tests
+
+func TestIsBlankSHA(t *testing.T) {
+	require.True(t, IsBlankSHA(""))
+	require.True(t, IsBlankSHA("0000000000000000000000000000000000000000"))
+	require.True(t, IsBlankSHA("0000000000000000000000000000000000000000000000000000000000000000"))
+	require.True(t, IsBlankSHA("4b825dc642cb6eb9a060e54bf8d69288fbee4904"))
+	require.True(t, IsBlankSHA("6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321"))
+	require.False(t, IsBlankSHA("abc123"))
+}
+
 // NewGitalyClient tests
 
 func TestNewGitalyClient(t *testing.T) {

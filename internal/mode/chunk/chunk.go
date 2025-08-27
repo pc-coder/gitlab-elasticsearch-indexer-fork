@@ -69,7 +69,7 @@ func createVectorStoreIndexer(ctx context.Context, conn types.Connection, option
 
 		indexName := fmt.Sprintf("%s_%d", options.PartitionName, options.PartitionNumber)
 
-		indexingStrategy, err = elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize))
+		indexingStrategy, err = elasticsearchIndexer.New(esClient, indexName, int(options.ElasticBulkSize), options.ForceReindex)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create elasticsearch indexer: %w", err)
 		}
@@ -144,7 +144,8 @@ func Run(buildOpts shared.BuildOpts) error {
 	if err != nil {
 		return fmt.Errorf("NewByteConverter %w", err)
 	}
-	gitalyClient, err := gitaly.NewGitalyClient(ctx, &options.GitalyConfig, options.ProjectID, options.FromSHA, options.ToSHA, limitFileSize)
+	var gitalyClient gitaly.GitalyReader
+	gitalyClient, err = gitaly.NewGitalyClient(ctx, &options.GitalyConfig, options.ProjectID, options.FromSHA, options.ToSHA, limitFileSize)
 	if err != nil {
 		return fmt.Errorf("NewGitalyClient %w", err)
 	}
@@ -156,7 +157,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, &gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
 	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
@@ -187,11 +188,11 @@ type ChunkIndexer struct {
 	chunker            chunker.Chunker
 	stdoutStreamer     *streamer.Streamer
 	byteConverter      *types.ByteConverter
-	gitalyClient       *gitaly.GitalyClient
+	gitalyClient       *gitaly.GitalyReader
 	vectorStoreIndexer indexer.IndexingStrategy
 }
 
-func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyClient, vectorStoreIndexer indexer.IndexingStrategy) *ChunkIndexer {
+func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyReader, vectorStoreIndexer indexer.IndexingStrategy) *ChunkIndexer {
 	return &ChunkIndexer{
 		options:            options,
 		stdoutStreamer:     s,
@@ -202,25 +203,32 @@ func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chun
 	}
 }
 
-func (chunk *ChunkIndexer) PerformIndexing(ctx context.Context) error {
-	err := chunk.gitalyClient.EachFileChangeBatched(ctx, chunk.BulkIndex, chunk.BulkDelete, int(chunk.options.GitalyBatchSize))
+func (chunkIndexer *ChunkIndexer) PerformIndexing(ctx context.Context) error {
+	err := (*chunkIndexer.gitalyClient).EachFileChangeBatched(ctx, chunkIndexer.BulkIndex, chunkIndexer.BulkDelete, int(chunkIndexer.options.GitalyBatchSize))
 	if err != nil {
-		return fmt.Errorf("chunk.gitalyClient.EachFileChangeBatched: %w", err)
+		return fmt.Errorf("chunkIndexer.gitalyClient.EachFileChangeBatched: %w", err)
+	}
+
+	if chunkIndexer.options.ForceReindex && gitaly.IsBlankSHA(chunkIndexer.options.FromSHA) {
+		err = chunkIndexer.vectorStoreIndexer.ResolveReindexing(ctx, chunkIndexer.options.ProjectID)
+		if err != nil {
+			return fmt.Errorf("chunkIndexer.vectorStoreIndexer.ResolveReindexing: %w", err)
+		}
 	}
 
 	return nil
 }
 
-func (chunk *ChunkIndexer) BulkDelete(ctx context.Context, paths []string) error {
-	err := chunk.vectorStoreIndexer.DeletePaths(ctx, chunk.options.ProjectID, paths)
+func (chunkIndexer *ChunkIndexer) BulkDelete(ctx context.Context, paths []string) error {
+	err := chunkIndexer.vectorStoreIndexer.DeletePaths(ctx, chunkIndexer.options.ProjectID, paths)
 	if err != nil {
-		return fmt.Errorf("chunk.vectorStoreIndexer.DeletePaths: %w", err)
+		return fmt.Errorf("chunkIndexer.vectorStoreIndexer.DeletePaths: %w", err)
 	}
 
 	return nil
 }
 
-func (chunk *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File) error {
+func (chunkIndexer *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File) error {
 	slog.Debug("Updated files", "count", len(gitFiles))
 
 	// build files for chunking, filtering out binary files as we only want to chunk text content
@@ -233,20 +241,20 @@ func (chunk *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File
 
 		files = append(files, types.File{
 			Path:    file.Path,
-			Content: chunk.byteConverter.TryConvertBytesToString(file.Content),
+			Content: chunkIndexer.byteConverter.TryConvertBytesToString(file.Content),
 			OID:     file.Oid,
 		})
 	}
 
 	// chunk files
-	chunks, err := chunk.chunker.ChunkFiles(ctx, files)
+	chunks, err := chunkIndexer.chunker.ChunkFiles(ctx, files)
 	if err != nil {
 		return fmt.Errorf("failed to chunk files: %w", err)
 	}
 	slog.Debug("chunked files", "count", len(chunks))
 
 	// Index chunks and get the IDs
-	chunkIDs, err := chunk.vectorStoreIndexer.Index(ctx, chunk.options.ProjectID, chunks)
+	chunkIDs, err := chunkIndexer.vectorStoreIndexer.Index(ctx, chunkIndexer.options.ProjectID, chunks)
 	if err != nil {
 		return fmt.Errorf("failed to index chunks: %w", err)
 	}
@@ -260,7 +268,7 @@ func (chunk *ChunkIndexer) BulkIndex(ctx context.Context, gitFiles []gitaly.File
 			})
 		}
 
-		if err := chunk.stdoutStreamer.Stream(records); err != nil {
+		if err := chunkIndexer.stdoutStreamer.Stream(records); err != nil {
 			slog.Error("failed to stream indexed chunk info", "error", err)
 		}
 	}

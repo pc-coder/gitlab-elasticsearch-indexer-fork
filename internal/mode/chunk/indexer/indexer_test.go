@@ -31,7 +31,7 @@ func TestBuildChunkDocument(t *testing.T) {
 	chunk := indexer.CreateTestChunk("test.txt", "test content", "abc123", 10)
 	projectID := uint64(123)
 
-	doc := indexer.BuildChunkDocument(chunk, projectID)
+	doc := indexer.BuildChunkDocument(chunk, projectID, false)
 
 	require.Equal(t, projectID, doc.ProjectID)
 	require.Equal(t, chunk.Path, doc.Path)

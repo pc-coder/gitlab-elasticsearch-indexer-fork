@@ -185,7 +185,7 @@ func TestChunkIndexerBulkDelete(t *testing.T) {
 
 		err := chunkIndexer.BulkDelete(ctx, []string{"file.go"})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "chunk.vectorStoreIndexer.DeletePaths")
+		require.Contains(t, err.Error(), "chunkIndexer.vectorStoreIndexer.DeletePaths")
 	})
 }
 
@@ -265,6 +265,87 @@ func TestChunkIndexerBulkIndex(t *testing.T) {
 	}
 }
 
+func TestChunkIndexerPerformIndexing(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	byteConverter, _ := types.NewByteConverter(1024 * 1024)
+	mockChunker := &mockChunker{err: nil}
+	mockStreamer := streamer.NewStdout()
+	var mockGitalyReader gitaly.GitalyReader
+
+	tests := []struct {
+		name       string
+		reindexing bool
+		fromSHA    string
+	}{
+		{
+			name:       "normal indexing",
+			reindexing: false,
+			fromSHA:    "",
+		},
+		{
+			name:       "reindexing",
+			reindexing: true,
+			fromSHA:    "",
+		},
+		{
+			name:       "reindexing",
+			reindexing: true,
+			fromSHA:    "0000000000000000000000000000000000000000", // zero sha
+		},
+		{
+			name:       "reindexing",
+			reindexing: true,
+			fromSHA:    "0000000000000000000000000000000000000000000000000000000000000000", // zero sha 256
+		},
+		{
+			name:       "reindexing",
+			reindexing: true,
+			fromSHA:    "4b825dc642cb6eb9a060e54bf8d69288fbee4904", // null tree sha
+		},
+		{
+			name:       "reindexing",
+			reindexing: true,
+			fromSHA:    "6ef19b41225c5369f1c104d45d8d85efa9b057b53b14b4b9b939dd74decc5321", // null tree sha 256
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockIndexer := &mockIndexingStrategy{
+				indexError: nil,
+				chunkIDs:   []string{"chunk1"},
+			}
+
+			mockGitalyReader = gitaly.NewMockGitalyReader(
+				[]gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}},
+				[]string{"file3.go"},
+			)
+
+			options := Options{
+				ProjectID:       123,
+				GitalyBatchSize: 10,
+				FromSHA:         tt.fromSHA,
+				ForceReindex:    tt.reindexing,
+			}
+			chunkIndexer := &ChunkIndexer{
+				options:            options,
+				chunker:            mockChunker,
+				stdoutStreamer:     mockStreamer,
+				byteConverter:      byteConverter,
+				gitalyClient:       &mockGitalyReader,
+				vectorStoreIndexer: mockIndexer,
+			}
+
+			err := chunkIndexer.PerformIndexing(ctx)
+			require.NoError(t, err)
+
+			require.Equal(t, tt.reindexing, mockIndexer.resolveReindexingCalled)
+		})
+	}
+}
+
 // Mock implementations
 type mockUnknownConnection struct{}
 
@@ -273,10 +354,11 @@ func (m mockUnknownConnection) GetAdapterType() types.AdapterType {
 }
 
 type mockIndexingStrategy struct {
-	deleteError  error
-	indexError   error
-	deletedPaths []string
-	chunkIDs     []string
+	deleteError             error
+	indexError              error
+	deletedPaths            []string
+	chunkIDs                []string
+	resolveReindexingCalled bool
 }
 
 func (m *mockIndexingStrategy) DeletePaths(ctx context.Context, projectID uint64, paths []string) error {
@@ -289,6 +371,11 @@ func (m *mockIndexingStrategy) Index(ctx context.Context, projectID uint64, chun
 		return nil, m.indexError
 	}
 	return m.chunkIDs, nil
+}
+
+func (m *mockIndexingStrategy) ResolveReindexing(ctx context.Context, projectID uint64) error {
+	m.resolveReindexingCalled = true
+	return nil
 }
 
 func (m *mockIndexingStrategy) Flush(ctx context.Context) ([]string, error) {

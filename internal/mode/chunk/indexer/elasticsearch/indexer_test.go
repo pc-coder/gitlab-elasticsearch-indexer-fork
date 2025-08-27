@@ -50,7 +50,8 @@ func setupTestIndexer(t *testing.T) (*elasticsearchIndexer.Indexer, *elasticsear
 		"mappings": {
 			"properties": {
 				"path": {"type": "keyword"},
-				"project_id": {"type": "long"}
+				"project_id": {"type": "long"},
+				"reindexing": {"type": "boolean"}
 			}
 		}
 	}`
@@ -59,15 +60,13 @@ func setupTestIndexer(t *testing.T) (*elasticsearchIndexer.Indexer, *elasticsear
 	_, err := client.Client.CreateIndex(testIndexName).BodyString(mapping).Do(ctx)
 	require.NoError(t, err)
 
-	esIndexer, err := elasticsearchIndexer.New(client, testIndexName, 2)
+	esIndexer, err := elasticsearchIndexer.New(client, testIndexName, 2, false)
 	require.NoError(t, err)
 
 	return esIndexer, client
 }
 
-// verifyElasticFinalChunks queries all documents in the index
-// and verifies we have exactly the expected chunk content
-func verifyElasticFinalChunks(t *testing.T, client *elasticsearch.ElasticsearchClient, expectedChunks []chunker.Chunk) {
+func queryAllDocuments(t *testing.T, client *elasticsearch.ElasticsearchClient) []indexer.ChunkDocument {
 	ctx := context.Background()
 
 	client.Client.Refresh(testIndexName).Do(ctx)
@@ -78,15 +77,25 @@ func verifyElasticFinalChunks(t *testing.T, client *elasticsearch.ElasticsearchC
 		Do(ctx)
 
 	require.NoError(t, err, "failed to search all documents")
-	require.Equal(t, int64(len(expectedChunks)), searchResult.TotalHits(), "document count mismatch")
 
-	// Extract actual chunk content from search results
-	actualContents := make([]string, len(searchResult.Hits.Hits))
+	documents := make([]indexer.ChunkDocument, len(searchResult.Hits.Hits))
 	for i, hit := range searchResult.Hits.Hits {
 		var doc indexer.ChunkDocument
 		err := json.Unmarshal(hit.Source, &doc)
 		require.NoError(t, err, "failed to unmarshal document")
 
+		documents[i] = doc
+	}
+
+	return documents
+}
+
+func verifyDocumentsContent(t *testing.T, expectedChunks []chunker.Chunk, actualDocuments []indexer.ChunkDocument) {
+	require.Len(t, expectedChunks, len(actualDocuments), "document count mismatch")
+
+	// Extract actual chunk content from search results
+	actualContents := make([]string, len(actualDocuments))
+	for i, doc := range actualDocuments {
 		actualContents[i] = doc.Content
 	}
 
@@ -100,10 +109,17 @@ func verifyElasticFinalChunks(t *testing.T, client *elasticsearch.ElasticsearchC
 	require.ElementsMatch(t, expectedContents, actualContents, "chunk contents don't match expected set")
 }
 
+// verifyElasticFinalChunks queries all documents in the index
+// and verifies we have exactly the expected chunk content
+func verifyElasticFinalChunks(t *testing.T, client *elasticsearch.ElasticsearchClient, expectedChunks []chunker.Chunk) {
+	documents := queryAllDocuments(t, client)
+	verifyDocumentsContent(t, expectedChunks, documents)
+}
+
 func TestNew(t *testing.T) {
 	client := setupTestClient(t)
 
-	esIndexer, err := elasticsearchIndexer.New(client, testIndexName, 2)
+	esIndexer, err := elasticsearchIndexer.New(client, testIndexName, 2, false)
 	require.NoError(t, err)
 	require.NotNil(t, esIndexer)
 }
@@ -113,7 +129,7 @@ func TestNewWithNotConnectedClient(t *testing.T) {
 	client := elasticsearch.New(*config)
 	// We intentionally don't call client.Connect() here to test the error case
 
-	_, err := elasticsearchIndexer.New(client, testIndexName, 2)
+	_, err := elasticsearchIndexer.New(client, testIndexName, 2, false)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "elasticsearch client not connected")
 }
@@ -207,4 +223,72 @@ func TestDeletePaths(t *testing.T) {
 
 	// Verify final state has only file2.txt chunk
 	verifyElasticFinalChunks(t, client, []chunker.Chunk{chunks[1]})
+}
+
+func TestReindexing(t *testing.T) {
+	esIndexer, client := setupTestIndexer(t)
+	ctx := context.Background()
+
+	// Setup the initial indexed documents
+
+	initialChunks := []chunker.Chunk{
+		indexer.CreateTestChunk("file1.txt", "First chunk", "abc123", 0),
+		indexer.CreateTestChunk("file1.txt", "Second chunk", "abc123", 8),
+		indexer.CreateTestChunk("file2.txt", "Another file", "def456", 16),
+	}
+
+	indexedIDs, err := esIndexer.Index(ctx, testProjectID, initialChunks)
+	require.NoError(t, err)
+	require.Len(t, indexedIDs, 3)
+	verifyElasticFinalChunks(t, client, initialChunks)
+
+	// Test call to ResolveReindexing if not in reindexing mode
+	err = esIndexer.ResolveReindexing(ctx, testProjectID)
+	require.NoError(t, err)
+	verifyElasticFinalChunks(t, client, initialChunks)
+
+	// Test reindexing, where:
+	// file1.txt has been changed
+	// file2.txt has been deleted
+
+	esReindexer, err := elasticsearchIndexer.New(client, testIndexName, 2, true)
+	require.NoError(t, err)
+
+	reindexChunks := []chunker.Chunk{
+		indexer.CreateTestChunk("file1.txt", "Reindexed first chunk", "abc123", 0),
+		indexer.CreateTestChunk("file1.txt", "Reindexed second chunk", "abc123", 8),
+	}
+
+	reindexedIDs, err := esReindexer.Index(ctx, testProjectID, reindexChunks)
+	require.NoError(t, err)
+
+	// Test documents indexed documents before calling ResolveReindexing
+
+	require.Len(t, reindexedIDs, 2)
+
+	chunksBeforeResolvingReindex := append(
+		reindexChunks,    // reindexed file1.txt chunks
+		initialChunks[2], // file2.txt chunks
+	)
+
+	documentsBeforeResolvingReindex := queryAllDocuments(t, client)
+	verifyDocumentsContent(t, chunksBeforeResolvingReindex, documentsBeforeResolvingReindex)
+	for _, doc := range documentsBeforeResolvingReindex {
+		if doc.Path == "file1.txt" {
+			require.True(t, doc.Reindexing)
+		} else {
+			require.False(t, doc.Reindexing)
+		}
+	}
+
+	// Test ResolveReindexing in reindexing mode
+
+	err = esReindexer.ResolveReindexing(ctx, testProjectID)
+	require.NoError(t, err)
+
+	finalDocuments := queryAllDocuments(t, client)
+	verifyDocumentsContent(t, reindexChunks, finalDocuments)
+	for _, doc := range finalDocuments {
+		require.False(t, doc.Reindexing)
+	}
 }
