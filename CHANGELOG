@@ -1,6 +1,23 @@
 # GitLab Elasticsearch Indexer
 
+## [5.9.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.8.0...v5.9.0) (2025-08-28)
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.16.1 ([5e1942d](5e1942d47cec4dca1ee544d2519d3c5242130a78))
+- Update module google.golang.org/grpc to v1.75.0 ([0281b1a](0281b1af8d4186142853fa6798476e2966682627))
+
+### Features
+
+- Handle force reindex ([6b02de1](6b02de1db962e281bc985431e6337801526fb4c0))
+
+### Miscellaneous Tasks
+
+- Simplify .golangci.yml ([3d94826](3d94826f3f4bbaaff67310e73679b6891f20046c))
+
 ## [5.8.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.7.0...v5.8.0) (2025-08-19)
+
+[740bfe1](740bfe1be1e406362a9b01c20a61e07fb266225f)...[2723581](2723581471ed60fb5d0f0aa82eb33853d622b181)
 
 ### Bug Fixes
 
@@ -30,6 +47,7 @@
 - Update golang version to 1.24.5 ([607f1a9](607f1a9c5174c3bf8cf7dca99a36e408c2964c3e))
 - Release v5.8.0 ([3a49832](3a4983254942ddbeb34f4bf7dd302554e5023484))
 - Add Go 1.25 to tests-elasticsearch matrix ([c156f14](c156f14f3d3134776affdf574237d26841d96e96))
+- Release v5.8.0 ([ea73e78](ea73e78441c9885eed572f0f95f74bc36cb184b3))
 
 ### Refactor
 
