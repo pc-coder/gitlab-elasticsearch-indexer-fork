@@ -334,7 +334,7 @@ func TestChunkIndexerPerformIndexing(t *testing.T) {
 				chunker:            mockChunker,
 				stdoutStreamer:     mockStreamer,
 				byteConverter:      byteConverter,
-				gitalyClient:       &mockGitalyReader,
+				gitalyClient:       mockGitalyReader,
 				vectorStoreIndexer: mockIndexer,
 			}
 
