@@ -157,7 +157,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create the chunk mode indexer
-	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, &gitalyClient, vectorStoreIndexer)
+	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
 
 	// Start indexing
 	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
@@ -188,11 +188,11 @@ type ChunkIndexer struct {
 	chunker            chunker.Chunker
 	stdoutStreamer     *streamer.Streamer
 	byteConverter      *types.ByteConverter
-	gitalyClient       *gitaly.GitalyReader
+	gitalyClient       gitaly.GitalyReader
 	vectorStoreIndexer indexer.IndexingStrategy
 }
 
-func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient *gitaly.GitalyReader, vectorStoreIndexer indexer.IndexingStrategy) *ChunkIndexer {
+func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chunker, byteConverter *types.ByteConverter, gitalyClient gitaly.GitalyReader, vectorStoreIndexer indexer.IndexingStrategy) *ChunkIndexer {
 	return &ChunkIndexer{
 		options:            options,
 		stdoutStreamer:     s,
@@ -204,7 +204,7 @@ func NewChunkIndexer(options Options, s *streamer.Streamer, chunker chunker.Chun
 }
 
 func (chunkIndexer *ChunkIndexer) PerformIndexing(ctx context.Context) error {
-	err := (*chunkIndexer.gitalyClient).EachFileChangeBatched(ctx, chunkIndexer.BulkIndex, chunkIndexer.BulkDelete, int(chunkIndexer.options.GitalyBatchSize))
+	err := chunkIndexer.gitalyClient.EachFileChangeBatched(ctx, chunkIndexer.BulkIndex, chunkIndexer.BulkDelete, int(chunkIndexer.options.GitalyBatchSize))
 	if err != nil {
 		return fmt.Errorf("chunkIndexer.gitalyClient.EachFileChangeBatched: %w", err)
 	}
