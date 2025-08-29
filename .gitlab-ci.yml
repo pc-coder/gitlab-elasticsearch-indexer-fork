@@ -3,6 +3,8 @@ default:
     - gitlab-org
 
 stages:
+  - lint
+  - security
   - test
   - package
   - release
@@ -57,6 +59,7 @@ include:
     # Make Elasticsearch less memory-hungry
     ES_JAVA_OPTS: "-Xms256m -Xmx256m"
   stage: test
+  needs: []
   script:
     - apt-get update && apt-get -yy install libicu-dev
     - make format
@@ -105,10 +108,13 @@ tests-opensearch:
         OPENSEARCH_VERSION: ["1.3.13", "2.10.0", "3.1.0"]
 
 .lint-default:
-  stage: test
+  stage: lint
+  needs: []
   image: ${GITLAB_DEPENDENCY_PROXY}golang:${DEFAULT_GO_VERSION}
 
 lint:tool-versions:
+  stage: lint
+  needs: []
   script:
     - ./scripts/check-tool-versions.sh
 
@@ -119,7 +125,8 @@ lint:go-build-versions:
 
 lint:mr-title:
   image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
-  stage: test
+  stage: lint
+  needs: []
   before_script:
     - npm install -g @commitlint/cli @commitlint/config-conventional
   script:
@@ -147,7 +154,8 @@ lint:go-fmt:
 
 lint:golangci:
   image: ${GITLAB_DEPENDENCY_PROXY}golangci/golangci-lint:v${GOLANGCI_VERSION}
-  stage: test
+  stage: lint
+  needs: []
   script:
     - apt-get update && apt-get -yy install libicu-dev
     - make golangci-lint
@@ -155,6 +163,8 @@ lint:golangci:
 lint:commitlint:
   cache: {}
   image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
+  stage: lint
+  needs: []
   before_script:
     - apk add --no-cache git
     - npm install -g @commitlint/cli @commitlint/config-conventional
@@ -182,13 +192,26 @@ code_navigation:
       lsif: dump.lsif
 
 semgrep-sast:
+  stage: security
+  needs: []
   rules: *workflow_rules
 
 gemnasium-dependency_scanning:
+  stage: security
+  needs: []
   rules: *workflow_rules
 
 secret_detection:
+  stage: security
+  needs: []
   rules: *workflow_rules
+
+danger-review:
+  stage: lint
+  needs: []
+  before_script:
+    - bundle init
+    - bundle add gitlab-dangerfiles
 
 build-package-and-qa:
   stage: package
