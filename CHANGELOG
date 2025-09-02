@@ -1,6 +1,14 @@
 # GitLab Elasticsearch Indexer
 
+## [5.9.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.0...v5.9.1) (2025-09-02)
+
+### Bug Fixes
+
+- Use interface directly instead of pointer to interface ([b0e673a](b0e673a494eee7b707ebaa0d1275c00ecb393b5b))
+
 ## [5.9.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.8.0...v5.9.0) (2025-08-28)
+
+[2723581](2723581471ed60fb5d0f0aa82eb33853d622b181)...[385ac4d](385ac4da69503b17daa3c0757fe8108c112d5646)
 
 ### Dependencies
 
@@ -14,6 +22,7 @@
 ### Miscellaneous Tasks
 
 - Simplify .golangci.yml ([3d94826](3d94826f3f4bbaaff67310e73679b6891f20046c))
+- Release v5.9.0 ([390a139](390a1394cb3a50bf91d9389e48a81b9975210c43))
 
 ## [5.8.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.7.0...v5.8.0) (2025-08-19)
 
