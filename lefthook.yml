@@ -20,6 +20,11 @@ pre-commit:
       files: git diff --name-only --diff-filter=d --staged
       glob: "{.tool-versions,.gitlab-ci.yml}"
       run: ./scripts/check-tool-versions.sh
+    gitlab_ci: &gitlab_ci
+      tags: lint
+      files: git diff --name-only --diff-filter=d --staged
+      glob: ".gitlab-ci.yml"
+      run: ./scripts/check-gitlab-ci.sh
 pre-push:
   parallel: true
   commands:
@@ -35,6 +40,10 @@ pre-push:
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
     tool_versions:
       <<: *tool_versions
+      skip: false
+      files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
+    gitlab_ci:
+      <<: *gitlab_ci
       skip: false
       files: git diff --name-only --diff-filter=d $(git merge-base origin/main HEAD)..HEAD
   scripts:
