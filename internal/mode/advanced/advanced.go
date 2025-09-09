@@ -24,7 +24,6 @@ import (
 var (
 	versionFlag               = flag.Bool("version", false, "Print the version and exit")
 	skipCommitsFlag           = flag.Bool("skip-commits", false, "Skips indexing commits for the repo")
-	searchCurationFlag        = flag.Bool("search-curation", false, "Enables deleting documents from rolled over indices")
 	blobTypeFlag              = flag.String("blob-type", "blob", "The type of blobs to index. Accepted values: 'blob', 'wiki_blob'")
 	visibilityLevelFlag       = flag.Int("visibility-level", -1, "Project or Group visibility_access_level. Accepted values: 0, 10, 20")
 	repositoryAccessLevelFlag = flag.Int("repository-access-level", -1, "Project repository_access_level. Accepted values: 0, 10, 20")
@@ -69,7 +68,7 @@ func Run(buildOpts shared.BuildOpts) error {
 
 	if len(args) != 1 {
 		argsError := errors.New("WrongArguments")
-		logkit.WithError(argsError).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--group-id=<ID>] [--project-id=<ID>] [--skip-commits] [--search-curation] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <repo-path> ]", os.Args[0])
+		logkit.WithError(argsError).Fatalf("Usage: %s [ --version | [--blob-type=(blob|wiki_blob)] [--group-id=<ID>] [--project-id=<ID>] [--skip-commits] [--full-path=<full-path>] [--timeout=<timeout>] [--visbility-level=<visbility-level>] [--repository-access-level=<repository-access-level>] [--wiki-access-level=<wiki-access-level>] <repo-path> ]", os.Args[0])
 	}
 
 	projectID := *projectIdFlag
@@ -86,7 +85,6 @@ func Run(buildOpts shared.BuildOpts) error {
 	skipCommits := *skipCommitsFlag
 	fullPath := *fullPathFlag
 	timeoutOption := *timeoutOptionFlag
-	searchCurationFlag := *searchCurationFlag
 	traversalIds := *traversalIdsFlag
 	hashedRootNamespaceId := int16(*hashedRootNamespaceIdFlag) //nolint:gosec
 	correlationID := generateCorrelationID()
@@ -128,12 +126,11 @@ func Run(buildOpts shared.BuildOpts) error {
 		).WithError(err).Fatal("Error creating gitaly client")
 	}
 
-	config, err := loadConfig(projectID, groupID, searchCurationFlag, traversalIds, hashedRootNamespaceId, archived, schemaVersionBlob, schemaVersionCommit, schemaVersionWiki)
+	config, err := loadConfig(projectID, groupID, traversalIds, hashedRootNamespaceId, archived, schemaVersionBlob, schemaVersionCommit, schemaVersionWiki)
 	if err != nil {
 		logkit.WithError(err).WithFields(
 			logkit.Fields{
 				"projectID":             projectID,
-				"searchCurationFlag":    searchCurationFlag,
 				"traversalIds":          traversalIds,
 				"hashedRootNamespaceId": hashedRootNamespaceId,
 				"archived":              archived,
@@ -184,7 +181,6 @@ func Run(buildOpts shared.BuildOpts) error {
 			"projectID":             esClient.ParentID(),
 			"blobType":              blobType,
 			"skipCommits":           skipCommits,
-			"searchCuration":        config.SearchCuration,
 			"Permissions":           config.Permissions,
 			"PermissionsWiki":       config.PermissionsWiki,
 			"traversalIds":          traversalIds,
@@ -242,7 +238,7 @@ func configureLogger() (io.Closer, error) {
 	)
 }
 
-func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalIds string, hashedRootNamespaceId int16, archived string, schemaVersionBlob uint16, schemaVersionCommit uint16, schemaVersionWiki uint16) (*elastic.Config, error) {
+func loadConfig(projectID int64, groupID int64, traversalIds string, hashedRootNamespaceId int16, archived string, schemaVersionBlob uint16, schemaVersionCommit uint16, schemaVersionWiki uint16) (*elastic.Config, error) {
 	config, err := elastic.ConfigFromEnv()
 	if err != nil {
 		return nil, err
@@ -252,7 +248,6 @@ func loadConfig(projectID int64, groupID int64, searchCuration bool, traversalId
 	config.PermissionsWiki = generateWikiPermissions()
 	config.ProjectID = projectID
 	config.GroupID = groupID
-	config.SearchCuration = searchCuration
 	config.TraversalIDs = traversalIds
 	config.HashedRootNamespaceId = hashedRootNamespaceId
 	config.Archived = archived

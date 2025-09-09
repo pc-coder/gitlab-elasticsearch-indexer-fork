@@ -30,7 +30,6 @@ type Config struct {
 	MaxBulkSize           int                         `json:"max_bulk_size_bytes"`
 	BulkWorkers           int                         `json:"max_bulk_concurrency"`
 	RequestTimeout        int                         `json:"client_request_timeout"`
-	SearchCuration        bool                        `json:"search_curation"`
 	TraversalIDs          string                      `json:"traversal_ids"`
 	HashedRootNamespaceId int16                       `json:"hashed_root_namespace_id"`
 	Archived              string                      `json:"archived"`

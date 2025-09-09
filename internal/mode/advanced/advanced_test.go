@@ -298,7 +298,6 @@ func TestLoadConfig(t *testing.T) {
 		name                  string
 		projectID             int64
 		groupID               int64
-		searchCuration        bool
 		traversalIds          string
 		hashedRootNamespaceId int16
 		archived              string
@@ -314,7 +313,6 @@ func TestLoadConfig(t *testing.T) {
 			name:                  "valid project config",
 			projectID:             123,
 			groupID:               0,
-			searchCuration:        true,
 			traversalIds:          "1-2-3-",
 			hashedRootNamespaceId: 456,
 			archived:              "false",
@@ -329,7 +327,6 @@ func TestLoadConfig(t *testing.T) {
 			name:                  "valid group config",
 			projectID:             0,
 			groupID:               789,
-			searchCuration:        false,
 			traversalIds:          "7-8-9-",
 			hashedRootNamespaceId: 101,
 			archived:              "true",
@@ -381,7 +378,6 @@ func TestLoadConfig(t *testing.T) {
 			config, err := loadConfig(
 				tt.projectID,
 				tt.groupID,
-				tt.searchCuration,
 				tt.traversalIds,
 				tt.hashedRootNamespaceId,
 				tt.archived,
@@ -399,7 +395,6 @@ func TestLoadConfig(t *testing.T) {
 			require.NotNil(t, config)
 			require.Equal(t, tt.projectID, config.ProjectID)
 			require.Equal(t, tt.groupID, config.GroupID)
-			require.Equal(t, tt.searchCuration, config.SearchCuration)
 			require.Equal(t, tt.traversalIds, config.TraversalIDs)
 			require.Equal(t, tt.hashedRootNamespaceId, config.HashedRootNamespaceId)
 			require.Equal(t, tt.archived, config.Archived)

@@ -38,7 +38,6 @@ type Client struct {
 	Client                *elastic.Client
 	bulk                  *elastic.BulkProcessor
 	bulkFailed            bool
-	SearchCuration        bool
 	archived              string
 	schemaVersionBlob     uint16
 	schemaVersionCommit   uint16
@@ -165,7 +164,6 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 		Permissions:           config.Permissions,
 		PermissionsWiki:       config.PermissionsWiki,
 		maxBulkSize:           config.MaxBulkSize,
-		SearchCuration:        config.SearchCuration,
 		traversalIDs:          config.TraversalIDs,
 		Client:                client,
 		hashedRootNamespaceId: config.HashedRootNamespaceId,
@@ -269,70 +267,7 @@ func (c *Client) Index(documentType, id string, thing interface{}) {
 		Id(id).
 		Doc(thing)
 
-	if c.SearchCuration {
-		if err := c.DeleteFromRolledOverIndices(&DeleteFromRolledOverIndicesParams{
-			AliasName: indexName,
-			DocType:   documentType,
-			DocId:     id,
-			Routing:   routing,
-		}); err != nil {
-			logkit.WithFields(
-				logkit.Fields{
-					"search_curation": indexName,
-					"doc_id":          id,
-					"doc_type":        documentType,
-				},
-			).WithError(err).Info("DeleteFromRolledOverIndices failed")
-		}
-	}
-
 	c.bulk.Add(req)
-}
-
-type DeleteFromRolledOverIndicesParams struct {
-	AliasName string
-	DocType   string
-	DocId     string
-	Routing   string
-}
-
-func (c *Client) DeleteFromRolledOverIndices(params *DeleteFromRolledOverIndicesParams) error {
-	res, err := c.Client.Aliases().
-		Index(params.AliasName).
-		Pretty(true).
-		Do(context.TODO())
-
-	if err != nil {
-		return err
-	}
-
-	// There are no rolled over indices yet
-	if len(res.Indices) <= 1 {
-		return nil
-	}
-
-	for indexName, indexDetails := range res.Indices {
-		for _, aliasInfo := range indexDetails.Aliases {
-			if aliasInfo.AliasName != params.AliasName || aliasInfo.IsWriteIndex {
-				continue
-			}
-
-			logkit.WithFields(
-				logkit.Fields{
-					"search_curation": indexName,
-					"doc_id":          params.DocId,
-					"doc_type":        params.DocType,
-				},
-			).Debugf("Deleting doc `%s` from rollover index %s", params.DocId, indexName)
-			c.Delete(&DeleteParams{
-				Index:   indexName,
-				DocId:   params.DocId,
-				Routing: params.Routing,
-			})
-		}
-	}
-
-	return nil
 }
 
 // We only really use this for tests
