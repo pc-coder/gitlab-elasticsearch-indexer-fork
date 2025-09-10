@@ -14,7 +14,7 @@ require (
 	gitlab.com/gitlab-org/labkit v1.28.0
 	gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.17.0
 	golang.org/x/tools v0.36.0
-	google.golang.org/grpc v1.75.0
+	google.golang.org/grpc v1.75.1
 )
 
 require (
