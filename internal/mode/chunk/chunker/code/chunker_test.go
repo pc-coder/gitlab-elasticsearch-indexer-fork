@@ -20,8 +20,10 @@ func TestChunker(t *testing.T) {
 		}
 
 		c, err := New(options)
-
 		require.NoError(t, err)
+
+		defer c.Close()
+
 		require.Implements(t, (*chunker.Chunker)(nil), c)
 	})
 
@@ -41,6 +43,8 @@ func TestChunker(t *testing.T) {
 
 		c, err := New(options)
 		require.NoError(t, err)
+
+		defer c.Close()
 
 		chunks, err := c.ChunkFiles(context.Background(), files)
 		require.NoError(t, err)
@@ -70,6 +74,8 @@ end
 
 		c, err := New(options)
 		require.NoError(t, err)
+
+		defer c.Close()
 
 		chunks, err := c.ChunkFiles(context.Background(), files)
 		require.NoError(t, err)
