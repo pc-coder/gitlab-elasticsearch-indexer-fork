@@ -1,10 +1,39 @@
 # GitLab Elasticsearch Indexer
 
+## [5.9.2](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.1...v5.9.2) (2025-09-17)
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.17.0 ([3ad7e42](3ad7e4210ea9c4b4b396f60ed03de9698a70263d))
+- Update dependency node to v22.19.0 ([6c2dbbd](6c2dbbdf2e83961e3d972398748a85c65e317c8f))
+- Update module gitlab.com/gitlab-org/labkit to v1.27.0 ([7c50146](7c5014697ea6e650a54c740cf4e706cfb2339c87))
+- Update module gitlab.com/gitlab-org/labkit to v1.27.1 ([d792148](d7921480c1f4c5676bd214a3aa2b927fe1e857a7))
+- Update module gitlab.com/gitlab-org/labkit to v1.28.0 ([07fb862](07fb862ec9116f9c248997c6e993c27e1c025214))
+- Update module google.golang.org/grpc to v1.75.1 ([a0f8655](a0f86557b6a4ed356a1f457eb86c59c8c6823edc))
+- Update module gitlab.com/gitlab-org/labkit to v1.29.0 ([bb73208](bb73208dcbcfbbea25ad899dca978fb869f652f0))
+- Update module github.com/stretchr/testify to v1.11.1 ([00adbbc](00adbbc2257b98a898d990a36f614cca3feb9a1c))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.18.0 ([8f66b0c](8f66b0ca6491aa32551e030c1906484ef7c43076))
+- Update module github.com/jackc/pgx/v5 to v5.7.6 ([f4d28c0](f4d28c06393eb5a69490cc0217eb057b82b799c1))
+
+### Miscellaneous Tasks
+
+- Add .gitlab-ci.yml validation script ([c464f07](c464f0741da30fc73d9f9e8f6412cfaac8431aa3))
+- Remove search-curation flag ([fe76e9a](fe76e9aa7b04f26c48a57b883a75529a23158d98))
+- Move releases to weekly scheduled pipeline ([f1d7ce8](f1d7ce866d0dcd3334ea6f0c5e19e7f4b8d25c83))
+
 ## [5.9.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.0...v5.9.1) (2025-09-02)
+
+[385ac4d](385ac4da69503b17daa3c0757fe8108c112d5646)...[a1754a4](a1754a4b3d79a57894944ac5776ed3b37dc65c33)
 
 ### Bug Fixes
 
 - Use interface directly instead of pointer to interface ([b0e673a](b0e673a494eee7b707ebaa0d1275c00ecb393b5b))
+
+### Miscellaneous Tasks
+
+- Improve check-go-build-version script ([cf4fdba](cf4fdbaf03c4424aebe66618c128c16a206c87b6))
+- Split CI to use independent stages ([3a636ee](3a636ee05d7bcb736b51afdf33a96fd29369b2d5))
+- Release v5.9.1 ([9703032](97030321171ae34a3a33e0c0504b90454dbc73f2))
 
 ## [5.9.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.8.0...v5.9.0) (2025-08-28)
 
