@@ -30,19 +30,26 @@ Deleting tags will not propagate through mirroring. If you need to delete a tag,
 
 ### Release process
 
-We use [`git-cliff`](https://github.com/orhun/git-cliff) and [`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
-`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge requests for a release.
+We use [`git-cliff`](https://github.com/orhun/git-cliff) and [
+`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
+`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge
+requests for a release.
 
-##### Steps to Create a Release
+##### Automated weekly releases
 
-1. **Merge to `main`:** When your changes are merged to the `main` branch, the CI pipeline will automatically trigger the `release` stage.
-2. **Dry Run:** The `dry_run` job runs automatically as part of the `release` stage. It simulates the release process without making any actual changes, allowing you to preview what semantic-release would do.
-3. **Manual Release:** After reviewing the dry run output, a maintainer must manually trigger the `release_create_mr` job from the pipeline interface. This job will:
-    * Update the VERSION file
-    * Generate/update the CHANGELOG file
-    * Create a release branch
-    * Create a merge request from the release branch
-4. **Update `gitlab-org/gitlab`:** After releasing, open a merge request to `gitlab-org/gitlab` to update the version reference in [`GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
+1. **Scheduled pipeline:** Every week, a [scheduled pipeline](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/pipeline_schedules) runs with the `SCHEDULE_TYPE=weekly_release` variable.
+2. **Change detection:** The `release_create_mr` job automatically checks if there are changes since the last release:
+    - Uses `git-cliff` to determine if conventional commits warrant a version bump
+    - Skips release creation if no version bump is detected
+3. **Automated release MR:** When changes are detected, the job will:
+    * Update the `VERSION` file
+    * Generate/update the `CHANGELOG` file
+    * Create a unique release branch (format: `release_v{version}_{timestamp}_{short_sha}`)
+    * Create a merge request with detailed change summary
+4. **Manual review:** Maintainers review and merge the automated release MR
+5. **Tag creation:** The `version_tag` job automatically tags the new release.
+6. **Update indexer version in `gitlab-org/gitlab`:** After the tag is created, [`renovate-gitlab-bot`](https://gitlab.com/gitlab-org/frontend/renovate-gitlab-bot/-/blob/c15f294582549a3700579ce1a1a1094d24504e9d/renovate/gitlab/indexer.config.js)
+   will open a merge request to `gitlab-org/gitlab` to update the version reference in [`GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
 
 ## Versioning
 
