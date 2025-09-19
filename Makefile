@@ -105,6 +105,10 @@ cover: tmp/libparser
 	@echo ""
 	$Q $(GO) tool cover -func tmp/test.coverage
 
+.PHONY: bench
+bench: tmp/libparser
+	$Q $(GO) test $(if $V,-v) -bench=. ${TEST_OPTIONS} $(GO_PACKAGES)
+
 .PHONY: golangci-lint
 golangci-lint: tmp/libparser
 	$Q golangci-lint run -v

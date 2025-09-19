@@ -38,7 +38,7 @@ type Options struct {
 }
 
 // Create the chunker with the provided options
-func createChunker(options Options) (chunker.Chunker, error) {
+func createChunker(options Options) (*codeChunker.Chunker, error) {
 	chunkOpts := chunker.ChunkOptions{
 		ChunkSize:    options.ChunkSize,
 		ChunkOverlap: options.ChunkOverlap,
@@ -137,6 +137,7 @@ func Run(buildOpts shared.BuildOpts) error {
 	if err != nil {
 		return err
 	}
+	defer chunker.Close()
 
 	// Initiate classes for reading git files
 	limitFileSize := int64(1024 * 1024)
