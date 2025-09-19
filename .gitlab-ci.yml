@@ -14,7 +14,7 @@ workflow:
   rules: &workflow_rules
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GITLAB_USER_LOGIN =~ /project_\d+_bot\d*/'
       variables:
-        GITLAB_DEPENDENCY_PROXY: ""
+        GITLAB_DEPENDENCY_PROXY_ADDRESS: ""
     # For merge requests, create a pipeline.
     - if: '$CI_MERGE_REQUEST_IID'
       when: always
@@ -85,7 +85,7 @@ tests-elasticsearch:
   variables:
     ES_SETTING_DISCOVERY_TYPE: "single-node"
     ES_SETTING_XPACK_SECURITY_ENABLED: "false"
-  image: ${GITLAB_DEPENDENCY_PROXY}golang:${GO_VERSION}
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}golang:${GO_VERSION}
   parallel:
     matrix:
       - GO_VERSION: ["1.23", "1.24", "1.25"]
@@ -93,7 +93,7 @@ tests-elasticsearch:
 
 tests-opensearch:
   extends: .test-default
-  image: ${GITLAB_DEPENDENCY_PROXY}golang:${GO_VERSION}
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}golang:${GO_VERSION}
   services:
     - name: opensearchproject/opensearch:${OPENSEARCH_VERSION}
       command: ["bin/opensearch", "-E", "discovery.type=single-node", "-E", "plugins.security.disabled=true", "-E", "cluster.routing.allocation.disk.threshold_enabled=false"]
@@ -110,7 +110,7 @@ tests-opensearch:
 .lint-default:
   stage: lint
   needs: []
-  image: ${GITLAB_DEPENDENCY_PROXY}golang:${DEFAULT_GO_VERSION}
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}golang:${DEFAULT_GO_VERSION}
 
 lint:tool-versions:
   stage: lint
@@ -124,7 +124,7 @@ lint:go-build-versions:
     - ./scripts/check-go-build-versions.sh
 
 lint:mr-title:
-  image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}node:lts-alpine
   stage: lint
   needs: []
   before_script:
@@ -153,7 +153,7 @@ lint:go-fmt:
     - ./scripts/check-go-format.sh
 
 lint:golangci:
-  image: ${GITLAB_DEPENDENCY_PROXY}golangci/golangci-lint:v${GOLANGCI_VERSION}
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}golangci/golangci-lint:v${GOLANGCI_VERSION}
   stage: lint
   needs: []
   script:
@@ -162,7 +162,7 @@ lint:golangci:
 
 lint:commitlint:
   cache: {}
-  image: ${GITLAB_DEPENDENCY_PROXY}node:lts-alpine
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}node:lts-alpine
   stage: lint
   needs: []
   before_script:
@@ -174,7 +174,7 @@ lint:commitlint:
     - if: "$CI_MERGE_REQUEST_EVENT_TYPE != 'merge_train' && $CI_MERGE_REQUEST_DIFF_BASE_SHA"
 
 code_navigation:
-  image: ${GITLAB_DEPENDENCY_PROXY}sourcegraph/scip-go:v0.${DEFAULT_GO_VERSION}
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}sourcegraph/scip-go:v0.${DEFAULT_GO_VERSION}
   allow_failure: true
   script:
     - go mod download && scip-go
@@ -269,7 +269,7 @@ version_tag:
       fi
 
 release_create_mr:
-  image: ${GITLAB_DEPENDENCY_PROXY}alpine:latest
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}alpine:latest
   stage: release
   retry: 0
   resource_group: release
