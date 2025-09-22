@@ -1,6 +1,27 @@
 # GitLab Elasticsearch Indexer
 
+## [5.9.3](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.2...v5.9.3) (2025-09-22)
+
+### Bug Fixes
+
+- Prevent data integrity issues in ResolveReindexing, add logs ([32f383e](32f383e45d0bee08c092629e91f9a4e0ff0acad1))
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.18.1 ([461f808](461f8086f9e65d5acaeee40bcf127ef82f411b83))
+
+### Miscellaneous Tasks
+
+- Add chunking benchmark ([ea26682](ea26682c113775fc51f84af6604a9b0336a8fd4a))
+- Fix dependency proxy address for project pats ([2da60ed](2da60edde173cfe21eb8e3141f421f3d7087cdac))
+
+### Performance
+
+- Reuse chunk buffer in code chunker ([fec8a61](fec8a612fadb660a8447976eaed90dd0d8037567))
+
 ## [5.9.2](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.1...v5.9.2) (2025-09-17)
+
+[a1754a4](a1754a4b3d79a57894944ac5776ed3b37dc65c33)...[5c685ef](5c685efc8844d52290b1d04db085742edca5421a)
 
 ### Dependencies
 
@@ -20,6 +41,7 @@
 - Add .gitlab-ci.yml validation script ([c464f07](c464f0741da30fc73d9f9e8f6412cfaac8431aa3))
 - Remove search-curation flag ([fe76e9a](fe76e9aa7b04f26c48a57b883a75529a23158d98))
 - Move releases to weekly scheduled pipeline ([f1d7ce8](f1d7ce866d0dcd3334ea6f0c5e19e7f4b8d25c83))
+- Automated weekly release v5.9.2 ([566d731](566d731c228ca1869f9941c6a018fc5d3d727f4c))
 
 ## [5.9.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.0...v5.9.1) (2025-09-02)
 
