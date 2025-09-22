@@ -184,7 +184,7 @@ func (i *Indexer) ResolveReindexing(ctx context.Context, projectID uint64) error
 
 	// Refresh the index to make sure we have the latest values
 
-	slog.Debug("refreshing index")
+	slog.Debug("resolve_reindexing refreshing index before delete")
 
 	_, err := i.esClient.Client.Refresh(i.indexName).Do(ctx)
 	if err != nil {
@@ -193,7 +193,7 @@ func (i *Indexer) ResolveReindexing(ctx context.Context, projectID uint64) error
 
 	// Delete files that were not reindexed
 
-	slog.Debug("purging files not in reindex")
+	slog.Debug("resolve_reindexing purging files not in reindex")
 
 	deleteQuery := elastic.NewBoolQuery().
 		Must(
@@ -201,31 +201,63 @@ func (i *Indexer) ResolveReindexing(ctx context.Context, projectID uint64) error
 			elastic.NewTermsQuery("reindexing", false),
 		)
 
-	_, err = i.esClient.Client.DeleteByQuery().
+	deleteResponse, err := i.esClient.Client.DeleteByQuery().
 		Index(i.indexName).
 		Query(deleteQuery).
+		Routing(fmt.Sprintf("%d", projectID)).
+		WaitForCompletion(true).
+		Refresh("true").
+		Timeout("5m").
+		Conflicts("proceed").
 		Do(ctx)
 
 	if err != nil {
 		return fmt.Errorf("failed to purge files: %w", err)
 	}
 
+	slog.Info(
+		"resolve_reindexing deleted documents",
+		"batches", deleteResponse.Batches,
+		"total", deleteResponse.Total,
+		"updated", deleteResponse.Updated,
+		"created", deleteResponse.Created,
+		"deleted", deleteResponse.Deleted,
+		"noops", deleteResponse.Noops,
+		"took", deleteResponse.Took,
+		"timed_out", deleteResponse.TimedOut,
+	)
+
 	// Set `reindexing` back to false for all files with the given `projectId`
 
-	slog.Debug("set all documents back to reindexing=false")
+	slog.Debug("resolve_reindexing set all documents back to reindexing=false")
 
 	updateQuery := elastic.NewTermQuery("project_id", projectID)
 	updateScript := elastic.NewScript("ctx._source.reindexing = false;").Lang("painless")
 
-	_, err = i.esClient.Client.UpdateByQuery().
+	updateResponse, err := i.esClient.Client.UpdateByQuery().
 		Index(i.indexName).
 		Query(updateQuery).
+		Routing(fmt.Sprintf("%d", projectID)).
 		Script(updateScript).
+		WaitForCompletion(true).
+		Timeout("5m").
 		Do(ctx)
 
 	if err != nil {
 		return fmt.Errorf("failed to update reindexing to false: %w", err)
 	}
+
+	slog.Info(
+		"resolve_reindexing updated documents",
+		"batches", updateResponse.Batches,
+		"total", updateResponse.Total,
+		"updated", updateResponse.Updated,
+		"created", updateResponse.Created,
+		"deleted", updateResponse.Deleted,
+		"noops", updateResponse.Noops,
+		"took", updateResponse.Took,
+		"timed_out", updateResponse.TimedOut,
+	)
 
 	return nil
 }

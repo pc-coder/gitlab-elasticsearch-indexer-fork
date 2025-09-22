@@ -234,12 +234,13 @@ func TestReindexing(t *testing.T) {
 	initialChunks := []chunker.Chunk{
 		indexer.CreateTestChunk("file1.txt", "First chunk", "abc123", 0),
 		indexer.CreateTestChunk("file1.txt", "Second chunk", "abc123", 8),
-		indexer.CreateTestChunk("file2.txt", "Another file", "def456", 16),
+		indexer.CreateTestChunk("file2.txt", "Second file", "def456", 0),
+		indexer.CreateTestChunk("file3.txt", "Third file", "ghi789", 0),
 	}
 
 	indexedIDs, err := esIndexer.Index(ctx, testProjectID, initialChunks)
 	require.NoError(t, err)
-	require.Len(t, indexedIDs, 3)
+	require.Len(t, indexedIDs, 4)
 	verifyElasticFinalChunks(t, client, initialChunks)
 
 	// Test call to ResolveReindexing if not in reindexing mode
@@ -250,6 +251,7 @@ func TestReindexing(t *testing.T) {
 	// Test reindexing, where:
 	// file1.txt has been changed
 	// file2.txt has been deleted
+	// file3.txt is unchanged
 
 	esReindexer, err := elasticsearchIndexer.New(client, testIndexName, 2, true)
 	require.NoError(t, err)
@@ -257,6 +259,7 @@ func TestReindexing(t *testing.T) {
 	reindexChunks := []chunker.Chunk{
 		indexer.CreateTestChunk("file1.txt", "Reindexed first chunk", "abc123", 0),
 		indexer.CreateTestChunk("file1.txt", "Reindexed second chunk", "abc123", 8),
+		indexer.CreateTestChunk("file3.txt", "Third file", "ghi789", 0), // exactly the same as the initial file3.txt
 	}
 
 	reindexedIDs, err := esReindexer.Index(ctx, testProjectID, reindexChunks)
@@ -264,7 +267,7 @@ func TestReindexing(t *testing.T) {
 
 	// Test documents indexed documents before calling ResolveReindexing
 
-	require.Len(t, reindexedIDs, 2)
+	require.Len(t, reindexedIDs, 3)
 
 	chunksBeforeResolvingReindex := append(
 		reindexChunks,    // reindexed file1.txt chunks
@@ -274,7 +277,7 @@ func TestReindexing(t *testing.T) {
 	documentsBeforeResolvingReindex := queryAllDocuments(t, client)
 	verifyDocumentsContent(t, chunksBeforeResolvingReindex, documentsBeforeResolvingReindex)
 	for _, doc := range documentsBeforeResolvingReindex {
-		if doc.Path == "file1.txt" {
+		if doc.Path == "file1.txt" || doc.Path == "file3.txt" {
 			require.True(t, doc.Reindexing)
 		} else {
 			require.False(t, doc.Reindexing)
