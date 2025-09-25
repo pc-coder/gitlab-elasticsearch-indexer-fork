@@ -30,20 +30,19 @@ Deleting tags will not propagate through mirroring. If you need to delete a tag,
 
 ### Release process
 
-We use [`git-cliff`](https://github.com/orhun/git-cliff) and [
-`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
-`git-cliff` handles `CHANGELOG` generation and version bumping in the `VERSION` file and `glab` handles creating merge
+We use [`git-cliff`](https://github.com/orhun/git-cliff) and [`glab`](https://docs.gitlab.com/editor_extensions/gitlab_cli/) to automate our release workflow.
+`git-cliff` handles [`CHANGELOG.md`](../CHANGELOG.md) generation and version bumping in the `VERSION` file and `glab` handles creating merge
 requests for a release.
 
-##### Automated weekly releases
+#### Automated weekly releases
 
 1. **Scheduled pipeline:** Every week, a [scheduled pipeline](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/pipeline_schedules) runs with the `SCHEDULE_TYPE=weekly_release` variable.
 2. **Change detection:** The `release_create_mr` job automatically checks if there are changes since the last release:
     - Uses `git-cliff` to determine if conventional commits warrant a version bump
     - Skips release creation if no version bump is detected
 3. **Automated release MR:** When changes are detected, the job will:
-    * Update the `VERSION` file
-    * Generate/update the `CHANGELOG` file
+    * Update the [`VERSION`](../VERSION) file
+    * Generate/update the [`CHANGELOG.md`](../CHANGELOG.md) file
     * Create a unique release branch (format: `release_v{version}_{timestamp}_{short_sha}`)
     * Create a merge request with detailed change summary
 4. **Manual review:** Maintainers review and merge the automated release MR

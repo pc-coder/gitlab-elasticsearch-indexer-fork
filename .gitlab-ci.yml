@@ -296,14 +296,14 @@ release_create_mr:
     - |
       CURRENT_VERSION=$(git describe --tags --abbrev=0)
       NEXT_VERSION=$(git-cliff --bumped-version)
-      
+
       # Remove 'v' prefix if present for consistent comparison
       CURRENT_VERSION_CLEAN=${CURRENT_VERSION#v}
       NEXT_VERSION_CLEAN=${NEXT_VERSION#v}
-      
+
       echo "Current version: $CURRENT_VERSION_CLEAN"
       echo "Next version: $NEXT_VERSION_CLEAN"
-      
+
       # Compare versions to ensure we have a version bump
       if [ "$CURRENT_VERSION_CLEAN" = "$NEXT_VERSION_CLEAN" ]; then
         echo "No version change detected despite having commits"
@@ -311,18 +311,18 @@ release_create_mr:
         echo "Skipping release creation"
         exit 0
       fi
-      
+
       echo "Changes detected, preparing to create release MR for version $NEXT_VERSION_CLEAN"
-      
+
       # Create unique branch name using timestamp and commit SHA
       TIMESTAMP=$(date +%Y%m%d-%H%M%S)
       RELEASE_BRANCH="release_v${NEXT_VERSION_CLEAN}_${TIMESTAMP}_${CI_COMMIT_SHORT_SHA}"
       echo "Using release branch: $RELEASE_BRANCH"
 
     - echo "$NEXT_VERSION_CLEAN" > VERSION
-    - git-cliff --bump --output CHANGELOG
+    - git-cliff --bump --output CHANGELOG.md
     - git checkout -b $RELEASE_BRANCH
-    - git add CHANGELOG VERSION
+    - git add CHANGELOG.md VERSION
     - 'git commit -m "chore(release): release v${NEXT_VERSION_CLEAN} [skip ci]"'
     - git push -u origin $RELEASE_BRANCH
 
@@ -331,21 +331,21 @@ release_create_mr:
       RANDOM_REVIEWER=$(glab api /projects/$CI_PROJECT_ID/members | \
         jq -r '.[] | select(.access_level >= 40 and (.username | contains("_bot_") | not)) | .username' | \
         shuf -n 1)
-      
+
       echo "Selected random reviewer: $RANDOM_REVIEWER"
       export RANDOM_REVIEWER
 
     - |
       DESCRIPTION="Automated weekly release MR
-      
+
       This MR updates:
       - VERSION file to v${NEXT_VERSION_CLEAN}
-      - CHANGELOG with new entries
-      
+      - CHANGELOG.md with new entries
+
       View [all changes](${CI_PROJECT_URL}/-/compare/${CURRENT_VERSION}...${CI_COMMIT_SHA}?from_project_id=${CI_PROJECT_ID}) included in this release.
-      
+
       Merge this MR to complete the release process. A tag will automatically be created by the version_tag CI job."
-      
+
       echo "Creating merge request for release v${NEXT_VERSION_CLEAN}"
 
       glab mr create \
