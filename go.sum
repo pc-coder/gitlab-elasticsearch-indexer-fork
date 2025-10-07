@@ -415,8 +415,8 @@ gitlab.com/gitlab-org/go/icu v1.0.2 h1:1VrCXfAxFkS4JU1WiBUm0xjVZP+aSlZW60l+bkD39
 gitlab.com/gitlab-org/go/icu v1.0.2/go.mod h1:XUr1gL6C6N94/MvbD5AD3fz99oKu4Wx63u5ihoE8+qA=
 gitlab.com/gitlab-org/go/reopen v1.0.0 h1:6BujZ0lkkjGIejTUJdNO1w56mN1SI10qcVQyQlOPM+8=
 gitlab.com/gitlab-org/go/reopen v1.0.0/go.mod h1:D6OID8YJDzEVZNYW02R/Pkj0v8gYFSIhXFTArAsBQw8=
-gitlab.com/gitlab-org/labkit v1.31.0 h1:4j6ISVC3fo/VXnUminz9IGUypf0dfPcPfys9/0NHXj0=
-gitlab.com/gitlab-org/labkit v1.31.0/go.mod h1:JqQLdgjV/KKAZJ6gvNodaLStmWeTT9mxgJPIEi66VHI=
+gitlab.com/gitlab-org/labkit v1.31.2 h1:uot1m2vh7DT+JCq2LFUYIP6hk0qw9Ebw2eZKLk8BYqI=
+gitlab.com/gitlab-org/labkit v1.31.2/go.mod h1:JqQLdgjV/KKAZJ6gvNodaLStmWeTT9mxgJPIEi66VHI=
 gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.19.3 h1:Cyiv+ss9F+0zRxnrp+30YyRwaa1C2jte6BEh9sOEi2k=
 gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.19.3/go.mod h1:bAQEJB2dQQlkbNLLjawsr0CjsHSpv1U9JMaB7CnUTtM=
 go.etcd.io/raft/v3 v3.6.0 h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=
