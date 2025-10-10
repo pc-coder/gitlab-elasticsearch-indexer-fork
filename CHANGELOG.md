@@ -1,6 +1,27 @@
 # GitLab Elasticsearch Indexer
 
+## [5.9.4](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.3...v5.9.4) (2025-10-10)
+
+### Dependencies
+
+- Update dependency node to v22.20.0 ([13ed0b3](13ed0b3c893c79f27b1c5decf3c19bdb48559904))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.19.0 ([bd9817f](bd9817faf653700c09422471cfd591c83a5d8b24))
+- Update module gitlab.com/gitlab-org/labkit to v1.30.0 ([6f5832d](6f5832d0a8e6116e3f06c97977aa01b9681e3410))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.19.3 ([2b27f46](2b27f46a0f4af23a0b15f5bf227fbe466c00a93d))
+- Update module gitlab.com/gitlab-org/labkit to v1.31.0 ([0068f6e](0068f6e02cde30c2c1c94697b1463cce9f7d7b7a))
+- Update module gitlab.com/gitlab-org/labkit to v1.31.2 ([b9621ed](b9621ed6a49421cec5daac0ebad9ee91c053dcf6))
+
+### Documentation
+
+- Update documentation on backports ([ebb202d](ebb202dc6ddd02d3491b4f6dde8e9a630ee4048a))
+
+### Miscellaneous Tasks
+
+- Add '.md' extension to CHANGELOG ([dab8ac7](dab8ac7f369812a661c453b14d0b876af942a40d))
+
 ## [5.9.3](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.2...v5.9.3) (2025-09-22)
+
+[5c685ef](5c685efc8844d52290b1d04db085742edca5421a)...[112286b](112286be50c97a1104aab497577a4b86e835ff44)
 
 ### Bug Fixes
 
@@ -14,6 +35,7 @@
 
 - Add chunking benchmark ([ea26682](ea26682c113775fc51f84af6604a9b0336a8fd4a))
 - Fix dependency proxy address for project pats ([2da60ed](2da60edde173cfe21eb8e3141f421f3d7087cdac))
+- Automated weekly release v5.9.3 ([4b1322f](4b1322f6a32f8f67141d22de5d5fbf44d10eee05))
 
 ### Performance
 
