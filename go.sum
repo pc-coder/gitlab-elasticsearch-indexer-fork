@@ -417,8 +417,8 @@ gitlab.com/gitlab-org/go/reopen v1.0.0 h1:6BujZ0lkkjGIejTUJdNO1w56mN1SI10qcVQyQl
 gitlab.com/gitlab-org/go/reopen v1.0.0/go.mod h1:D6OID8YJDzEVZNYW02R/Pkj0v8gYFSIhXFTArAsBQw8=
 gitlab.com/gitlab-org/labkit v1.31.5 h1:maV2uGaoXev+sDoQAiRsMYeFMrfTPJ2pVcFczo+DOkA=
 gitlab.com/gitlab-org/labkit v1.31.5/go.mod h1:JqQLdgjV/KKAZJ6gvNodaLStmWeTT9mxgJPIEi66VHI=
-gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.20.0 h1:tmPEoOR6xZ0sdZ7ICD2gAyC+AXoq+p7PboXvb03qeIA=
-gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.20.0/go.mod h1:bAQEJB2dQQlkbNLLjawsr0CjsHSpv1U9JMaB7CnUTtM=
+gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.20.1 h1:kskjTtPKqRzXOD4bkTZDKD7MNXCiHCggz7Jyow+0Hzc=
+gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.20.1/go.mod h1:bAQEJB2dQQlkbNLLjawsr0CjsHSpv1U9JMaB7CnUTtM=
 go.etcd.io/raft/v3 v3.6.0 h1:5NtvbDVYpnfZWcIHgGRk9DyzkBIXOi8j+DDp1IcnUWQ=
 go.etcd.io/raft/v3 v3.6.0/go.mod h1:nLvLevg6+xrVtHUmVaTcTz603gQPHfh7kUAwV6YpfGo=
 go.opencensus.io v0.22.3/go.mod h1:yxeiOL68Rb0Xd1ddK5vPZ/oVn4vY4Ynel7k9FzqtOIw=
