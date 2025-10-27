@@ -28,9 +28,18 @@ func BenchmarkChunker(b *testing.B) {
 			},
 		},
 		{
-			desc: "code",
+			desc: "code_bytes",
 			chunker: func(tb testing.TB) Chunker {
 				c, err := codeChunker.New(ChunkOptions{})
+				require.NoError(tb, err)
+
+				return c
+			},
+		},
+		{
+			desc: "code_pre_bert",
+			chunker: func(tb testing.TB) Chunker {
+				c, err := codeChunker.NewPreBert(ChunkOptions{})
 				require.NoError(tb, err)
 
 				return c

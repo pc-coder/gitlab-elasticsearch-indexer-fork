@@ -37,7 +37,29 @@ func New(options chunker.ChunkOptions) (*Chunker, error) {
 	// This chunker falls back to a size chunker if the language is not supported
 	codeChunker, err := codechunker.NewChunkerSplitCode(int(chunkSize))
 	if err != nil {
-		return nil, fmt.Errorf("codechunker.NewChunkerSplitCode: %w", err)
+		return nil, fmt.Errorf("code_byte chunker: %w", err)
+	}
+
+	return &Chunker{
+		chunker: codeChunker,
+	}, nil
+}
+
+// NewPreBert creates a new code chunker with pre-bert token size limits.
+func NewPreBert(options chunker.ChunkOptions) (*Chunker, error) {
+	chunkSize := options.ChunkSize
+	if chunkSize <= 0 {
+		chunkSize = chunker.DefaultChunkSize
+	}
+
+	// If chunk overlap is greater than chunk size, return an error
+	if options.ChunkOverlap >= chunkSize {
+		return nil, fmt.Errorf("chunk overlap (%d) must be less than chunk size (%d)", options.ChunkOverlap, chunkSize)
+	}
+
+	codeChunker, err := codechunker.NewChunkerSplitCodePreBert(int(chunkSize))
+	if err != nil {
+		return nil, fmt.Errorf("code_pre_bert chunker: %w", err)
 	}
 
 	return &Chunker{

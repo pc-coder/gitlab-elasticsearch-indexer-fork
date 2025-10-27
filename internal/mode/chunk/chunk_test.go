@@ -53,6 +53,11 @@ func TestCreateChunker(t *testing.T) {
 			options:     Options{ChunkSize: 1000, ChunkOverlap: 100, ChunkStrategy: chunker.ChunkStrategyCodeBytes},
 			expectError: false,
 		},
+		{
+			name:        "code_bytes chunking strategy",
+			options:     Options{ChunkSize: 1000, ChunkOverlap: 100, ChunkStrategy: chunker.ChunkStrategyCodePreBert},
+			expectError: false,
+		},
 	}
 
 	for _, tt := range tests {

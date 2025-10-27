@@ -54,6 +54,14 @@ func createChunker(options Options) (chunker.Chunker, func(), error) {
 		return codeChunker, func() {
 			codeChunker.Close()
 		}, nil
+	case chunker.ChunkStrategyCodePreBert:
+		chunker, err := codeChunker.NewPreBert(chunkOpts)
+		if err != nil {
+			return nil, nil, fmt.Errorf("failed to create code pre-bert chunker: %w", err)
+		}
+		return chunker, func() {
+			chunker.Close()
+		}, nil
 	default:
 		return nil, nil, fmt.Errorf("unknown chunking strategy: %q", options.ChunkStrategy)
 	}
