@@ -43,11 +43,21 @@ func TestCreateChunker(t *testing.T) {
 			options:     Options{ChunkSize: 100, ChunkOverlap: 200},
 			expectError: true,
 		},
+		{
+			name:        "unknown chunking strategy",
+			options:     Options{ChunkSize: 1000, ChunkOverlap: 100, ChunkStrategy: "unknown"},
+			expectError: true,
+		},
+		{
+			name:        "code_bytes chunking strategy",
+			options:     Options{ChunkSize: 1000, ChunkOverlap: 100, ChunkStrategy: chunker.ChunkStrategyCodeBytes},
+			expectError: false,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testChunker, err := createChunker(tt.options)
+			testChunker, _, err := createChunker(tt.options)
 
 			if tt.expectError {
 				require.Error(t, err)
