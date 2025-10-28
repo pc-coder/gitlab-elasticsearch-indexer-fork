@@ -17,31 +17,8 @@ run_go_tests = $(GO) test $(if $V,-v) -race ${TEST_OPTIONS} $(GO_PACKAGES)
 MACOS_HOMEBREW_PREFIX := $(shell command -v brew > /dev/null 2>&1 && brew --prefix || true)
 
 # PKG_CONFIG_PATH needs to explicitly be set for macOS platforms
-PKG_CONFIG_PATH := ${PKG_CONFIG_PATH}
-
 ifneq ($(MACOS_HOMEBREW_PREFIX),)
-PKG_CONFIG_PATH := ${PKG_CONFIG_PATH}:${MACOS_HOMEBREW_PREFIX}/opt/icu4c/lib/pkgconfig
-endif
-
-# Define the name of the file where we will store the ICU flags
-ICU_FLAGS_FILE := .icu_flags
-
-# Define a function to generate the ICU flags
-define pkg_config_flags
-    PKG_CONFIG_PATH="${PKG_CONFIG_PATH}" pkg-config --cflags icu-i18n icu-uc
-endef
-
-# Define a function to save the pkg-config flags to a file
-define generate_flags_file
-    $(shell $(pkg_config_flags) > $(ICU_FLAGS_FILE))
-    FORCE_BUILD=1
-endef
-
-# Check if the ICU flags file is outdated, and generate it if necessary
-ifeq ($(wildcard $(ICU_FLAGS_FILE)),)
-    $(eval $(call generate_flags_file))
-else ifneq ($(shell cat $(ICU_FLAGS_FILE)), $(shell $(call pkg_config_flags)))
-    $(eval $(call generate_flags_file))
+export PKG_CONFIG_PATH := ${PKG_CONFIG_PATH}:${MACOS_HOMEBREW_PREFIX}/opt/icu4c/lib/pkgconfig
 endif
 
 export CGO_LDFLAGS = "-L$(shell pwd)/tmp/libparser/lib"
@@ -68,8 +45,7 @@ all: build
 
 .PHONY: build
 build: tmp/libparser
-	$(if ${FORCE_BUILD}, @echo "Forcing a rebuild since pkg-config flags changed since last run")
-	$Q PKG_CONFIG_PATH="${PKG_CONFIG_PATH}" $(GO) build $(if ${FORCE_BUILD},-a) $(if $V,-v) $(VERSION_FLAGS) -o bin/gitlab-elasticsearch-indexer .
+	$Q $(GO) build $(if $V,-v) $(VERSION_FLAGS) -o bin/gitlab-elasticsearch-indexer .
 
 install: build
 	install -d ${PREFIX}/bin
@@ -78,7 +54,7 @@ install: build
 .PHONY: clean test list cover format
 
 clean:
-	$Q rm -rf bin tmp $(ICU_FLAGS_FILE)
+	$Q rm -rf bin tmp
 
 tmp/libparser: tmp
 	$Q $(GO) run gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go/cmd/libparser-download tmp/libparser
