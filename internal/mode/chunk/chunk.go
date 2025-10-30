@@ -21,36 +21,50 @@ import (
 )
 
 type Options struct {
-	ProjectID       uint64               `json:"project_id"`
-	FromSHA         string               `json:"from_sha"`
-	ToSHA           string               `json:"to_sha"`
-	CorrelationID   string               `json:"correlation_id"`
-	SchemaVersion   uint16               `json:"schema_version"`
-	ForceReindex    bool                 `json:"force_reindex"`
-	ChunkSize       uint16               `json:"chunk_size"`
-	ChunkOverlap    uint16               `json:"chunk_overlap"`
-	GitalyConfig    gitaly.StorageConfig `json:"gitaly_config"`
-	Timeout         string               `json:"timeout"`
-	GitalyBatchSize uint16               `json:"gitaly_batch_size"`
-	PartitionName   string               `json:"partition_name"`
-	PartitionNumber uint16               `json:"partition_number"`
-	ElasticBulkSize uint16               `json:"elastic_bulk_size"`
+	ProjectID       uint64                `json:"project_id"`
+	FromSHA         string                `json:"from_sha"`
+	ToSHA           string                `json:"to_sha"`
+	CorrelationID   string                `json:"correlation_id"`
+	SchemaVersion   uint16                `json:"schema_version"`
+	ForceReindex    bool                  `json:"force_reindex"`
+	ChunkSize       uint16                `json:"chunk_size"`
+	ChunkOverlap    uint16                `json:"chunk_overlap"`
+	ChunkStrategy   chunker.ChunkStrategy `json:"chunk_strategy"`
+	GitalyConfig    gitaly.StorageConfig  `json:"gitaly_config"`
+	Timeout         string                `json:"timeout"`
+	GitalyBatchSize uint16                `json:"gitaly_batch_size"`
+	PartitionName   string                `json:"partition_name"`
+	PartitionNumber uint16                `json:"partition_number"`
+	ElasticBulkSize uint16                `json:"elastic_bulk_size"`
 }
 
 // Create the chunker with the provided options
-func createChunker(options Options) (*codeChunker.Chunker, error) {
+func createChunker(options Options) (chunker.Chunker, func(), error) {
 	chunkOpts := chunker.ChunkOptions{
 		ChunkSize:    options.ChunkSize,
 		ChunkOverlap: options.ChunkOverlap,
 	}
 
-	// Create a code chunker
-	codeChunker, err := codeChunker.New(chunkOpts)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create CodeChunker: %w", err)
+	switch options.ChunkStrategy {
+	case "", chunker.ChunkStrategyCodeBytes:
+		codeChunker, err := codeChunker.New(chunkOpts)
+		if err != nil {
+			return nil, nil, fmt.Errorf("failed to create CodeChunker: %w", err)
+		}
+		return codeChunker, func() {
+			codeChunker.Close()
+		}, nil
+	case chunker.ChunkStrategyCodePreBert:
+		chunker, err := codeChunker.NewPreBert(chunkOpts)
+		if err != nil {
+			return nil, nil, fmt.Errorf("failed to create code pre-bert chunker: %w", err)
+		}
+		return chunker, func() {
+			chunker.Close()
+		}, nil
+	default:
+		return nil, nil, fmt.Errorf("unknown chunking strategy: %q", options.ChunkStrategy)
 	}
-
-	return codeChunker, nil
 }
 
 // Create the vector store indexer based on the specified connection type
@@ -133,11 +147,11 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	// Create code chunker
-	chunker, err := createChunker(options)
+	chunker, cleanupChunker, err := createChunker(options)
 	if err != nil {
 		return err
 	}
-	defer chunker.Close()
+	defer cleanupChunker()
 
 	// Initiate classes for reading git files
 	limitFileSize := int64(1024 * 1024)

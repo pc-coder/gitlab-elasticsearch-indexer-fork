@@ -59,6 +59,22 @@ export GITLAB_INDEXER_MODE=advanced
 export GITLAB_INDEXER_MODE=chunk
 ```
 
+#### Chunk Strategies
+
+Chunk mode supports different chunking strategies that determine how files are split into chunks:
+
+- **`code_bytes` (Default)**: Uses byte-based chunking optimized for performance. This is the recommended strategy for production use, providing fast and reliable indexing.
+
+- **`code_pre_bert` (Experimental)**: Uses token-based chunking with pre-BERT token size limits.
+
+  ⚠️ **WARNING**: This strategy is **EXPERIMENTAL** and **NOT RECOMMENDED** for production use. Performance benchmarks show it is approximately 18x slower than `code_bytes`:
+  - `code_bytes`: ~97 seconds to index the GitLab repository
+  - `code_pre_bert`: 30+ minutes, often resulting in timeout errors
+
+  This strategy should only be used for research and development purposes.
+
+The chunking strategy is configured via the `chunk_strategy` option in the JSON options passed to chunk mode.
+
 ## Building & Installing
 
 ### Local Build

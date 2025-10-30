@@ -12,56 +12,76 @@ import (
 func TestChunker(t *testing.T) {
 	t.Parallel()
 
-	t.Run("New", func(t *testing.T) {
-		t.Parallel()
+	for _, tc := range []struct {
+		desc  string
+		setup func(tb testing.TB, options chunker.ChunkOptions) *Chunker
+	}{
+		{
+			desc: "New",
+			setup: func(tb testing.TB, options chunker.ChunkOptions) *Chunker {
+				c, err := New(options)
+				require.NoError(t, err)
 
-		options := chunker.ChunkOptions{
-			ChunkSize: 200,
-		}
+				tb.Cleanup(c.Close)
 
-		c, err := New(options)
-		require.NoError(t, err)
-
-		defer c.Close()
-
-		require.Implements(t, (*chunker.Chunker)(nil), c)
-	})
-
-	t.Run("New_zero_chunk_size", func(t *testing.T) {
-		t.Parallel()
-
-		options := chunker.ChunkOptions{
-			ChunkSize: 0,
-		}
-
-		files := []types.File{
-			{
-				Path:    "file1.txt",
-				Content: "This is a short file",
+				return c
 			},
-		}
+		},
+		{
+			desc: "NewPreBert",
+			setup: func(tb testing.TB, options chunker.ChunkOptions) *Chunker {
+				c, err := NewPreBert(options)
+				require.NoError(t, err)
 
-		c, err := New(options)
-		require.NoError(t, err)
+				tb.Cleanup(c.Close)
 
-		defer c.Close()
+				return c
+			},
+		},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Run("New", func(t *testing.T) {
+				t.Parallel()
 
-		chunks, err := c.ChunkFiles(context.Background(), files)
-		require.NoError(t, err)
-		require.Len(t, chunks, 1)
-	})
+				options := chunker.ChunkOptions{
+					ChunkSize: 200,
+				}
+				c := tc.setup(t, options)
 
-	t.Run("ChunkFiles", func(t *testing.T) {
-		t.Parallel()
+				require.Implements(t, (*chunker.Chunker)(nil), c)
+			})
 
-		options := chunker.ChunkOptions{
-			ChunkSize: 200,
-		}
+			t.Run("New_zero_chunk_size", func(t *testing.T) {
+				t.Parallel()
 
-		files := []types.File{
-			{
-				Path: "foo.rb",
-				Content: `module Thing
+				options := chunker.ChunkOptions{
+					ChunkSize: 0,
+				}
+				c := tc.setup(t, options)
+
+				files := []types.File{
+					{
+						Path:    "file1.txt",
+						Content: "This is a short file",
+					},
+				}
+
+				chunks, err := c.ChunkFiles(context.Background(), files)
+				require.NoError(t, err)
+				require.Len(t, chunks, 1)
+			})
+
+			t.Run("ChunkFiles", func(t *testing.T) {
+				t.Parallel()
+
+				options := chunker.ChunkOptions{
+					ChunkSize: 200,
+				}
+
+				files := []types.File{
+					{
+						Path: "foo.rb",
+						Content: `module Thing
   class Foo
     def bar
       puts("Hello, world!")
@@ -69,18 +89,17 @@ func TestChunker(t *testing.T) {
   end
 end
 `,
-			},
-		}
+					},
+				}
 
-		c, err := New(options)
-		require.NoError(t, err)
+				c := tc.setup(t, options)
 
-		defer c.Close()
-
-		chunks, err := c.ChunkFiles(context.Background(), files)
-		require.NoError(t, err)
-		require.Len(t, chunks, 1)
-		require.Equal(t, "ruby", chunks[0].Language)
-		require.Equal(t, 1, chunks[0].StartLine)
-	})
+				chunks, err := c.ChunkFiles(context.Background(), files)
+				require.NoError(t, err)
+				require.Len(t, chunks, 1)
+				require.Equal(t, "ruby", chunks[0].Language)
+				require.Equal(t, 1, chunks[0].StartLine)
+			})
+		})
+	}
 }
