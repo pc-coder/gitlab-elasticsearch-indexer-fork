@@ -387,4 +387,8 @@ To set up this token:
 
 ## Contributing
 
-Please see the [contribution guidelines](CONTRIBUTING.md) and the [development process documentation](doc/process.md) for information about the release process, maintainership, and versioning.
+Please see the following documentation for contributing to this project:
+
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Development process documentation](doc/process.md) - Release process, maintainership, and versioning
+- [Go style guide](STYLE.md) - Coding conventions, error handling, and logging patterns
