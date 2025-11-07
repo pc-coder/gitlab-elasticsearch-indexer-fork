@@ -253,6 +253,15 @@ PREFIX=<gdk_install_directory>/gitlab-elasticsearch-indexer make install
 
 **Note:** Running `gdk update` will reset the indexer back to the version specified in the GITLAB_ELASTICSEARCH_INDEXER_VERSION file. The specs use this file to build the indexer to `<gdk_install_directory>/gitlab/tmp/tests/gitlab-elasticsearch-indexer`.
 
+### Debugging Elasticsearch calls
+
+Set `ELASTIC_DEBUG` environment variable to print out all calls to Elasticsearch
+
+Example:
+```bash
+ELASTIC_DEBUG=1 go test -v -run TestMixedOperationsBulkSizeTracking ./internal/mode/advanced/elastic
+```
+
 ### Debugging with Delve
 
 [Delve](https://github.com/go-delve/delve/) is a powerful Go debugger that can help troubleshoot issues.
