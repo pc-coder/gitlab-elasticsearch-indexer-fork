@@ -2,7 +2,10 @@ package elastic
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log"
+	"sync"
 
 	"net/http"
 	"os"
@@ -24,6 +27,15 @@ var (
 	errTimeout = fmt.Errorf("timeout")
 )
 
+const (
+	// bulkOperationOverhead is a conservative estimate of the additional bytes required for
+	// Elasticsearch bulk API formatting (JSON structure, field names, separators) beyond the raw data.
+	bulkOperationOverhead = 200
+)
+
+// Client wraps the Elasticsearch client with additional functionality for GitLab indexing.
+// It includes proactive bulk size tracking to prevent requests from exceeding size limits,
+// which is particularly important for AWS OpenSearch deployments with strict size constraints.
 type Client struct {
 	IndexNameDefault      string
 	traversalIDs          string
@@ -42,6 +54,8 @@ type Client struct {
 	schemaVersionBlob     uint16
 	schemaVersionCommit   uint16
 	schemaVersionWiki     uint16
+	currentBatchSize      int
+	mu                    sync.Mutex
 }
 
 func BuildIndexName() string {
@@ -148,6 +162,11 @@ func NewClient(config *Config, correlationID string) (*Client, error) {
 
 	opts = append(opts, elastic.SetURL(config.URL...), elastic.SetSniff(false))
 
+	_, debug := os.LookupEnv("ELASTIC_DEBUG")
+	if debug {
+		opts = append(opts, elastic.SetTraceLog(log.New(os.Stderr, "ELASTIC-DEBUG:", log.LstdFlags)))
+	}
+
 	opts = append(opts, elastic.SetHealthcheck(false))
 
 	client, err := elastic.NewClient(opts...)
@@ -226,14 +245,36 @@ func (c *Client) WikiPermissions() *indexer.WikiPermissions {
 	return c.PermissionsWiki
 }
 
+// Flush forces the bulk processor to flush all pending operations and resets
+// the batch size counter. This method is thread-safe and can be called concurrently.
 func (c *Client) Flush() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.flushInternal()
+}
+
+func (c *Client) flushInternal() error {
 	err := c.bulk.Flush()
 
 	if err == nil && c.bulkFailed {
 		err = fmt.Errorf("failed to perform all operations")
 	}
 
+	if err == nil {
+		c.currentBatchSize = 0
+	}
+
 	return err
+}
+
+func (c *Client) flushIfNeeded(operationSize int, fields logkit.Fields) {
+	if (c.currentBatchSize + operationSize) > c.maxBulkSize {
+		logkit.WithFields(fields).Debug("Flushing bulk processor - would exceed max size")
+		if err := c.flushInternal(); err != nil {
+			logkit.WithError(err).Fatalln("Flushing error")
+		}
+	}
 }
 
 func (c *Client) Close() {
@@ -258,7 +299,48 @@ func (c *Client) routingFor(documentType string) string {
 	}
 }
 
+// calculateMetadataSize calculates the size of Elasticsearch metadata
+func (c *Client) calculateMetadataSize(index, routing, docId string) int {
+	return len(index) + len(routing) + len(docId) + bulkOperationOverhead
+}
+
+func (c *Client) calculateDocumentSize(documentType, id string, document interface{}) int {
+	jsonBytes, err := json.Marshal(document)
+	if err != nil {
+		logkit.WithError(err).WithFields(logkit.Fields{
+			"documentType": documentType,
+			"id":           id,
+		}).Error("Unexpected JSON marshaling failure for internal document structure")
+
+		jsonBytes = []byte("{}")
+	}
+
+	indexName := c.indexNameFor(documentType)
+	routing := c.routingFor(documentType)
+
+	return len(jsonBytes) + c.calculateMetadataSize(indexName, routing, id)
+}
+
+// Index adds a document to the bulk processor with proactive size checking.
+// This method implements size tracking to prevent bulk requests from exceeding
+// the configured maxBulkSize limit, which helps avoid "Request Entity Too Large"
+// errors particularly common with AWS OpenSearch deployments.
 func (c *Client) Index(documentType, id string, thing interface{}) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	docSize := c.calculateDocumentSize(documentType, id, thing)
+
+	c.flushIfNeeded(docSize, logkit.Fields{
+		"currentBatchSize": c.currentBatchSize,
+		"docSize":          docSize,
+		"maxBulkSize":      c.maxBulkSize,
+		"documentType":     documentType,
+	})
+
+	// Add to batch and track size
+	c.currentBatchSize += docSize
+
 	indexName := c.indexNameFor(documentType)
 	routing := c.routingFor(documentType)
 	req := elastic.NewBulkIndexRequest().
@@ -270,7 +352,7 @@ func (c *Client) Index(documentType, id string, thing interface{}) {
 	c.bulk.Add(req)
 }
 
-// We only really use this for tests
+// Get only used in tests
 func (c *Client) Get(documentType, id string) (*elastic.GetResult, error) {
 	routing := c.routingFor(documentType)
 	return c.Client.Get().
@@ -299,10 +381,28 @@ func (c *Client) GetWikiBlob(path string) (*elastic.GetResult, error) {
 	return c.Get("wiki_blob", id)
 }
 
+// Remove adds a delete operation to the bulk processor with proactive size checking.
+// Like Index, Delete operations are tracked for size to prevent bulk requests from
+// exceeding the configured limit.
 func (c *Client) Remove(documentType, id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	indexName := c.indexNameFor(documentType)
 	routing := c.routingFor(documentType)
+	deleteSize := c.calculateMetadataSize(indexName, routing, id)
+
+	c.flushIfNeeded(deleteSize, logkit.Fields{
+		"currentBatchSize": c.currentBatchSize,
+		"deleteSize":       deleteSize,
+		"maxBulkSize":      c.maxBulkSize,
+		"documentType":     documentType,
+	})
+
+	c.currentBatchSize += deleteSize
+
 	req := elastic.NewBulkDeleteRequest().
-		Index(c.indexNameFor(documentType)).
+		Index(indexName).
 		Routing(routing).
 		Id(id)
 
@@ -315,8 +415,24 @@ type DeleteParams struct {
 	DocId   string
 }
 
+// Delete adds a delete operation to the bulk processor with flexible parameters
+// and proactive size checking. This is similar to Remove but allows specifying
+// custom index, routing, and document ID parameters.
 func (c *Client) Delete(params *DeleteParams) {
-	// Same as Remove but with more flexible parameters
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	deleteSize := c.calculateMetadataSize(params.Index, params.Routing, params.DocId)
+
+	c.flushIfNeeded(deleteSize, logkit.Fields{
+		"currentBatchSize": c.currentBatchSize,
+		"docId":            params.DocId,
+		"index":            params.Index,
+		"deleteSize":       deleteSize,
+		"maxBulkSize":      c.maxBulkSize})
+
+	c.currentBatchSize += deleteSize
+
 	req := elastic.NewBulkDeleteRequest().
 		Index(params.Index).
 		Routing(params.Routing).
@@ -355,4 +471,12 @@ func (c *Client) SchemaVersionCommit() uint16 {
 
 func (c *Client) SchemaVersionWiki() uint16 {
 	return c.schemaVersionWiki
+}
+
+// CurrentBatchSize returns the current batch size in bytes for testing purposes.
+// This method is thread-safe and provides visibility into the internal size tracking.
+func (c *Client) CurrentBatchSize() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.currentBatchSize
 }
