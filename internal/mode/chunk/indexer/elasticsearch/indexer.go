@@ -172,6 +172,24 @@ func (i *Indexer) DeletePaths(ctx context.Context, projectID uint64, paths []str
 	return nil
 }
 
+// DeleteProject deletes all chunks for a given project
+func (i *Indexer) DeleteProject(ctx context.Context, projectID uint64) error {
+	query := elastic.NewTermQuery("project_id", projectID)
+
+	result, err := i.esClient.Client.DeleteByQuery().
+		Index(i.indexName).
+		Query(query).
+		Routing(fmt.Sprintf("%d", projectID)).
+		Do(ctx)
+
+	if err != nil {
+		return fmt.Errorf("failed to delete project: %w", err)
+	}
+
+	slog.Info("deleted project", "project_id", projectID, "deleted", result.Deleted)
+	return nil
+}
+
 // ResolveReindexing performs remaining tasks done when in reindexing mode (i.reindexing=true)
 // During reindexing, we set all documents with found file paths as doc.reindexing=true to indicate it is being reindexed
 // In this function, we delete the documents with file paths that were not found during reindexing (doc.reindexing=false)
