@@ -225,6 +225,44 @@ func TestDeletePaths(t *testing.T) {
 	verifyElasticFinalChunks(t, client, []chunker.Chunk{chunks[1]})
 }
 
+func TestDeleteProject(t *testing.T) {
+	esIndexer, client := setupTestIndexer(t)
+	ctx := context.Background()
+
+	// Index chunks for project 1
+	project1Chunks := []chunker.Chunk{
+		indexer.CreateTestChunk("file1.txt", "Project 1 Content 1", "abc123", 0),
+		indexer.CreateTestChunk("file2.txt", "Project 1 Content 2", "def456", 8),
+	}
+
+	indexedIDs, err := esIndexer.Index(ctx, testProjectID, project1Chunks)
+	require.NoError(t, err)
+	require.Len(t, indexedIDs, 2)
+
+	// Index chunks for project 2
+	project2ID := uint64(67890)
+	project2Chunks := []chunker.Chunk{
+		indexer.CreateTestChunk("file3.txt", "Project 2 Content 1", "ghi789", 0),
+		indexer.CreateTestChunk("file4.txt", "Project 2 Content 2", "jkl012", 8),
+	}
+
+	indexedIDs, err = esIndexer.Index(ctx, project2ID, project2Chunks)
+	require.NoError(t, err)
+	require.Len(t, indexedIDs, 2)
+
+	client.Client.Refresh(testIndexName).Do(ctx)
+	count, err := client.Client.Count().Index(testIndexName).Do(ctx)
+	require.NoError(t, err)
+	require.Equal(t, int64(4), count)
+
+	// Delete project 1
+	err = esIndexer.DeleteProject(ctx, testProjectID)
+	require.NoError(t, err)
+
+	// Verify only project 2 chunks remain
+	verifyElasticFinalChunks(t, client, project2Chunks)
+}
+
 func TestReindexing(t *testing.T) {
 	esIndexer, client := setupTestIndexer(t)
 	ctx := context.Background()

@@ -374,10 +374,18 @@ type mockIndexingStrategy struct {
 	deletedPaths            []string
 	chunkIDs                []string
 	resolveReindexingCalled bool
+	deleteProjectCalled     bool
+	deletedProjectID        uint64
 }
 
 func (m *mockIndexingStrategy) DeletePaths(ctx context.Context, projectID uint64, paths []string) error {
 	m.deletedPaths = paths
+	return m.deleteError
+}
+
+func (m *mockIndexingStrategy) DeleteProject(ctx context.Context, projectID uint64) error {
+	m.deleteProjectCalled = true
+	m.deletedProjectID = projectID
 	return m.deleteError
 }
 

@@ -20,8 +20,16 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
 )
 
+type OperationType string
+
+const (
+	OperationTypeIndex         OperationType = "index"
+	OperationTypeDeleteProject OperationType = "delete_project"
+)
+
 type Options struct {
 	ProjectID       uint64                `json:"project_id"`
+	Operation       OperationType         `json:"operation,omitempty"`
 	FromSHA         string                `json:"from_sha"`
 	ToSHA           string                `json:"to_sha"`
 	CorrelationID   string                `json:"correlation_id"`
@@ -118,6 +126,11 @@ func Run(buildOpts shared.BuildOpts) error {
 		return fmt.Errorf("failed to parse options: %w", err)
 	}
 
+	// Default to index operation if not specified
+	if options.Operation == "" {
+		options.Operation = OperationTypeIndex
+	}
+
 	timeout, err := time.ParseDuration(options.Timeout)
 	if err != nil {
 		return fmt.Errorf("failed to parse Timeout: %v with error %w", options.Timeout, err)
@@ -146,54 +159,68 @@ func Run(buildOpts shared.BuildOpts) error {
 		return nil
 	}
 
-	// Create code chunker
-	chunker, cleanupChunker, err := createChunker(options)
-	if err != nil {
-		return err
-	}
-	defer cleanupChunker()
-
-	// Initiate classes for reading git files
-	limitFileSize := int64(1024 * 1024)
-	byteConverter, err := types.NewByteConverter(limitFileSize)
-	if err != nil {
-		return fmt.Errorf("NewByteConverter %w", err)
-	}
-	var gitalyClient gitaly.GitalyReader
-	gitalyClient, err = gitaly.NewGitalyClient(ctx, &options.GitalyConfig, options.ProjectID, options.FromSHA, options.ToSHA, limitFileSize)
-	if err != nil {
-		return fmt.Errorf("NewGitalyClient %w", err)
-	}
-
 	// Create the vector store indexer based on adapter type
 	vectorStoreIndexer, err := createVectorStoreIndexer(ctx, conn, options)
 	if err != nil {
 		return err
 	}
 
-	// Create the chunk mode indexer
-	chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+	switch options.Operation {
+	case OperationTypeDeleteProject:
+		slog.Info("deleting project", "project_id", options.ProjectID)
 
-	// Start indexing
-	if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
-		return err
+		// Delete project
+		if err := vectorStoreIndexer.DeleteProject(ctx, options.ProjectID); err != nil {
+			return fmt.Errorf("failed to delete project: %w", err)
+		}
+
+	case OperationTypeIndex:
+		// Create code chunker
+		chunker, cleanupChunker, err := createChunker(options)
+		if err != nil {
+			return err
+		}
+		defer cleanupChunker()
+
+		// Initiate classes for reading git files
+		limitFileSize := int64(1024 * 1024)
+		byteConverter, err := types.NewByteConverter(limitFileSize)
+		if err != nil {
+			return fmt.Errorf("NewByteConverter %w", err)
+		}
+		var gitalyClient gitaly.GitalyReader
+		gitalyClient, err = gitaly.NewGitalyClient(ctx, &options.GitalyConfig, options.ProjectID, options.FromSHA, options.ToSHA, limitFileSize)
+		if err != nil {
+			return fmt.Errorf("NewGitalyClient %w", err)
+		}
+
+		// Create the chunk mode indexer
+		chunkModeIndexer := NewChunkIndexer(options, stdoutStreamer, chunker, byteConverter, gitalyClient, vectorStoreIndexer)
+
+		// Ensure gitaly client is closed
+		defer func() {
+			if err := gitalyClient.Close(); err != nil {
+				slog.Error("failed to close gitaly client", "error", err)
+			}
+		}()
+
+		// Start indexing
+		if err = chunkModeIndexer.PerformIndexing(ctx); err != nil {
+			return err
+		}
+
+	default:
+		return fmt.Errorf("unknown operation: %s", options.Operation)
 	}
 
-	// Once indexing is done, make sure to close I/O components
-
-	if err = gitalyClient.Close(); err != nil {
-		slog.Error("failed to close gitaly client", "error", err)
-	}
-
+	// Close common resources
 	if err = vectorStoreIndexer.Close(ctx); err != nil {
 		slog.Error("failed to close vector store indexer", "error", err)
 	}
-
 	if err = stdoutStreamer.Close(); err != nil {
 		slog.Error("failed to close streamer", "error", err)
 	}
 
-	// Return no error
 	return nil
 }
 

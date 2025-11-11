@@ -19,13 +19,13 @@ Ensure the development packages for your platform are installed before running `
 
 ### Debian / Ubuntu
 
-```
+```sh
 # apt install libicu-dev
 ```
 
 ### Mac OSX
 
-```
+```sh
 $ brew install icu4c
 $ export PKG_CONFIG_PATH="$(brew --prefix)/opt/icu4c/lib/pkgconfig:$PKG_CONFIG_PATH"
 ```
@@ -45,6 +45,10 @@ The Advanced Mode is the default mode for the indexer. It provides full-featured
 
 This mode is recommended for most standard GitLab deployments.
 
+```bash
+export GITLAB_INDEXER_MODE=advanced # default if not specified
+```
+
 ### Chunk Mode
 
 The Chunk Mode is an alternative indexing approach designed for large repositories or specialized deployment scenarios. This mode is currently under development and will provide enhanced features for handling very large codebases more efficiently.
@@ -52,12 +56,54 @@ The Chunk Mode is an alternative indexing approach designed for large repositori
 To select a specific mode, set the `GITLAB_INDEXER_MODE` environment variable:
 
 ```bash
-# For Advanced Mode (default if not specified)
-export GITLAB_INDEXER_MODE=advanced
-
-# For Chunk Mode
 export GITLAB_INDEXER_MODE=chunk
 ```
+
+#### Usage
+
+Chunk mode uses command-line flags to specify the adapter and connection
+details, with operation-specific options passed as JSON:
+
+```bash
+gitlab-elasticsearch-indexer \
+  -mode chunk \
+  -adapter elasticsearch \
+  -connection '{"url": ["http://localhost:9200"]}' \
+  -options '{
+    "project_id": 123,
+    "operation": "index",
+    "partition_name": "gitlab-code-search",
+    "partition_number": 0,
+    "timeout": "5m",
+    "chunk_size": 1024,
+    "gitaly_config": {...}
+  }'
+```
+
+**Supported Adapters**: `elasticsearch`, `postgresql` (planned), `opensearch` (planned)
+
+**Operations**:
+
+- `index` (default): Index project files as chunks
+- `delete_project`: Remove all chunks for a project
+
+**Common Options**:
+
+- `project_id` (required): Project ID
+- `operation` (defaults to `index`): Operation type (`index`|`delete_project`)
+- `partition_name` (required): Index partition name
+- `partition_number` (required): Index partition number
+- `timeout` (required): Operation timeout (e.g., `5m`, `1h`)
+
+**Index Operation Options**:
+
+- `from_sha`, `to_sha`: Git commit range
+- `chunk_size`: Maximum chunk size in bytes
+- `chunk_overlap`: Overlap between chunks in bytes
+- `chunk_strategy`: Chunking strategy (see below)
+- `gitaly_config`: Gitaly connection configuration
+- `gitaly_batch_size`: Batch size for Gitaly operations
+- `elastic_bulk_size`: Bulk operation size for Elasticsearch
 
 #### Chunk Strategies
 
@@ -213,6 +259,7 @@ For testing with custom configurations:
    **Note**: When using a Unix socket, use the format `unix://FULL_PATH_WITH_LEADING_SLASH`
 
    Example with custom Gitaly connection:
+
    ```bash
    # Source default connections
    source .env.test
@@ -273,11 +320,13 @@ dlv test <path-to-package> -- -test.run <regex-matching-test-name>
 ```
 
 Example:
+
 ```bash
 dlv test gitlab.com/gitlab-org/gitlab-elasticsearch-indexer -- -test.run ^TestIndexingWikiBlobs$
 ```
 
 Common debugging commands:
+
 - Set a breakpoint: `break <path-to-file>:<line-number>`
 - Continue execution until next breakpoint: `continue`
 - Print variable value: `print <variable-name>`
@@ -364,6 +413,7 @@ gitlab-elasticsearch-indexer [options] /path/to/repo
 ```
 
 When debug logging is enabled, you'll see additional information about:
+
 - Mode selection and initialization
 - Elasticsearch queries and responses
 - Git operations
@@ -389,6 +439,7 @@ To enable automatic tag creation, you need to set up a GitLab CI/CD variable:
   - The bot user created with the token must have permission to create protected tags
 
 To set up this token:
+
 1. Create a project access token with Developer role and api scope
 2. Add the token as a Masked and Protected CI/CD variable in your project settings
 3. Go to your project's Settings > Repository > Protected Tags
