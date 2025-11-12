@@ -1,6 +1,42 @@
 # GitLab Elasticsearch Indexer
 
+## [5.10.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.4...v5.10.0) (2025-11-12)
+
+### Bug Fixes
+
+- Fix icu4c pkg-config for all make targets on macos ([ef05372](ef053722db86530f9f6fa8f357f8d43f449877f5))
+- Prevent overlimit errors with bulk size tracking ([62eb547](62eb5478e434db8ced476175a35b2d1aa3889b97))
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/labkit to v1.31.3 ([e15830e](e15830e11c84a54415949441bf065c91d9c1c270))
+- Update module gitlab.com/gitlab-org/labkit to v1.31.4 ([41c5037](41c5037440ca05881bdbf45080a810e70183cd4f))
+- Update module gitlab.com/gitlab-org/labkit to v1.31.5 ([6fa97e0](6fa97e01f4f10ff48dc895d461f97f9631fe91ab))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.20.0 ([d8df84c](d8df84c17ee88ff3e6a8b49e3bc11cc1f4eddbd6))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.20.0 ([6c0108c](6c0108c6de76081478cf402c0346b0bd8347227e))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.20.1 ([59ccc87](59ccc87d9d4adeb7a776c0a47d13cc896a70c38c))
+- Update dependency node to v22.21.0 ([4e7eddf](4e7eddf217f928d1752183482a2075bcc75397c4))
+- Update dependency node to v22.21.1 ([04e453e](04e453e8514e93889e8a1dfcb268b4de8e2a8aac))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.20.2 ([228403a](228403ae787b707e7ac0894459a511993a53ec69))
+
+### Documentation
+
+- Add Go style guide with error handling conventions ([f049d90](f049d901135aabc892efd5327dcbaa4835ec796b))
+
+### Features
+
+- Add chunk_strategy option ([d97b897](d97b8976b30fe497fa9972565127d86f40110e1b))
+- Add code pre-bert token size limit chunker strategy ([0db88bb](0db88bbd0debc1383e1d4ca8ba62ffe8a6dba056))
+- Add project deletion for chunk mode ([185b551](185b551094fd17db088186039e7715d69d0496cb))
+
+### Miscellaneous Tasks
+
+- Add chunk strategies to readme ([fa319c2](fa319c2428f72021f7ba710c5e3cd70d6f13c070))
+- Remove node from .tool-versions ([31805c5](31805c521c0d5ffc403ed44437594d998ff1e07a))
+
 ## [5.9.4](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.3...v5.9.4) (2025-10-10)
+
+[112286b](112286be50c97a1104aab497577a4b86e835ff44)...[aff4eb4](aff4eb4cddbff0f2c8cef1c56bb44a561152ab6c)
 
 ### Dependencies
 
@@ -18,6 +54,7 @@
 ### Miscellaneous Tasks
 
 - Add '.md' extension to CHANGELOG ([dab8ac7](dab8ac7f369812a661c453b14d0b876af942a40d))
+- Automated weekly release v5.9.4 ([1683a29](1683a29c744788a59a6d76c84f117f4a697b2fb4))
 
 ## [5.9.3](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.2...v5.9.3) (2025-09-22)
 
