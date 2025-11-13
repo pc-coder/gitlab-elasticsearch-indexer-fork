@@ -225,7 +225,7 @@ func TestDeletePaths(t *testing.T) {
 	verifyElasticFinalChunks(t, client, []chunker.Chunk{chunks[1]})
 }
 
-func TestDeleteProject(t *testing.T) {
+func TestDelete(t *testing.T) {
 	esIndexer, client := setupTestIndexer(t)
 	ctx := context.Background()
 
@@ -256,7 +256,7 @@ func TestDeleteProject(t *testing.T) {
 	require.Equal(t, int64(4), count)
 
 	// Delete project 1
-	err = esIndexer.DeleteProject(ctx, testProjectID)
+	err = esIndexer.Delete(ctx, testProjectID)
 	require.NoError(t, err)
 
 	// Verify only project 2 chunks remain

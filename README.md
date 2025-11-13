@@ -85,12 +85,12 @@ gitlab-elasticsearch-indexer \
 **Operations**:
 
 - `index` (default): Index project files as chunks
-- `delete_project`: Remove all chunks for a project
+- `delete`: Remove all chunks for a project
 
 **Common Options**:
 
 - `project_id` (required): Project ID
-- `operation` (defaults to `index`): Operation type (`index`|`delete_project`)
+- `operation` (defaults to `index`): Operation type (`index`|`delete`)
 - `partition_name` (required): Index partition name
 - `partition_number` (required): Index partition number
 - `timeout` (required): Operation timeout (e.g., `5m`, `1h`)
