@@ -383,7 +383,7 @@ func (m *mockIndexingStrategy) DeletePaths(ctx context.Context, projectID uint64
 	return m.deleteError
 }
 
-func (m *mockIndexingStrategy) DeleteProject(ctx context.Context, projectID uint64) error {
+func (m *mockIndexingStrategy) Delete(ctx context.Context, projectID uint64) error {
 	m.deleteProjectCalled = true
 	m.deletedProjectID = projectID
 	return m.deleteError

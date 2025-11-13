@@ -11,7 +11,7 @@ import (
 type IndexingStrategy interface {
 	Index(ctx context.Context, projectID uint64, chunks []chunker.Chunk) ([]string, error)
 	DeletePaths(ctx context.Context, projectID uint64, paths []string) error
-	DeleteProject(ctx context.Context, projectID uint64) error
+	Delete(ctx context.Context, projectID uint64) error
 	ResolveReindexing(ctx context.Context, projectID uint64) error
 	Flush(ctx context.Context) ([]string, error)
 	Close(ctx context.Context) error

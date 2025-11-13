@@ -23,8 +23,8 @@ import (
 type OperationType string
 
 const (
-	OperationTypeIndex         OperationType = "index"
-	OperationTypeDeleteProject OperationType = "delete_project"
+	OperationTypeIndex  OperationType = "index"
+	OperationTypeDelete OperationType = "delete"
 )
 
 type Options struct {
@@ -166,11 +166,11 @@ func Run(buildOpts shared.BuildOpts) error {
 	}
 
 	switch options.Operation {
-	case OperationTypeDeleteProject:
+	case OperationTypeDelete:
 		slog.Info("deleting project", "project_id", options.ProjectID)
 
 		// Delete project
-		if err := vectorStoreIndexer.DeleteProject(ctx, options.ProjectID); err != nil {
+		if err := vectorStoreIndexer.Delete(ctx, options.ProjectID); err != nil {
 			return fmt.Errorf("failed to delete project: %w", err)
 		}
 

@@ -172,8 +172,8 @@ func (i *Indexer) DeletePaths(ctx context.Context, projectID uint64, paths []str
 	return nil
 }
 
-// DeleteProject deletes all chunks for a given project
-func (i *Indexer) DeleteProject(ctx context.Context, projectID uint64) error {
+// Delete deletes all chunks for a given project
+func (i *Indexer) Delete(ctx context.Context, projectID uint64) error {
 	query := elastic.NewTermQuery("project_id", projectID)
 
 	result, err := i.esClient.Client.DeleteByQuery().
