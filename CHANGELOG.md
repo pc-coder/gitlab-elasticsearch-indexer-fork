@@ -1,6 +1,18 @@
 # GitLab Elasticsearch Indexer
 
+## [5.10.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.10.0...v5.10.1) (2025-11-17)
+
+### Dependencies
+
+- Update module gitlab.com/gitlab-org/labkit to v1.32.0 ([1828cf8](1828cf804b1e0ad21f27501c37c55a662a9da912))
+
+### Refactor
+
+- Rename delete operation for chunk mode ([d419e30](d419e30e360f08308a4647ec3d925d6efa892f40))
+
 ## [5.10.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.4...v5.10.0) (2025-11-12)
+
+[aff4eb4](aff4eb4cddbff0f2c8cef1c56bb44a561152ab6c)...[242a8db](242a8dbf1c40c3d49d3276f3f6680f8484cf6398)
 
 ### Bug Fixes
 
@@ -33,6 +45,7 @@
 
 - Add chunk strategies to readme ([fa319c2](fa319c2428f72021f7ba710c5e3cd70d6f13c070))
 - Remove node from .tool-versions ([31805c5](31805c521c0d5ffc403ed44437594d998ff1e07a))
+- Automated weekly release v5.10.0 ([bcc4684](bcc468438f0217283f98c0de03685bf1d29c51c6))
 
 ## [5.9.4](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.9.3...v5.9.4) (2025-10-10)
 
