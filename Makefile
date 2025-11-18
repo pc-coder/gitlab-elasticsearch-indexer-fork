@@ -19,10 +19,28 @@ MACOS_HOMEBREW_PREFIX := $(shell command -v brew > /dev/null 2>&1 && brew --pref
 # PKG_CONFIG_PATH needs to explicitly be set for macOS platforms
 ifneq ($(MACOS_HOMEBREW_PREFIX),)
 export PKG_CONFIG_PATH := ${PKG_CONFIG_PATH}:${MACOS_HOMEBREW_PREFIX}/opt/icu4c/lib/pkgconfig
+# On macOS, statically link icu4c libraries by specifying full paths to .a files
+ICU4C_LIB_DIR := $(shell PKG_CONFIG_PATH=${PKG_CONFIG_PATH} pkg-config --variable=libdir icu-i18n 2>/dev/null)
+ICU4C_INCLUDE_DIR := $(shell PKG_CONFIG_PATH=${PKG_CONFIG_PATH} pkg-config --variable=includedir icu-i18n 2>/dev/null)
+
+ifeq ($(ICU4C_LIB_DIR),)
+$(error icu4c libraries not found! Run 'brew install icu4c')
 endif
 
-export CGO_LDFLAGS = "-L$(shell pwd)/tmp/libparser/lib"
-export CGO_CFLAGS = "-I$(shell pwd)/tmp/libparser/include"
+ifeq ($(ICU4C_INCLUDE_DIR),)
+$(error icu4c headers not found! Run 'brew install icu4c')
+endif
+
+ICU4C_STATIC_LIBS := $(ICU4C_LIB_DIR)/libicuio.a $(ICU4C_LIB_DIR)/libicui18n.a $(ICU4C_LIB_DIR)/libicuuc.a $(ICU4C_LIB_DIR)/libicudata.a
+# Override pkg-config directives in gitlab.com/gitlab-org/go/icu by setting CGO flags directly
+export CGO_LDFLAGS := -L$(shell pwd)/tmp/libparser/lib $(ICU4C_STATIC_LIBS) -lc++ -lpthread -lm
+export CGO_CFLAGS := -I$(shell pwd)/tmp/libparser/include -I$(ICU4C_INCLUDE_DIR)
+# Disable pkg-config to prevent dynamic linking
+export PKG_CONFIG := /usr/bin/true
+else
+export CGO_LDFLAGS := -L$(shell pwd)/tmp/libparser/lib
+export CGO_CFLAGS := -I$(shell pwd)/tmp/libparser/include
+endif
 
 # V := 1 # When V is set, print commands and build progress.
 
