@@ -25,6 +25,10 @@ type OpenSearchClient struct {
 	Client *elastic.Client
 }
 
+func (c *OpenSearchClient) GetClient() *elastic.Client {
+	return c.Client
+}
+
 func New(conn types.OpenSearchConnection) *OpenSearchClient {
 	return &OpenSearchClient{
 		Conn: conn,
