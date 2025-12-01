@@ -1,10 +1,32 @@
 # GitLab Elasticsearch Indexer
 
+## [5.11.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.10.1...v5.11.0) (2025-12-01)
+
+### Bug Fixes
+
+- Pass tests without connection ([d1c114e](d1c114e845a004e0e546d9101c335e9fda02353e))
+
+### Dependencies
+
+- Statically link icu4c libraries for macOS ([29b2d6d](29b2d6d212e7ce110b5dc9c9ab5d978137596045))
+- Update module gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go to v0.21.0 ([fc36a1f](fc36a1f8bf9754b20aa7de3f895e71ea28823a18))
+- Update module gitlab.com/gitlab-org/labkit to v1.33.0 ([c09de77](c09de77fc7ceef6537fdfa7244fb2e2aa3a54060))
+
+### Features
+
+- Opensearch indexer support ([6452546](645254673cb31f1eb108ef111547761996840ab4))
+
 ## [5.10.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.10.0...v5.10.1) (2025-11-17)
+
+[242a8db](242a8dbf1c40c3d49d3276f3f6680f8484cf6398)...[b30437c](b30437c9530f928f861d20838da9bbc951bb9258)
 
 ### Dependencies
 
 - Update module gitlab.com/gitlab-org/labkit to v1.32.0 ([1828cf8](1828cf804b1e0ad21f27501c37c55a662a9da912))
+
+### Miscellaneous Tasks
+
+- Automated weekly release v5.10.1 ([dee7aa0](dee7aa080158b178f04592f6035fc00acc61d079))
 
 ### Refactor
 
