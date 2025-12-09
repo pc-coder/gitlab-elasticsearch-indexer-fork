@@ -1,6 +1,20 @@
 # GitLab Elasticsearch Indexer
 
+## [5.12.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.11.0...v5.12.0) (2025-12-09)
+
+[e0c0bc9](e0c0bc94ba897b9ca4b8884312e33ddbef16e777)...[87071f0](87071f0fc60d5b3e08fb808b7c8c5162146ea100)
+
+### Dependencies
+
+- Bump gitaly to v18 ([5c230a3](5c230a399db97f70ecfedf927613ed8f22834f60))
+
+### Features
+
+- Skip blobs indexing when there is skip-blobs flag ([faecd33](faecd33d04b03ecbc1bf9d350529e4e149c8e45e))
+
 ## [5.11.0](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.10.1...v5.11.0) (2025-12-01)
+
+[b30437c](b30437c9530f928f861d20838da9bbc951bb9258)...[e0c0bc9](e0c0bc94ba897b9ca4b8884312e33ddbef16e777)
 
 ### Bug Fixes
 
@@ -15,6 +29,10 @@
 ### Features
 
 - Opensearch indexer support ([6452546](645254673cb31f1eb108ef111547761996840ab4))
+
+### Miscellaneous Tasks
+
+- Automated weekly release v5.11.0 ([0cf2751](0cf275153445a0c9ccb464640af428e3724f8f1f))
 
 ## [5.10.1](https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/compare/v5.10.0...v5.10.1) (2025-11-17)
 
