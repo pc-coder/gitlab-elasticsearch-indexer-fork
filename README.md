@@ -374,6 +374,7 @@ The indexer supports numerous command-line flags, particularly in advanced mode:
 | `--version` | Print version information and exit | |
 | `--blob-type` | Type of blobs to index | `blob` (default), `wiki_blob` |
 | `--skip-commits` | Skip indexing commits for the repo | |
+| `--skip-blobs` | Skip indexing blobs for the repo | |
 | `--visibility-level` | Project/Group visibility access level | `0`, `10`, `20` |
 | `--repository-access-level` | Project repository access level | `0`, `10`, `20` |
 | `--wiki-access-level` | Wiki repository access level | `0`, `10`, `20` |
