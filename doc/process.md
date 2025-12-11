@@ -42,13 +42,33 @@ requests for a release.
     - Skips release creation if no version bump is detected
 3. **Automated release MR:** When changes are detected, the job will:
     * Update the [`VERSION`](../VERSION) file
-    * Generate/update the [`CHANGELOG.md`](../CHANGELOG.md) file
+    * Generate/update the [`CHANGELOG.md`](../CHANGELOG.md) file with metadata tracking
     * Create a unique release branch (format: `release_v{version}_{timestamp}_{short_sha}`)
     * Create a merge request with detailed change summary
 4. **Manual review:** Maintainers review and merge the automated release MR
 5. **Tag creation:** The `version_tag` job automatically tags the new release.
 6. **Update indexer version in `gitlab-org/gitlab`:** After the tag is created, [`renovate-gitlab-bot`](https://gitlab.com/gitlab-org/frontend/renovate-gitlab-bot/-/blob/c15f294582549a3700579ce1a1a1094d24504e9d/renovate/gitlab/indexer.config.js)
    will open a merge request to `gitlab-org/gitlab` to update the version reference in [`GITLAB_ELASTICSEARCH_INDEXER_VERSION`](https://gitlab.com/gitlab-org/gitlab/-/blob/master/GITLAB_ELASTICSEARCH_INDEXER_VERSION).
+
+#### Changelog metadata
+
+The [`CHANGELOG.md`](../CHANGELOG.md) file includes metadata at the end that tracks when and from which commit it was generated. This metadata is automatically maintained by the `release_create_mr` CI job using the [`changelog-metadata.sh`](../scripts/changelog-metadata.sh) script and includes:
+
+- `commit_sha`: The full commit SHA from which the changelog was generated
+- `generated_at`: Unix timestamp when the changelog was generated
+- `generated_at_iso`: ISO 8601 formatted timestamp (UTC)
+
+You can manage this metadata using the helper script:
+
+```bash
+# Extract and view metadata
+./scripts/changelog-metadata.sh get                              # Display all metadata (pretty-printed)
+./scripts/changelog-metadata.sh get CHANGELOG.md commit_sha      # Extract commit SHA
+./scripts/changelog-metadata.sh get CHANGELOG.md generated_at_iso # Extract ISO timestamp
+
+# Update metadata (typically done by CI)
+./scripts/changelog-metadata.sh update CHANGELOG.md abc123def456
+```
 
 ## Backports
 

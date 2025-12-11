@@ -321,6 +321,7 @@ release_create_mr:
 
     - echo "$NEXT_VERSION_CLEAN" > VERSION
     - git-cliff --bump --output CHANGELOG.md
+    - ./scripts/changelog-metadata.sh update CHANGELOG.md "$CI_COMMIT_SHA"
     - git checkout -b $RELEASE_BRANCH
     - git add CHANGELOG.md VERSION
     - 'git commit -m "chore(release): release v${NEXT_VERSION_CLEAN} [skip ci]"'
