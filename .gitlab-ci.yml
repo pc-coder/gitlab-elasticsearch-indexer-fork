@@ -174,6 +174,19 @@ lint:commitlint:
   rules:
     - if: "$CI_MERGE_REQUEST_EVENT_TYPE != 'merge_train' && $CI_MERGE_REQUEST_DIFF_BASE_SHA"
 
+lint:changelog-metadata:
+  image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}alpine:latest
+  stage: lint
+  needs: []
+  before_script:
+    - apk add --no-cache git bash jq
+  script:
+    - ./scripts/check-changelog-metadata.sh
+  rules:
+    - if: "$CI_MERGE_REQUEST_IID"
+      changes:
+        - CHANGELOG.md
+
 code_navigation:
   image: ${GITLAB_DEPENDENCY_PROXY_ADDRESS}sourcegraph/scip-go:v0.${DEFAULT_GO_VERSION}
   allow_failure: true
