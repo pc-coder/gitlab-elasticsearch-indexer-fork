@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 #
 # Script to manage changelog metadata in CHANGELOG.md
 #
