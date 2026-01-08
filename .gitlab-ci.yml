@@ -251,8 +251,7 @@ build-package-and-qa:
       variables:
         BUILD_ON_ALL_OS: "true"
         MANUAL_QA_TEST: "true"
-      # Temporarily allow QA tests to fail until fixed: https://gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/-/work_items/185
-      allow_failure: true
+      allow_failure: false
     # For other MRs, we still provide this job as a manual job for developers
     # to obtain a package for testing and run QA tests.
     - if: '$CI_MERGE_REQUEST_IID'
