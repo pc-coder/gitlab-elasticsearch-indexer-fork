@@ -106,11 +106,11 @@ func TestCreateVectorStoreIndexer(t *testing.T) {
 		testValidConnection(t, ctx, osConn, options)
 	})
 
-	t.Run("postgresql adapter not implemented", func(t *testing.T) {
+	t.Run("postgresql connection", func(t *testing.T) {
 		pgConn := types.PostgreSQLConnection{Host: "localhost", Port: 5432}
 		_, err := createVectorStoreIndexer(ctx, pgConn, options)
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "indexing not implemented for adapter: postgresql")
+		require.Contains(t, err.Error(), "failed to connect to postgresql")
 	})
 
 	t.Run("unknown adapter type", func(t *testing.T) {

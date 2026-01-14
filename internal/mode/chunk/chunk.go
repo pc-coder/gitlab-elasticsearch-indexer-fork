@@ -12,8 +12,10 @@ import (
 	codeChunker "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/chunker/code"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/elasticsearch"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/opensearch"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/client/postgresql"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer"
 	elasticIndexer "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer/elasticsearch"
+	postgresIndexer "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/indexer/postgresql"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared"
@@ -111,8 +113,18 @@ func createVectorStoreIndexer(ctx context.Context, conn types.Connection, option
 		}
 
 	case types.PostgreSQLAdapter:
-		// TODO: Implement PostgreSQL indexing strategy https://gitlab.com/gitlab-org/gitlab/-/issues/545483
-		return nil, fmt.Errorf("indexing not implemented for adapter: %s", conn.GetAdapterType())
+		client := postgresql.New(conn.(types.PostgreSQLConnection))
+
+		if err := client.Connect(ctx); err != nil {
+			return nil, fmt.Errorf("failed to connect to postgresql: %w", err)
+		}
+
+		tableName := options.PartitionName
+
+		indexingStrategy, err = postgresIndexer.New(client, tableName, postgresIndexer.DefaultBulkSize, options.ForceReindex, options.PartitionNumber)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create postgresql indexer: %w", err)
+		}
 
 	default:
 		return nil, fmt.Errorf("unknown adapter: %s", conn.GetAdapterType())
