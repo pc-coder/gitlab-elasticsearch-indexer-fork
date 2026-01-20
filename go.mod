@@ -11,7 +11,7 @@ require (
 	github.com/stretchr/testify v1.11.1
 	gitlab.com/gitlab-org/gitaly/v18 v18.7.1
 	gitlab.com/gitlab-org/go/icu v1.0.2
-	gitlab.com/gitlab-org/labkit v1.34.0
+	gitlab.com/gitlab-org/labkit v1.35.0
 	gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.21.1
 	golang.org/x/tools v0.40.0
 	google.golang.org/grpc v1.75.1
