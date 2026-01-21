@@ -29,27 +29,30 @@ fi
 
 echo "CHANGELOG.md metadata shows it was generated from commit: $CURRENT_SHA"
 
-# Check if the SHA matches the base of the MR
-if [ "$CURRENT_SHA" = "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
-  echo "✓ CHANGELOG.md was correctly generated from the base commit"
+# Get the current tip of the target branch
+TARGET_TIP=$(git rev-parse origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME)
+
+# Check if the SHA matches the current target branch tip
+if [ "$CURRENT_SHA" = "$TARGET_TIP" ]; then
+  echo "✓ CHANGELOG.md was correctly generated from the current $CI_MERGE_REQUEST_TARGET_BRANCH_NAME tip"
   exit 0
 fi
 
-# The SHA doesn't match - check if it's an ancestor (could be from an older base)
-if git merge-base --is-ancestor "$CURRENT_SHA" "$CI_MERGE_REQUEST_DIFF_BASE_SHA" 2>/dev/null; then
+# The SHA doesn't match - check if it's an ancestor (could be from an older target branch)
+if git merge-base --is-ancestor "$CURRENT_SHA" "$TARGET_TIP" 2>/dev/null; then
   echo "✗ CHANGELOG.md was generated from an older commit"
   echo "  Generated from: $CURRENT_SHA"
-  echo "  Expected:       $CI_MERGE_REQUEST_DIFF_BASE_SHA (current base)"
+  echo "  Expected:       $TARGET_TIP (current $CI_MERGE_REQUEST_TARGET_BRANCH_NAME tip)"
   echo ""
-  echo "The CHANGELOG.md needs to be regenerated from the current main branch."
-  echo "This usually happens when main has been updated since the CHANGELOG was generated."
+  echo "The CHANGELOG.md needs to be regenerated from the current $CI_MERGE_REQUEST_TARGET_BRANCH_NAME branch."
+  echo "This usually happens when $CI_MERGE_REQUEST_TARGET_BRANCH_NAME has been updated since the CHANGELOG was generated."
   exit 1
 fi
 
 # The SHA is not an ancestor - this might be a different branch
 echo "⚠ Warning: CHANGELOG.md was generated from a different commit tree"
 echo "  Generated from: $CURRENT_SHA"
-echo "  MR base:        $CI_MERGE_REQUEST_DIFF_BASE_SHA"
+echo "  Target tip:     $TARGET_TIP ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME)"
 echo ""
 echo "Please ensure the CHANGELOG.md was generated from the correct base."
 exit 1
