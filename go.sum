@@ -380,8 +380,8 @@ github.com/yusufpapurcu/wmi v1.2.4 h1:zFUKzehAFReQwLys1b/iSMl+JQGSCSjtVqQn9bBrPo
 github.com/yusufpapurcu/wmi v1.2.4/go.mod h1:SBZ9tNy3G9/m5Oi98Zks0QjeHVDvuK0qfxQmPyzfmi0=
 github.com/zeebo/errs v1.4.0 h1:XNdoD/RRMKP7HD0UhJnIzUy74ISdGGxURlYG8HSWSfM=
 github.com/zeebo/errs v1.4.0/go.mod h1:sgbWHsvVuTPHcqJJGQ1WhI5KbWlHYz+2+2C/LSEtCw4=
-gitlab.com/gitlab-org/gitaly/v18 v18.7.1 h1:d5iNeRFy15nO+zUcrWz7HWMoPSkF68ZfXjvIi/6Jbjw=
-gitlab.com/gitlab-org/gitaly/v18 v18.7.1/go.mod h1:33EbUKvJogaPXyRPeeNlv8wNP/EbXKwMvvdzQl4CN4g=
+gitlab.com/gitlab-org/gitaly/v18 v18.8.2 h1:+hUCJroU0vW6hPcmX6Nbe/djLiftHbMCSxd4V26gy6k=
+gitlab.com/gitlab-org/gitaly/v18 v18.8.2/go.mod h1:33EbUKvJogaPXyRPeeNlv8wNP/EbXKwMvvdzQl4CN4g=
 gitlab.com/gitlab-org/go/icu v1.0.2 h1:1VrCXfAxFkS4JU1WiBUm0xjVZP+aSlZW60l+bkD39/o=
 gitlab.com/gitlab-org/go/icu v1.0.2/go.mod h1:XUr1gL6C6N94/MvbD5AD3fz99oKu4Wx63u5ihoE8+qA=
 gitlab.com/gitlab-org/go/reopen v1.0.0 h1:6BujZ0lkkjGIejTUJdNO1w56mN1SI10qcVQyQlOPM+8=
