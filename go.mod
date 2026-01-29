@@ -12,7 +12,7 @@ require (
 	gitlab.com/gitlab-org/gitaly/v18 v18.8.2
 	gitlab.com/gitlab-org/go/icu v1.0.2
 	gitlab.com/gitlab-org/labkit v1.36.0
-	gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.21.1
+	gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.22.0
 	golang.org/x/tools v0.41.0
 	google.golang.org/grpc v1.75.1
 )
