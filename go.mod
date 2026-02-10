@@ -9,7 +9,7 @@ require (
 	github.com/jackc/pgx/v5 v5.7.6
 	github.com/olivere/elastic/v7 v7.0.32
 	github.com/stretchr/testify v1.11.1
-	gitlab.com/gitlab-org/gitaly/v18 v18.8.3
+	gitlab.com/gitlab-org/gitaly/v18 v18.8.4
 	gitlab.com/gitlab-org/go/icu v1.0.2
 	gitlab.com/gitlab-org/labkit v1.37.1
 	gitlab.com/gitlab-org/rust/gitlab-code-parser/bindings/go v0.22.0
