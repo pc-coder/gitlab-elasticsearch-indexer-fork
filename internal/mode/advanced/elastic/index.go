@@ -424,6 +424,9 @@ const commitsIndexProperties = `
 	},
 	"schema_version": {
 		"type": "integer"
+	},
+	"traversal_ids":{
+		"type":"keyword"
 	}
 }
 `

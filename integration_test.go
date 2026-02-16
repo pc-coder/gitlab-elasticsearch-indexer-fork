@@ -558,6 +558,7 @@ func TestIndexingCommitsWithArchivedFlagFalse(t *testing.T) {
 			"schema_version":           schemaVersionCommit,
 			"archived":                 false,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"traversal_ids":            traversalId,
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
@@ -606,6 +607,7 @@ func TestIndexingCommitsWithArchivedFlagTrue(t *testing.T) {
 			"schema_version":           schemaVersionCommit,
 			"archived":                 true,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"traversal_ids":            traversalId,
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,
@@ -653,6 +655,7 @@ func TestIndexingCommits(t *testing.T) {
 			"rid":                      projectIDString,
 			"schema_version":           schemaVersionCommit,
 			"hashed_root_namespace_id": float64(hashedRootNamespaceId), // float64 cast needed due to: https://github.com/olivere/elastic/issues/891
+			"traversal_ids":            traversalId,
 			"message":                  "Merge branch 'branch-merged' into 'master'\r\n\r\nadds bar folder and branch-test text file to check Repository merged_to_root_ref method\r\n\r\n\r\n\r\nSee merge request !12",
 		},
 		commitDoc,

@@ -91,6 +91,10 @@ func (i *Indexer) submitCommit(c *gitaly.Commit) error {
 		commitBody["hashed_root_namespace_id"] = i.HashedRootNamespaceId()
 	}
 
+	if traversalIDs := i.TraversalIDs(); traversalIDs != "" {
+		commitBody["traversal_ids"] = traversalIDs
+	}
+
 	commitBody["schema_version"] = i.SchemaVersionCommit()
 
 	i.Index("commit", commit.ID, commitBody)

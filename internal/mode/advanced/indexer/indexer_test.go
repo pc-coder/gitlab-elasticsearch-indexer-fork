@@ -369,6 +369,7 @@ func TestCommitIndex(t *testing.T) {
 	commitMap["visibility_level"] = visibilityLevel
 	commitMap["repository_access_level"] = repositoryAccessLevel
 	commitMap["hashed_root_namespace_id"] = hashedRootNamespaceId
+	commitMap["traversal_ids"] = traversalIds
 	commitMap["schema_version"] = commitSchemaVersion
 	commitMap["archived"], err = strconv.ParseBool(archived)
 	require.NoError(t, err)
