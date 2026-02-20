@@ -13,6 +13,7 @@ import (
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/streamer"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/mode/chunk/types"
 	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly/gitalytest"
 )
 
 func TestCreateChunker(t *testing.T) {
@@ -337,7 +338,7 @@ func TestChunkIndexerPerformIndexing(t *testing.T) {
 				chunkIDs:   []string{"chunk1"},
 			}
 
-			mockGitalyReader = gitaly.NewMockGitalyReader(
+			mockGitalyReader = gitalytest.NewMockGitalyReader(
 				[]gitaly.File{{Path: "file1.go", Content: []byte("package main"), Oid: "abc123"}},
 				[]string{"file3.go"},
 			)

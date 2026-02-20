@@ -1,114 +1,57 @@
-package gitaly
+package gitaly_test
 
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"os"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
-	gitalyClient "gitlab.com/gitlab-org/gitaly/v18/client"
-	pb "gitlab.com/gitlab-org/gitaly/v18/proto/go/gitalypb"
+	. "gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly"
+	"gitlab.com/gitlab-org/gitlab-elasticsearch-indexer/internal/shared/gitaly/gitalytest"
 )
 
 const (
 	projectID       = 72724
 	headSHA         = "b83d6e391c22777fca1ed3012fce84f633d7fed0"
-	testRepo        = "test-gitlab-elasticsearch-indexer-shared/gitlab-test.git"
 	testProjectPath = "test-gitlab-elasticsearch-indexer-shared/gitlab-test"
 	testRepoPath    = "https://gitlab.com/gitlab-org/gitlab-test.git"
 )
 
-type gitalyConnectionInfo struct {
-	Address string `json:"address"`
-	Storage string `json:"storage"`
-}
+func setupTestRepository(t *testing.T) string {
+	ctx := context.Background()
+	checkDeps(t)
 
-var (
-	gitalyConnInfo *gitalyConnectionInfo
-)
+	relativePath := gitalytest.CreateTestRepository(
+		ctx,
+		t,
+		headSHA,
+		testRepoPath,
+		"../../../tmp",
+		"test-repos-shared",
+		testProjectPath,
+	)
 
-func init() {
-	gci, exists := os.LookupEnv("GITALY_CONNECTION_INFO")
-	if exists {
-		err := json.Unmarshal([]byte(gci), &gitalyConnInfo)
-		if err != nil {
-			panic(err)
-		}
-	}
-}
+	gitalytest.WriteRef(ctx, t, relativePath, "refs/heads/master", headSHA)
 
-func ensureGitalyRepository() error {
-	conn, err := gitalyClient.Dial(gitalyConnInfo.Address, gitalyClient.DefaultDialOpts)
-	if err != nil {
-		return fmt.Errorf("did not connect: %w", err)
-	}
-
-	repositoryClient := pb.NewRepositoryServiceClient(conn)
-	repository := &pb.Repository{
-		StorageName:  gitalyConnInfo.Storage,
-		RelativePath: testRepo,
-	}
-
-	// Remove the repository if it already exists, for consistency
-	if repositoryExistsResponse, repositoryExistsErr := repositoryClient.RepositoryExists(context.Background(), &pb.RepositoryExistsRequest{
-		Repository: repository,
-	}); repositoryExistsErr != nil {
-		return repositoryExistsErr
-	} else if repositoryExistsResponse.Exists {
-		if _, err = repositoryClient.RemoveRepository(context.Background(), &pb.RemoveRepositoryRequest{
-			Repository: repository,
-		}); err != nil {
-			removeRepositoryStatus, ok := status.FromError(err)
-			if !ok || removeRepositoryStatus.Code() != codes.NotFound || removeRepositoryStatus.Message() != "repository does not exist" {
-				return fmt.Errorf("remove repository: %w", err)
-			}
-		}
-	}
-
-	glRepository := &pb.Repository{
-		StorageName:   gitalyConnInfo.Storage,
-		RelativePath:  testRepo,
-		GlProjectPath: testProjectPath,
-	}
-
-	createReq := &pb.CreateRepositoryFromURLRequest{
-		Repository: glRepository,
-		Url:        testRepoPath,
-	}
-
-	_, err = repositoryClient.CreateRepositoryFromURL(context.Background(), createReq)
-	if err != nil {
-		return err
-	}
-
-	writeHeadReq := &pb.WriteRefRequest{
-		Repository: glRepository,
-		Ref:        []byte("refs/heads/master"),
-		Revision:   []byte(headSHA),
-	}
-
-	_, err = repositoryClient.WriteRef(context.Background(), writeHeadReq)
-	return err
+	return relativePath
 }
 
 func checkDeps(t *testing.T) {
-	if os.Getenv("GITALY_CONNECTION_INFO") == "" {
+	_, err := gitalytest.ParseGitalyConnectionInfo()
+	if err != nil {
 		t.Skip("GITALY_CONNECTION_INFO is not set")
 	}
 }
 
-func buildConfigFromEnv() *StorageConfig {
+func buildConfigFromEnv(relativePath string) *StorageConfig {
 	data := strings.NewReader(os.Getenv("GITALY_CONNECTION_INFO"))
 
 	config := StorageConfig{
-		RelativePath: testRepo,
+		RelativePath: relativePath,
 		ProjectPath:  testProjectPath,
 	}
 
@@ -117,14 +60,8 @@ func buildConfigFromEnv() *StorageConfig {
 	return &config
 }
 
-func setupTestRepository(t *testing.T) {
-	checkDeps(t)
-	err := ensureGitalyRepository()
-	require.NoError(t, err)
-}
-
-func createGitalyClient(fromSHA string, toSHA string) *GitalyClient {
-	testConfig := buildConfigFromEnv()
+func createGitalyClient(relativePath string, fromSHA string, toSHA string) *GitalyClient {
+	testConfig := buildConfigFromEnv(relativePath)
 	client, _ := NewGitalyClient(context.TODO(), testConfig, projectID, fromSHA, toSHA, (1024 * 1024))
 
 	return client
@@ -144,9 +81,9 @@ func TestIsBlankSHA(t *testing.T) {
 // NewGitalyClient tests
 
 func TestNewGitalyClient(t *testing.T) {
-	setupTestRepository(t)
+	relativePath := setupTestRepository(t)
 
-	testConfig := buildConfigFromEnv()
+	testConfig := buildConfigFromEnv(relativePath)
 	initialSHA := "1a0b36b3cdad1d2ee32457c102a8c0b7056fa863"
 	client, err := NewGitalyClient(context.TODO(), testConfig, projectID, initialSHA, headSHA, (1024 * 1024))
 
@@ -155,21 +92,21 @@ func TestNewGitalyClient(t *testing.T) {
 }
 
 func TestNewGitalyClientSHAs(t *testing.T) {
-	setupTestRepository(t)
+	relativePath := setupTestRepository(t)
 
 	var client *GitalyClient
 
 	// Test client with fromSHA="" and toSHA=""
-	client = createGitalyClient("", "")
+	client = createGitalyClient(relativePath, "", "")
 	require.Equal(t, headSHA, client.ToHash)
 	require.Equal(t, NullTreeSHA, client.FromHash)
 
 	// Test client with fromSHA=ZeroSHA
-	client = createGitalyClient(ZeroSHA, headSHA)
+	client = createGitalyClient(relativePath, ZeroSHA, headSHA)
 	require.Equal(t, NullTreeSHA, client.FromHash)
 
 	// Test client with fromSHA=ZeroSHA256
-	client = createGitalyClient(ZeroSHA256, headSHA)
+	client = createGitalyClient(relativePath, ZeroSHA256, headSHA)
 	require.Equal(t, NullTreeSHA256, client.FromHash)
 }
 
@@ -217,7 +154,7 @@ var testRepoFiles = []string{
 }
 
 func runEachFileChangeBatched(t *testing.T, fromSHA string, toSHA string) ([]File, []string, error) {
-	setupTestRepository(t)
+	relativePath := setupTestRepository(t)
 
 	// setup bulk update function
 	updatedFiles := []File{}
@@ -235,7 +172,7 @@ func runEachFileChangeBatched(t *testing.T, fromSHA string, toSHA string) ([]Fil
 		return nil
 	}
 
-	client := createGitalyClient(fromSHA, toSHA)
+	client := createGitalyClient(relativePath, fromSHA, toSHA)
 	err := client.EachFileChangeBatched(context.TODO(), bulkPutFunc, bulkDelFunc, 0)
 	if err != nil {
 		return nil, nil, err
